@@ -43,6 +43,7 @@
 ### 🛠️ More
 - **Four languages**: 繁體中文, 简体中文, English, 日本語
 - **Choose how links open**: external browser or in-app browser
+- **Sort folders with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind; empty folders can be cleared in one go
 - **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites and sharing settings come along too)
 - **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
 

@@ -152,6 +152,37 @@ const zhTW = {
   'import.reason.invalid_folder': '第 {line} 列資料夾名稱無效',
   'import.reason.invalid_date': '第 {line} 列日期無效',
   'import.reason.too_many_rows': '超過 20,000 列的部分已略過',
+  'settings.exportOrganize': "匯出整理用 CSV",
+  'settings.exportOrganizeHint': "附上書名、作者、社團與標籤，方便交給外部工具重新分類；改好後按「匯入 CSV」就能更新資料夾。檔案含你的收藏清單，交給別人前請留意；它不是完整備份。",
+  'settings.clearEmpty': "清除空資料夾",
+  'settings.clearEmptyHint': "刪除裡面沒有書的自建資料夾；刪除前會先列出名單。未讀、典藏與分隔線不受影響。",
+  'settings.clearEmptyConfirm': "要刪除這 {n} 個空資料夾嗎？",
+  'settings.clearEmptyDone': "已刪除 {n} 個空資料夾",
+  'settings.noEmpty': "沒有空資料夾",
+  'settings.undoFolders': "還原上次的資料夾更新",
+  'settings.undoFoldersHint': "{date} 匯入 CSV 時更新了 {n} 本書的資料夾。",
+  'settings.undoFoldersConfirm': "要把這 {n} 本書放回更新前的資料夾嗎？\n更新之後對這些書做的分類也會一起被取代；那次匯入的新書會保留。",
+  'settings.undoFoldersDone': "已還原 {n} 本書的資料夾",
+  'import.modeTitle': "要怎麼匯入？",
+  'import.modeHint': "檔案裡有 {ok} 本新書；另外有 {n} 本已收藏的書，資料夾和目前不同。",
+  'import.modeUpdate': "加入新書並更新資料夾",
+  'import.modeUpdateOnly': "只更新已收藏書籍的資料夾",
+  'import.modeAdd': "只加入新書",
+  'import.modeLayout': "不更新，只還原順序與設定",
+  'import.updateBooks': "將更新 {n} 本書的資料夾：以檔案寫的為準，取代原本的資料夾。",
+  'import.updateUncat': "其中 {n} 本會變成「未分類」。",
+  'import.updateNew': "將新增 {n} 本書。",
+  'import.updateFolders': "將新增 {n} 個資料夾：",
+  'import.updateKeep': "備註、未讀、典藏，以及沒列在檔案裡的書都不會變動。更新後可以在「設定」頁面還原。",
+  'import.more': "…還有 {n} 個",
+  'import.layoutOnly': "同時還原資料夾順序與分隔線。",
+  'import.blocked.no_folders': "檔案裡沒有 folders 欄，所以不能更新已收藏書籍的資料夾。",
+  'import.blocked.pipe': "有資料夾名稱含有「|」，所以不能更新已收藏書籍的資料夾。請先到「管理資料夾」改名。",
+  'import.reason.missing_folder': "第 {line} 列缺少資料夾欄，保持原樣",
+  'import.noChange': "已收藏的書，資料夾都和檔案相同，不需要更新。",
+  'import.confirmUpdate': "更新",
+  'import.updated': "已更新 {n} 本書的資料夾，新增 {ok} 本",
+  'err.FOLDER_NAME_PIPE': "有資料夾名稱含有「|」，匯入時會被拆開。請先到「管理資料夾」改名",
   'import.confirm': '匯入',
   'import.done': "已匯入 {n} 筆，資料與封面會在背景慢慢補上。",
   'common.ok': '確定',
@@ -183,7 +214,7 @@ const zhTW = {
   'err.FOLDER_NAME_DUP': '已有同名資料夾',
   'err.SEPARATOR_NAME_INVALID': '分隔線名稱最多 30 字',
   'err.ENDPOINT_INVALID': '端點格式不正確（需為 https 且包含必要欄位）',
-  'err.CSV_INVALID': 'CSV 檔案無法讀取（需為 UTF-8、5 MB 以內，且有 gallery_id 欄）',
+  'err.CSV_INVALID': 'CSV 檔案無法讀取（需為 UTF-8、20 MB 以內，且有 gallery_id 欄）',
   'err.TAGDB_FAILED': '翻譯資料更新失敗，之後會自動重試',
   'err.UNKNOWN': '發生未預期的錯誤。請重新開啟 App 再試；若一直發生請回報',
   'err.WRITE_FAILED': '封面存檔失敗（不是網路問題）。請到設定按「清除封面快取」後再試；若仍失敗請回報',
@@ -281,6 +312,8 @@ const zhTW = {
 - 一本書可以放進多個資料夾。
 - 在資料夾選單裡：按住「≡」拖曳排序，按「⋯」改名或刪除，最下方可以新增資料夾。
 - 「管理資料夾」可以新增分隔線，把資料夾分組。
+## 怎麼清掉沒有書的資料夾？
+- 在「設定」頁面的「資料夾」按「清除空資料夾」，會先列出名單再刪除。
 
 # 🔍 搜尋與篩選
 ## 怎麼找書？
@@ -345,6 +378,11 @@ const zhTW = {
 ## 怎麼搬到新手機？
 - 新手機安裝後按「匯入 CSV」，書名與封面會依 ID 重新抓取。
 - CSV 也包含資料夾順序、分隔線、未讀與典藏，以及分享設定。
+## 想用外部工具整理資料夾？
+- 按「匯出整理用 CSV」，檔案會附上書名、作者、社團與標籤。
+- 只改 folders 欄：多個資料夾用 | 隔開，留白就是未分類；寫新名稱會自動建立資料夾。
+- 改好後按「匯入 CSV」，選擇更新已收藏書籍的資料夾；沒列在檔案裡的書不會變動。
+- 結果不滿意，可以在「資料夾」按「還原上次的資料夾更新」。
 
 # ⏬ 背景下載
 ## 什麼時候會抓書名與封面？
@@ -515,6 +553,37 @@ const zhCN = {
   'import.reason.invalid_folder': '第 {line} 行文件夹名称无效',
   'import.reason.invalid_date': '第 {line} 行日期无效',
   'import.reason.too_many_rows': '超过 20,000 行的部分已忽略',
+  'settings.exportOrganize': "导出整理用 CSV",
+  'settings.exportOrganizeHint': "附上标题、作者、社团和标签，方便交给外部工具重新分类；改好后点“导入 CSV”就能更新文件夹。文件包含你的收藏清单，交给别人前请留意；它不是完整备份。",
+  'settings.clearEmpty': "清除空文件夹",
+  'settings.clearEmptyHint': "删除里面没有本子的自建文件夹；删除前会先列出名单。未读、典藏和分隔线不受影响。",
+  'settings.clearEmptyConfirm': "要删除这 {n} 个空文件夹吗？",
+  'settings.clearEmptyDone': "已删除 {n} 个空文件夹",
+  'settings.noEmpty': "没有空文件夹",
+  'settings.undoFolders': "恢复上次的文件夹更新",
+  'settings.undoFoldersHint': "{date} 导入 CSV 时更新了 {n} 本的文件夹。",
+  'settings.undoFoldersConfirm': "要把这 {n} 本放回更新前的文件夹吗？\n更新之后对它们做的分类也会一起被取代；那次导入的新本子会保留。",
+  'settings.undoFoldersDone': "已恢复 {n} 本的文件夹",
+  'import.modeTitle': "要怎么导入？",
+  'import.modeHint': "文件里有 {ok} 本新的；另外有 {n} 本已收藏的，文件夹和目前不同。",
+  'import.modeUpdate': "添加新的并更新文件夹",
+  'import.modeUpdateOnly': "只更新已收藏本子的文件夹",
+  'import.modeAdd': "只添加新的",
+  'import.modeLayout': "不更新，只恢复顺序和设置",
+  'import.updateBooks': "将更新 {n} 本的文件夹：以文件里写的为准，取代原来的文件夹。",
+  'import.updateUncat': "其中 {n} 本会变成“未分类”。",
+  'import.updateNew': "将新增 {n} 本。",
+  'import.updateFolders': "将新增 {n} 个文件夹：",
+  'import.updateKeep': "备注、未读、典藏，以及没列在文件里的本子都不会变动。更新后可以在“设置”页面恢复。",
+  'import.more': "…还有 {n} 个",
+  'import.layoutOnly': "同时恢复文件夹顺序和分隔线。",
+  'import.blocked.no_folders': "文件里没有 folders 列，所以不能更新已收藏本子的文件夹。",
+  'import.blocked.pipe': "有文件夹名称含有“|”，所以不能更新已收藏本子的文件夹。请先到“管理文件夹”改名。",
+  'import.reason.missing_folder': "第 {line} 行缺少文件夹列，保持原样",
+  'import.noChange': "已收藏的本子，文件夹都和文件相同，不需要更新。",
+  'import.confirmUpdate': "更新",
+  'import.updated': "已更新 {n} 本的文件夹，新增 {ok} 本",
+  'err.FOLDER_NAME_PIPE': "有文件夹名称含有“|”，导入时会被拆开。请先到“管理文件夹”改名",
   'import.confirm': '导入',
   'import.done': '已导入 {n} 条，数据和封面会在后台慢慢补全。',
   'common.ok': '确定',
@@ -546,7 +615,7 @@ const zhCN = {
   'err.FOLDER_NAME_DUP': '已有同名文件夹',
   'err.SEPARATOR_NAME_INVALID': '分隔线名称最多 30 字',
   'err.ENDPOINT_INVALID': '接口格式不正确（需为 https 且包含必要字段）',
-  'err.CSV_INVALID': 'CSV 文件无法读取（需为 UTF-8、5 MB 以内，并且有 gallery_id 列）',
+  'err.CSV_INVALID': 'CSV 文件无法读取（需为 UTF-8、20 MB 以内，并且有 gallery_id 列）',
   'err.TAGDB_FAILED': '翻译数据更新失败，稍后会自动重试',
   'err.UNKNOWN': '发生意外错误。请重新打开 App 再试；如果一直出现，请反馈',
   'err.WRITE_FAILED': '封面保存失败（不是网络问题）。请到设置点“清除封面缓存”后再试；仍然失败请反馈',
@@ -644,6 +713,8 @@ const zhCN = {
 - 一本可以放进多个文件夹。
 - 在文件夹菜单里：按住“≡”拖动排序，点“⋯”重命名或删除，最下方可以新建文件夹。
 - “管理文件夹”可以新建分隔线，给文件夹分组。
+## 怎么清掉没有本子的文件夹？
+- 在“设置”页面的“文件夹”点“清除空文件夹”，会先列出名单再删除。
 
 # 🔍 搜索与筛选
 ## 怎么找本子？
@@ -708,6 +779,11 @@ const zhCN = {
 ## 怎么搬到新手机？
 - 新手机安装后点“导入 CSV”，标题和封面会根据 ID 重新获取。
 - CSV 也包含文件夹顺序、分隔线、未读和典藏，以及分享设置。
+## 想用外部工具整理文件夹？
+- 点“导出整理用 CSV”，文件会附上标题、作者、社团和标签。
+- 只改 folders 列：多个文件夹用 | 隔开，留空就是未分类；写新名称会自动创建文件夹。
+- 改好后点“导入 CSV”，选择更新已收藏本子的文件夹；没列在文件里的本子不会变动。
+- 结果不满意，可以在“文件夹”点“恢复上次的文件夹更新”。
 
 # ⏬ 后台下载
 ## 什么时候会获取标题和封面？
@@ -878,6 +954,37 @@ const en = {
   'import.reason.invalid_folder': 'Line {line}: invalid folder name',
   'import.reason.invalid_date': 'Line {line}: invalid date',
   'import.reason.too_many_rows': 'Rows beyond 20,000 were ignored',
+  'settings.exportOrganize': "Export CSV for organizing",
+  'settings.exportOrganizeHint': "Includes titles, artists, groups and tags so an external tool can re-sort your books. Use Import CSV afterwards to update the folders. The file lists your whole collection, so be careful who you give it to; it is not a full backup.",
+  'settings.clearEmpty': "Clear empty folders",
+  'settings.clearEmptyHint': "Deletes your own folders that contain no books, after showing you the list. Unread, Favorites and dividers are not affected.",
+  'settings.clearEmptyConfirm': "Delete these {n} empty folder(s)?",
+  'settings.clearEmptyDone': "Deleted {n} empty folder(s)",
+  'settings.noEmpty': "No empty folders",
+  'settings.undoFolders': "Undo last folder update",
+  'settings.undoFoldersHint': "A CSV import on {date} updated the folders of {n} book(s).",
+  'settings.undoFoldersConfirm': "Put these {n} book(s) back into their previous folders?\nAny sorting done to them since then is replaced too. Books added by that import are kept.",
+  'settings.undoFoldersDone': "Restored the folders of {n} book(s)",
+  'import.modeTitle': "How do you want to import?",
+  'import.modeHint': "The file has {ok} new book(s), and {n} saved book(s) whose folders differ from the current ones.",
+  'import.modeUpdate': "Add new and update folders",
+  'import.modeUpdateOnly': "Update folders of saved books",
+  'import.modeAdd': "Only add new books",
+  'import.modeLayout': "Only restore order and settings",
+  'import.updateBooks': "The folders of {n} book(s) will be replaced with the ones in the file.",
+  'import.updateUncat': "{n} of them will become \"Uncategorized\".",
+  'import.updateNew': "{n} book(s) will be added.",
+  'import.updateFolders': "{n} folder(s) will be created:",
+  'import.updateKeep': "Notes, Unread, Favorites and books not listed in the file stay as they are. You can undo this on the Settings page.",
+  'import.more': "…and {n} more",
+  'import.layoutOnly': "Folder order and dividers will be restored too.",
+  'import.blocked.no_folders': "The file has no folders column, so folders of saved books cannot be updated.",
+  'import.blocked.pipe': "A folder name contains \"|\", so folders of saved books cannot be updated. Rename it in Manage folders first.",
+  'import.reason.missing_folder': "Line {line}: folders cell missing, left unchanged",
+  'import.noChange': "Saved books already have the folders listed in the file; nothing to update.",
+  'import.confirmUpdate': "Update",
+  'import.updated': "Updated folders of {n} book(s), added {ok}",
+  'err.FOLDER_NAME_PIPE': "A folder name contains \"|\" and would be split on import. Rename it in Manage folders first",
   'import.confirm': 'Import',
   'import.done': "Imported {n}. Details and covers will be filled in gradually in the background.",
   'common.ok': 'OK',
@@ -909,7 +1016,7 @@ const en = {
   'err.FOLDER_NAME_DUP': 'A folder with this name already exists',
   'err.SEPARATOR_NAME_INVALID': 'Divider names can be up to 30 characters',
   'err.ENDPOINT_INVALID': 'Invalid endpoint (https and required fields only)',
-  'err.CSV_INVALID': 'Cannot read CSV (UTF-8, max 5 MB, needs a gallery_id column)',
+  'err.CSV_INVALID': 'Cannot read CSV (UTF-8, max 20 MB, needs a gallery_id column)',
   'err.TAGDB_FAILED': "Couldn't update the translation data. It will retry automatically",
   'err.UNKNOWN': 'Something unexpected went wrong. Restart the app; report it if it keeps happening',
   'err.WRITE_FAILED': 'Couldn’t save the cover file (not a network problem). Tap Clear cover cache in Settings and try again; report it if it keeps failing',
@@ -1007,6 +1114,8 @@ const en = {
 - An item can be in several folders.
 - In the folder menu: drag "≡" to reorder, tap "⋯" to rename or delete, and create a new folder at the bottom.
 - Manage folders lets you add dividers to group your folders.
+## How do I remove folders with no books?
+- Under Folders on the Settings page, tap Clear empty folders; the list is shown before anything is deleted.
 
 # 🔍 Search and filters
 ## How do I find an item?
@@ -1071,6 +1180,11 @@ const en = {
 ## How do I move to a new phone?
 - After installing on the new phone, tap Import CSV; titles and covers are fetched again by ID.
 - The CSV also keeps your folder order, dividers, Unread and Favorites, and sharing settings.
+## Want to sort folders with an external tool?
+- Tap Export CSV for organizing; the file includes titles, artists, groups and tags.
+- Only edit the folders column: separate several folders with |, leave it blank for Uncategorized; new names create new folders.
+- Then tap Import CSV and choose to update folders of saved books; books not in the file stay as they are.
+- Not happy with the result? Under Folders, tap Undo last folder update.
 
 # ⏬ Background download
 ## When are titles and covers fetched?
@@ -1241,6 +1355,37 @@ const ja = {
   'import.reason.invalid_folder': '{line} 行目：フォルダ名が無効',
   'import.reason.invalid_date': '{line} 行目：日付が無効',
   'import.reason.too_many_rows': '20,000 行を超えた分は無視しました',
+  'settings.exportOrganize': "整理用 CSV をエクスポート",
+  'settings.exportOrganizeHint': "タイトル・作者・サークル・タグ付きなので、外部ツールで分類し直せます。編集後に「CSV をインポート」を押すとフォルダを更新できます。コレクションの一覧が含まれるため、渡す相手にはご注意ください。完全なバックアップではありません。",
+  'settings.clearEmpty': "空のフォルダを削除",
+  'settings.clearEmptyHint': "本が入っていない自作フォルダを削除します。削除前に一覧を表示します。未読・お気に入り・区切り線はそのままです。",
+  'settings.clearEmptyConfirm': "この {n} 個の空フォルダを削除しますか？",
+  'settings.clearEmptyDone': "空フォルダを {n} 個削除しました",
+  'settings.noEmpty': "空のフォルダはありません",
+  'settings.undoFolders': "前回のフォルダ更新を元に戻す",
+  'settings.undoFoldersHint': "{date} の CSV インポートで {n} 冊のフォルダを更新しました。",
+  'settings.undoFoldersConfirm': "この {n} 冊を更新前のフォルダに戻しますか？\n更新後に行った分類も置き換えられます。そのとき追加した本は残ります。",
+  'settings.undoFoldersDone': "{n} 冊のフォルダを元に戻しました",
+  'import.modeTitle': "インポート方法",
+  'import.modeHint': "新しい本が {ok} 冊、フォルダが現在と異なる保存済みの本が {n} 冊あります。",
+  'import.modeUpdate': "追加してフォルダも更新",
+  'import.modeUpdateOnly': "保存済みの本のフォルダを更新",
+  'import.modeAdd': "新しい本だけ追加",
+  'import.modeLayout': "順序と設定だけ復元",
+  'import.updateBooks': "{n} 冊のフォルダを、ファイルに書かれたフォルダに置き換えます。",
+  'import.updateUncat': "そのうち {n} 冊は「未分類」になります。",
+  'import.updateNew': "{n} 冊を追加します。",
+  'import.updateFolders': "{n} 個のフォルダを作成します：",
+  'import.updateKeep': "メモ・未読・お気に入りと、ファイルにない本は変わりません。更新後は「設定」ページで元に戻せます。",
+  'import.more': "…ほか {n} 個",
+  'import.layoutOnly': "フォルダの順序と区切り線も復元します。",
+  'import.blocked.no_folders': "ファイルに folders 列がないため、保存済みの本のフォルダは更新できません。",
+  'import.blocked.pipe': "名前に「|」を含むフォルダがあるため、保存済みの本のフォルダは更新できません。先に「フォルダを管理」で名前を変更してください。",
+  'import.reason.missing_folder': "{line} 行目：フォルダ欄がないため変更なし",
+  'import.noChange': "保存済みの本のフォルダはファイルと同じなので、更新は不要です。",
+  'import.confirmUpdate': "更新",
+  'import.updated': "{n} 冊のフォルダを更新し、{ok} 冊を追加しました",
+  'err.FOLDER_NAME_PIPE': "名前に「|」を含むフォルダがあり、インポート時に分割されます。先に「フォルダを管理」で名前を変更してください",
   'import.confirm': 'インポート',
   'import.done': "{n} 件をインポートしました。詳細と表紙はバックグラウンドで順次取得されます。",
   'common.ok': 'OK',
@@ -1272,7 +1417,7 @@ const ja = {
   'err.FOLDER_NAME_DUP': '同じ名前のフォルダがあります',
   'err.SEPARATOR_NAME_INVALID': '区切り線の名前は 30 文字までです',
   'err.ENDPOINT_INVALID': 'エンドポイントが正しくありません（https と必須項目が必要）',
-  'err.CSV_INVALID': 'CSV を読み込めません（UTF-8、5 MB 以内、gallery_id 列が必要）',
+  'err.CSV_INVALID': 'CSV を読み込めません（UTF-8、20 MB 以内、gallery_id 列が必要）',
   'err.TAGDB_FAILED': '翻訳データを更新できませんでした。後で自動的に再試行します',
   'err.UNKNOWN': '予期しないエラーが発生しました。アプリを再起動し、続く場合は報告してください',
   'err.WRITE_FAILED': '表紙ファイルを保存できませんでした（ネットワークの問題ではありません）。設定の「表紙キャッシュを削除」を押して再試行し、続く場合は報告してください',
@@ -1370,6 +1515,8 @@ const ja = {
 - 1 つの作品を複数のフォルダに入れられます。
 - フォルダメニューでは、「≡」を押さえてドラッグで並べ替え、「⋯」で名前の変更・削除、一番下で新規作成ができます。
 - 「フォルダを管理」では区切り線を追加して、フォルダをグループ分けできます。
+## 本が入っていないフォルダを消すには？
+- 「設定」ページの「フォルダ」で「空のフォルダを削除」を押すと、一覧を確認してから削除できます。
 
 # 🔍 検索と絞り込み
 ## 作品を探すには？
@@ -1434,6 +1581,11 @@ const ja = {
 ## 新しい端末に移すには？
 - 新しい端末にインストールして「CSV をインポート」を押すと、タイトルと表紙を ID から再取得します。
 - CSV にはフォルダの順序・区切り線・未読とお気に入り・共有設定も含まれます。
+## 外部ツールでフォルダを整理するには？
+- 「整理用 CSV をエクスポート」を押すと、タイトル・作者・サークル・タグ付きのファイルを出力します。
+- folders 列だけを編集します。複数のフォルダは | で区切り、空欄は未分類、新しい名前は自動で作成されます。
+- 編集後に「CSV をインポート」を押し、保存済みの本のフォルダの更新を選びます。ファイルにない本は変わりません。
+- 元に戻したいときは「フォルダ」の「前回のフォルダ更新を元に戻す」を押します。
 
 # ⏬ バックグラウンドでダウンロード
 ## タイトルと表紙はいつ取得される？

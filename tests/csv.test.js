@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCsv, parseCsvText, validateCsv, planLayoutImport, hasLayoutMeta, CSV_MAX_ROWS } from '../src/services/csv.js'
+import { buildCsv, buildOrganizeCsv, parseCsvText, validateCsv, planLayoutImport, hasLayoutMeta, CSV_MAX_ROWS } from '../src/services/csv.js'
 
 const rows = [
   { gallery_id: 177013, folders: ['收藏', '待看'], note: '', added_at: 1762397700 },
@@ -118,10 +118,10 @@ describe('CSV v2：系統資料夾與中繼列', () => {
     expect(res.meta.settings).toEqual({ share_mode: 'open', share_auto_system: [], share_auto_folders: [] })
   })
 
-  it('舊版 CSV（無 system 欄、無中繼列）：system 為空陣列、meta 是空的', () => {
+  it('舊版 CSV（無 system 欄、無中繼列）：新書放進未讀、meta 是空的', () => {
     const text = ['gallery_id,folders,note,added_at', '177013,收藏|待看,,2026-11-06T10:55:00+08:00', '228922,,,'].join('\n')
     const res = validateCsv(text)
-    expect(res.ok.map((r) => r.system)).toEqual([[], []])
+    expect(res.ok.map((r) => r.system)).toEqual([['unread'], ['unread']])
     expect(res.ok[0].folders).toEqual(['收藏', '待看'])
     expect(res.meta).toEqual({ version: 0, layout: [], settings: {} })
     expect(hasLayoutMeta(res.meta)).toBe(false)
@@ -224,5 +224,61 @@ describe('planLayoutImport', () => {
     ])
     expect(order.map((x) => x.existingId)).toEqual([10, 1, 11, 2, 12])
     expect(planLayoutImport(local, []).order.map((x) => x.existingId)).toEqual([10, 1, 11, 2, 12])
+  })
+})
+
+describe('更新既有書籍的資料夾', () => {
+  const have = new Set([1, 2, 3, 4, 5])
+
+  it('已收藏的書列進 update；空白＝沒有資料夾；欄數不足、名稱不合法、重複的不更新', () => {
+    const text = ['gallery_id,folders', '1,A|新的', '2,', '3', `4,${'x'.repeat(31)}`, '1,B', '5,未分類'].join('\n')
+    const res = validateCsv(text, have)
+    expect(res.update).toEqual([
+      { gallery_id: 1, folders: ['A', '新的'] },
+      { gallery_id: 2, folders: [] },
+      { gallery_id: 5, folders: [] },
+    ])
+    expect(res.updateSkipped.map((s) => [s.line, s.reason])).toEqual([
+      [4, 'missing_folder'],
+      [5, 'invalid_folder'],
+      [6, 'duplicate_in_file'],
+    ])
+    expect(res.skipped.every((s) => s.reason === 'duplicate')).toBe(true)
+  })
+
+  it('沒有 folders 欄：不提供更新', () => {
+    const res = validateCsv('gallery_id,note\n1,x', have)
+    expect(res.hasFolders).toBe(false)
+    expect(res.update).toEqual([])
+  })
+
+  it('資料夾欄寫了未讀／典藏：不當成使用者資料夾；本機真有同名資料夾時照用', () => {
+    const text = 'gallery_id,folders\n1,未讀|A\n9,未分類|⭐ 典藏'
+    const res = validateCsv(text, have)
+    expect(res.update[0].folders).toEqual(['A'])
+    expect(res.ok[0]).toMatchObject({ folders: [], system: ['unread', 'fav'] })
+    expect(validateCsv(text, have, ['未讀']).update[0].folders).toEqual(['未讀', 'A'])
+  })
+
+  it('有 system 欄時照欄位，空白不會變成未讀', () => {
+    expect(validateCsv('gallery_id,folders,system\n9,A,\n8,A,unread').ok.map((r) => r.system)).toEqual([[], ['unread']])
+  })
+
+  it('整理用 CSV 可以直接匯回；標籤裡的 | 換成 /；中繼列放在最後也讀得到', () => {
+    const csv = buildOrganizeCsv(
+      [{ gallery_id: 1, folders: ['A', 'B'], title: '=x, "y"', title_ja: '', artists: ['a | b'], groups: undefined, tags: ['t1', 't2'] }],
+      [{ type: 'folder', name: 'A', sortMode: 'title' }, { type: 'separator', name: 'S' }],
+    )
+    const rows = parseCsvText(csv)
+    expect(rows.every((r) => r.length === 7)).toBe(true)
+    expect(rows.at(-1).slice(2)).toEqual(["'=x, \"y\"", '', 'a / b', '', 't1|t2'])
+    expect(csv).not.toContain('#setting')
+    const [head, ...rest] = rows
+    const moved = [head, ...rest.reverse()].map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
+    for (const text of [csv, moved]) {
+      const res = validateCsv(text, have)
+      expect(res.update).toEqual([{ gallery_id: 1, folders: ['A', 'B'] }])
+      expect(res.meta.layout.map((x) => x.name).sort()).toEqual(['A', 'S'])
+    }
   })
 })

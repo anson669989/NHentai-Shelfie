@@ -126,6 +126,15 @@
         <div class="row">
           <button class="btn block" @click="openFolderManager">{{ t('folder.manage') }}</button>
         </div>
+        <div class="row col">
+          <button class="btn block" :disabled="busy" @click="clearEmptyFolders()">{{ t('settings.clearEmpty') }}</button>
+          <span class="muted small">{{ t('settings.clearEmptyHint') }}</span>
+        </div>
+        <!-- 匯入 CSV 更新過資料夾才出現 -->
+        <div v-if="undoInfo" class="row col">
+          <button class="btn block" :disabled="busy" @click="undoFolders">{{ t('settings.undoFolders') }}</button>
+          <span class="muted small">{{ undoText }}</span>
+        </div>
       </div>
 
       <!-- 標籤翻譯：只影響收藏頁標籤篩選的顯示；資料來自 GitHub（中文：EhTagTranslation；日文：EhPanda Tag Database），
@@ -213,6 +222,11 @@
           </div>
           <span class="muted small">{{ lastExportText }}</span>
           <span v-if="exportOverdue" class="notice warn small">{{ t('settings.exportReminder') }}</span>
+        </div>
+        <!-- 整理用 CSV：附書名與標籤，交給外部工具重新分類後，再用上面的「匯入 CSV」更新資料夾 -->
+        <div class="row col">
+          <button class="btn block" :disabled="busy" @click="doExportOrganize">{{ t('settings.exportOrganize') }}</button>
+          <span class="muted small">{{ t('settings.exportOrganizeHint') }}</span>
         </div>
         <!-- 背景下載（預設關閉）：需要通知權限；權限被收回時開關保持原樣，只在下方顯示紅字 -->
         <div class="row">
@@ -312,6 +326,11 @@ import { App as CapApp } from '@capacitor/app'
 import { settings, setSetting, resetEndpoints, DEFAULT_ENDPOINTS } from '../services/settings.js'
 import {
   exportCsv,
+  exportOrganizeCsv,
+  listEmptyFolders,
+  deleteEmptyFolders,
+  folderUndoInfo,
+  undoFolderUpdate,
   previewCsvImport,
   commitCsvImport,
   pendingCount,
@@ -348,7 +367,7 @@ import ToggleSwitch from './ToggleSwitch.vue'
 import { validateEndpointTemplate, RECENT_LIMITS, normalizeRecentLimit } from '../services/parse.js'
 import { AppError, E, toAppError } from '../services/errors.js'
 import { t, errText, LANGUAGES, currentLang } from '../i18n.js'
-import { alertDialog, confirmDialog, helpDialog, toast, formatBytes } from '../ui.js'
+import { actionSheet, alertDialog, confirmDialog, helpDialog, toast, formatBytes } from '../ui.js'
 import { openFolderManager } from './folderManager.js'
 import { parseHelp } from './helpText.js'
 
@@ -365,6 +384,7 @@ const sizeText = ref('')
 const tempText = ref('')
 const clearing = ref(false)
 const logText = ref('')
+const undoInfo = ref(null) // 可還原的資料夾更新 { at, count }；沒有為 null
 const version = ref('')
 const ep = reactive({ ...DEFAULT_ENDPOINTS })
 const devMode = computed(() => settings.dev_mode === '1')
@@ -501,6 +521,7 @@ watch(
     for (const k of Object.keys(DEFAULT_ENDPOINTS)) ep[k] = settings[k]
     refreshLog()
     refreshTempSize()
+    refreshUndo()
     if (!version.value) {
       try {
         const info = await CapApp.getInfo()
@@ -523,16 +544,110 @@ async function refreshLog() {
     : t('settings.fetchLogEmpty')
 }
 
-async function doExport() {
+/** 匯出後開分享面板；使用者取消分享時不顯示錯誤 */
+async function runExport(fn) {
   busy.value = true
   try {
-    await exportCsv()
+    await fn()
   } catch (err) {
-    // 使用者取消分享時不顯示錯誤
-    if (!/cancel/i.test(String(err?.message || err))) toast(errText(toAppError(err)))
+    if (!/cancel/i.test(String(err?.message || err))) toast(errText(toAppError(err)), 3500)
   } finally {
     busy.value = false
   }
+}
+const doExport = () => runExport(exportCsv)
+const doExportOrganize = () => runExport(exportOrganizeCsv)
+
+// ---- 空資料夾與還原 ----
+/** 名稱清單：最多列 20 個，其餘以數字表示 */
+const nameList = (names) =>
+  names.slice(0, 20).map((n) => `・${n}`).join('\n') + (names.length > 20 ? `\n${t('import.more', { n: names.length - 20 })}` : '')
+
+/** done：匯入更新完成後自動詢問用，完成訊息和詢問放在同一個視窗（提示會蓋住視窗的按鈕） */
+async function clearEmptyFolders(done = '') {
+  try {
+    const list = await listEmptyFolders()
+    if (!list.length) {
+      toast(done || t('settings.noEmpty'), done ? 3500 : undefined)
+      return
+    }
+    const msg = paragraphs(done, t('settings.clearEmptyConfirm', { n: list.length }), nameList(list.map((f) => f.name)))
+    if (!(await confirmDialog(msg, { okText: t('common.delete'), danger: true }))) return
+    await deleteEmptyFolders(list.map((f) => f.id))
+    toast(t('settings.clearEmptyDone', { n: list.length }))
+  } catch (err) {
+    toast(errText(toAppError(err)))
+  }
+}
+
+const undoText = computed(() =>
+  undoInfo.value
+    ? t('settings.undoFoldersHint', {
+        n: undoInfo.value.count,
+        date: new Date(undoInfo.value.at * 1000).toLocaleString(currentLang.value),
+      })
+    : '',
+)
+async function refreshUndo() {
+  undoInfo.value = await folderUndoInfo()
+}
+async function undoFolders() {
+  if (!(await confirmDialog(t('settings.undoFoldersConfirm', { n: undoInfo.value.count })))) return
+  busy.value = true
+  try {
+    toast(t('settings.undoFoldersDone', { n: await undoFolderUpdate() }))
+  } catch (err) {
+    toast(errText(toAppError(err)))
+  } finally {
+    busy.value = false
+    refreshUndo()
+  }
+}
+
+// ---- 匯入的預覽文字 ----
+/** 有新書時說明「書名與封面怎麼補上」：預估分鐘數（含原本還沒抓完的）＋要開著 App 或已開背景下載 */
+const syncNote = (n) =>
+  n
+    ? `${t('import.syncEta', { min: estimateSyncMinutes(n + pendingCount.value) })}\n` +
+      t(bgSyncActive.value ? 'import.syncHintOn' : 'import.syncHintOff')
+    : ''
+const reasonNote = (skipped) =>
+  skipped.length
+    ? `${t('import.reasons')}\n` +
+      skipped.slice(0, 20).map((s) => '・' + t('import.reason.' + s.reason, { line: s.line })).join('\n') +
+      (skipped.length > 20 ? '\n…' : '')
+    : ''
+const paragraphs = (...parts) => parts.filter(Boolean).join('\n\n')
+
+function addMessage(res, withLayout) {
+  // 已收藏的書若是因為資料夾有問題才沒列入更新，顯示真正的原因
+  const why = new Map(res.updateBlocked ? [] : res.updateSkipped.map((s) => [s.line, s]))
+  const layoutKey = Object.keys(res.meta.settings).length ? 'import.layout' : 'import.layoutOnly'
+  return paragraphs(
+    t('import.preview', { ok: res.ok.length, skip: res.skipped.length }) + (withLayout ? `\n${t(layoutKey)}` : ''),
+    res.updateBlocked && t('import.blocked.' + res.updateBlocked),
+    res.update.length && !res.changes.length && !res.updateBlocked && t('import.noChange'),
+    syncNote(res.ok.length),
+    reasonNote(res.skipped.map((s) => why.get(s.line) || s)),
+  )
+}
+
+function updateMessage(res) {
+  const uncat = res.changes.filter((c) => !c.folders.length).length
+  const lines = [
+    t('import.updateBooks', { n: res.changes.length }),
+    uncat && t('import.updateUncat', { n: uncat }),
+    res.ok.length && t('import.updateNew', { n: res.ok.length }),
+  ]
+  // 已收藏的書在更新模式不算跳過；資料夾不能更新的另外列原因
+  const skipped = [...res.skipped.filter((s) => s.reason !== 'duplicate'), ...res.updateSkipped].sort((a, b) => a.line - b.line)
+  return paragraphs(
+    lines.filter(Boolean).join('\n'),
+    res.newFolders.length && `${t('import.updateFolders', { n: res.newFolders.length })}\n${nameList(res.newFolders)}`,
+    t('import.updateKeep'),
+    syncNote(res.ok.length),
+    reasonNote(skipped),
+  )
 }
 
 async function doImport(ev) {
@@ -542,32 +657,40 @@ async function doImport(ev) {
   busy.value = true
   try {
     const res = await previewCsvImport(file)
-    const reasons = res.skipped
-      .slice(0, 20)
-      .map((s) => '・' + t('import.reason.' + s.reason, { line: s.line }))
-      .join('\n')
     // CSV v2 的中繼列（資料夾順序、分隔線、分享設定）：有的話預覽多一句說明，沒有新書也能按「匯入」還原
     const withLayout = hasLayoutMeta(res.meta)
-    // 有新書時說明「書名與封面怎麼補上」：預估分鐘數（含原本還沒抓完的）＋要開著 App 或已開背景下載
-    const syncNote = res.ok.length
-      ? `\n\n${t('import.syncEta', { min: estimateSyncMinutes(res.ok.length + pendingCount.value) })}\n` +
-        t(bgSyncActive.value ? 'import.syncHintOn' : 'import.syncHintOff')
-      : ''
-    const msg =
-      t('import.preview', { ok: res.ok.length, skip: res.skipped.length }) +
-      (withLayout ? `\n${t('import.layout')}` : '') +
-      syncNote +
-      (res.skipped.length ? `\n\n${t('import.reasons')}\n${reasons}${res.skipped.length > 20 ? '\n…' : ''}` : '')
-    if (!res.ok.length && !withLayout) {
+    let update = false
+    if (res.changes.length) {
+      // 有已收藏、資料夾和檔案不同的書：先問要不要更新；只有「更新」一種選擇時直接進預覽
+      update = true
+      if (res.ok.length || withLayout) {
+        const mode = await actionSheet(
+          t('import.modeTitle'),
+          [
+            { label: t(res.ok.length ? 'import.modeUpdate' : 'import.modeUpdateOnly'), value: 'update' },
+            { label: t(res.ok.length ? 'import.modeAdd' : 'import.modeLayout'), value: 'add' },
+          ],
+          { lines: [t('import.modeHint', { n: res.changes.length, ok: res.ok.length })] },
+        )
+        if (!mode) return
+        update = mode === 'update'
+      }
+    }
+    const msg = update ? updateMessage(res) : addMessage(res, withLayout)
+    if (!res.ok.length && !withLayout && !update) {
       await alertDialog(msg)
       return
     }
-    const ok = await confirmDialog(msg, { okText: t('import.confirm') })
+    const ok = await confirmDialog(msg, { okText: t(update ? 'import.confirmUpdate' : 'import.confirm') })
     if (!ok) return
-    await commitCsvImport(res.ok, res.meta)
+    const { updated } = await commitCsvImport(res.ok, res.meta, update ? res.update : null)
+    if (update) {
+      await refreshUndo()
+      await clearEmptyFolders(t('import.updated', { n: updated, ok: res.ok.length }))
+      return
+    }
     // 沒有新書、只還原版面與設定時，不顯示「已匯入 0 筆」
     toast(res.ok.length ? t('import.done', { n: res.ok.length }) : t('settings.saved'), 3500)
-    runQueue().catch((e) => toast(errText(toAppError(e))))
   } catch (err) {
     toast(errText(toAppError(err)), 3500)
   } finally {

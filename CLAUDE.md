@@ -13,6 +13,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 
 - `npm install`：安裝依賴（首次後請 commit package-lock.json）
 - `npm test`：Vitest 單元測試＋服務層整合測試（`tests/library.test.js`：用 Node 內建 SQLite 跑真的 schema 與 SQL，Node 22.13 以上才會執行；改 library.js／db.js 後必跑）（改 parse.js / csv.js / addPlan.js / filter.js / folderOrder.js / quickShare.js / tagTranslation.js / tagDbSource.js / bgSync.js / locales.js / 解析邏輯後必跑）
+- `npm run preview:ui`：在電腦上用假資料操作畫面、檢查排版（`tests/preview/`，記憶體 SQLite，需 Node 22.13 以上；重開就還原）
 - `npm run build`：建置網頁到 dist/
 - `npm run android:prepare`：build → 產生 android/ → 套用 patch → cap sync
 - 驗證 APK：推到 GitHub 由 Actions 建置（`.github/workflows/build-apk.yml`），本機不一定有 Android SDK
@@ -65,6 +66,8 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 18. **標籤選項有快取**（`library.listTagOptions`，彙總整張 `book_tags`，最重的查詢）：任何寫入或刪除 `book_tags`／翻譯表的程式，交易成功後、`bump()` 之前要呼叫 `tagsChanged()`，否則收藏頁的標籤清單不會更新
 19. **啟動時清孤兒封面不擋啟動**（`orphanCleanup`）：會把檔案搬進 `covers/` 的工作要先 `await orphanCleanup`（目前只有 `coverLoop`），否則剛搬進來、還沒寫進資料庫的封面會被誤刪
 
+20. **CSV 更新資料夾**（`commitCsvImport` 的 `update`）：只整本取代 `kind = 'user'` 的關聯，其他欄位、未讀、典藏、沒列到的書都不可動；寫入前一定先存還原檔 `backup/folders-undo.json`（`Directory.Data`，只留一份），存不了就不更新；不套用 `#setting`。資料夾欄整格不存在不可當成空白
+
 ## 加入流程：「先存、後查」
 
 - 按「加入」（`library.quickAdd`）**完全不發網路請求**：檢查 ID 格式 → 查本機 → `planAdd()` 決定 `already`（已在所選資料夾，提示）／`addFolders`（已收藏，只補資料夾，不重抓；已收藏的書不會被重新加進「未讀」＝`planAdd` 的 `newOnly`）／`new`（寫入 `meta_pending`）。三種情況都清空輸入框。書是否存在於網站一律由背景佇列判斷
@@ -91,7 +94,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 
 ### 任務文件
 
-- 目前的任務：`docs/tasks/2026-11-update.md`（v0.4.0）、`docs/tasks/2026-11-background-download.md`（背景下載＋匯入時的同步提醒，併入 v0.4.0）。舊任務（001–007）在 `docs/tasks/archive/`，**只供參考，不要執行**
+- 目前的任務：`docs/tasks/2026-12-update.md`（三項：CSV 整理、書籍展示頁與隨機、合集；一次只做一項，每項都要通過文件第 3 節的排版檢查）。前一批：`docs/tasks/archive/2026-11-update.md`（v0.4.0）、`docs/tasks/2026-11-background-download.md`（背景下載，併入 v0.4.0）。舊任務（001–007）在 `docs/tasks/archive/`，**只供參考，不要執行**
 
 ### 待實機驗收
 
@@ -119,10 +122,10 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - 未做：Cloudflare 備援 3（手動指定封面）、FLAG_SECURE、App 開啟鎖
 - 背景佇列預設只在前景執行；背景下載（選用，前景服務＋通知）見規則 17 與 `docs/DEVELOPMENT.md`「背景下載」一節
 - 已做（2026-11 更新）：未讀與典藏（系統資料夾）、管理資料夾與分隔線、⋮ 選單改版、快速分享、標籤翻譯（中文＋日文）、CSV v2（含資料夾順序、分隔線、未讀／典藏、分享設定；舊 CSV 仍可匯入）
-- CSV 已知限制：資料夾名稱含 `|` 時，匯出再匯入會被拆成兩個資料夾；主題、媽媽模式、標籤翻譯開關不在備份範圍
+- CSV 已知限制：資料夾名稱含 `|` 時，完整備份匯出再匯入會被拆成兩個資料夾（整理用匯出與更新模式會先擋下，要求改名）；主題、媽媽模式、標籤翻譯開關不在備份範圍
 - README 截圖在 `docs/screenshots/*.jpg`
 - 任務 003 的 3.2–3.4（加強 Cloudflare 偵測）：v2 原生請求可用後暫不需要，原生再被擋時才做
-- 沒有桌面預覽：SQLite / Filesystem 外掛只在 Android 運作，`npm run dev` 只能看靜態樣式；封面下載流程以 `tests/download-flow.test.js`（假檔案系統）測試
+- `npm run dev` 沒有 SQLite，只能看靜態樣式，要操作畫面用 `npm run preview:ui`；封面下載流程以 `tests/download-flow.test.js`（假檔案系統）測試
 
 ## 改完後的檢查清單
 

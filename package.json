@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
+    "preview:ui": "vite --config tests/preview/vite.config.js",
     "android:prepare": "npm run build && (test -d android || npx cap add android) && node scripts/patch-android.mjs && npx cap sync android",
     "android:open": "npx cap open android"
   },

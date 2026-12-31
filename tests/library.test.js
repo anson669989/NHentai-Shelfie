@@ -62,8 +62,14 @@ vi.mock('@capacitor/filesystem', () => ({
     rmdir: async () => {},
     getUri: async ({ directory }) => ({ uri: `file:///${directory}` }),
     writeFile: async ({ path, directory, data }) => {
+      if (h.writeError) throw new Error(h.writeError)
       h.files.set(`${directory}:${path}`, data)
       return { uri: `file:///${directory}/${path}` }
+    },
+    readFile: async ({ path, directory }) => {
+      const data = h.files.get(`${directory}:${path}`)
+      if (data === undefined) throw new Error('File does not exist')
+      return { data }
     },
     readdir: async ({ path, directory }) => {
       const prefix = `${directory}:${path}/`
@@ -143,7 +149,7 @@ const names = async (lang = 'en') => (await lib.listTagOptions(lang)).map((o) =>
 describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
   beforeEach(async () => {
     h.db = new sqlite.DatabaseSync(':memory:')
-    Object.assign(h, { sql: [], files: new Map(), inbox: [], acked: [], shareConfig: null, details: new Map(), readdirGate: null })
+    Object.assign(h, { sql: [], files: new Map(), inbox: [], acked: [], shareConfig: null, details: new Map(), readdirGate: null, writeError: '' })
     await boot()
   })
   afterEach(() => idle()) // 佇列跑完才換下一個資料庫
@@ -250,6 +256,113 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
     expect((await lib.getBook(2)).added_at).toBe(7)
     expect((await lib.getBookFolders(2)).map((x) => x.kind)).toEqual(['unread'])
     expect(h.acked).toEqual([1, 2])
+  })
+
+  describe('用 CSV 更新已收藏書籍的資料夾', () => {
+    let a, b, sys
+    const foldersOf = async (id) => (await lib.getBookFolders(id)).map((f) => (f.kind === 'user' ? f.name : f.kind))
+    const importCsv = async (lines, update = true) => {
+      const res = await lib.previewCsvImport(new Blob([lines.join('\n')]))
+      return { res, ...(await lib.commitCsvImport(res.ok, res.meta, update ? res.update : null)) }
+    }
+    beforeEach(async () => {
+      sys = await lib.getSystemFolderIds()
+      a = await lib.createFolder('A')
+      b = await lib.createFolder('B')
+      await lib.quickAdd(1, [a, sys.unread])
+      await lib.quickAdd(2, [a, sys.fav])
+      await lib.quickAdd(3, [b])
+      await lib.quickAdd(4, [b])
+      await lib.setNote(1, 'keep')
+      await idle()
+    })
+    const CSV = ['gallery_id,folders,note', '1,B|新的,changed', '2,,', '3,B,', '9,另一個,']
+
+    it('取代使用者資料夾並建立新資料夾；未讀、典藏、備註與沒列到的書不動', async () => {
+      const { res, updated } = await importCsv(CSV)
+      expect(res.changes.map((c) => c.gallery_id)).toEqual([1, 2]) // 3 相同，不算變動
+      expect(res.newFolders).toEqual(['另一個', '新的'])
+      expect(updated).toBe(2)
+      expect(await foldersOf(1)).toEqual(['unread', 'B', '新的'])
+      expect(await foldersOf(2)).toEqual(['fav'])
+      expect(await foldersOf(3)).toEqual(['B'])
+      expect(await foldersOf(4)).toEqual(['B'])
+      expect(await foldersOf(9)).toEqual(['unread', '另一個'])
+      expect((await lib.getBook(1)).note).toBe('keep')
+      expect((await lib.folderCounts()).uncat).toBe(1)
+    })
+
+    it('只加新書：已收藏的書不變，也沒有還原檔', async () => {
+      await importCsv(CSV, false)
+      expect(await foldersOf(1)).toEqual(['unread', 'A'])
+      expect(await lib.folderUndoInfo()).toBeNull()
+    })
+
+    it('還原：回到更新前（含順序、改過名與被刪掉的資料夾），移除那次新建的空資料夾，新書保留', async () => {
+      await importCsv(['gallery_id,folders', '#folder,新的', '#folder,B', '#separator,S', ...CSV.slice(1).map((l) => l.replace(/,[^,]*$/, ''))])
+      expect(await lib.folderUndoInfo()).toMatchObject({ count: 2 })
+      expect((await lib.listFolderItems()).slice(2).map((x) => x.name)).toEqual(['新的', 'B', 'S', 'A', '另一個'])
+      await lib.deleteEmptyFolders((await lib.listEmptyFolders()).map((f) => f.id)) // A 已經空了
+      await lib.renameFolder(b, 'B2')
+      expect(await lib.undoFolderUpdate()).toBe(2)
+      expect(await foldersOf(1)).toEqual(['unread', 'A'])
+      expect(await foldersOf(2)).toEqual(['fav', 'A'])
+      expect((await lib.listFolderItems()).slice(2).map((x) => x.name)).toEqual(['A', 'B2', '另一個'])
+      expect(await foldersOf(9)).toEqual(['unread', '另一個'])
+      expect(await lib.folderUndoInfo()).toBeNull()
+    })
+
+    it('同一個檔案再匯入一次：沒有變動，也不會蓋掉還原檔', async () => {
+      await importCsv(CSV)
+      const { res, updated } = await importCsv(CSV)
+      expect([res.changes, res.newFolders, updated]).toEqual([[], [], 0])
+      await lib.undoFolderUpdate()
+      expect(await foldersOf(1)).toEqual(['unread', 'A'])
+    })
+
+    it('還原檔存不了就不更新；寫入資料庫失敗時整批取消、還原檔恢復原狀', async () => {
+      h.writeError = 'ENOSPC'
+      await expect(importCsv(CSV)).rejects.toMatchObject({ code: 'STORAGE_FULL' })
+      h.writeError = ''
+      expect(await foldersOf(1)).toEqual(['unread', 'A'])
+      h.db.exec("CREATE TRIGGER boom BEFORE INSERT ON book_folders WHEN NEW.gallery_id = 1 BEGIN SELECT RAISE(ABORT, 'boom'); END")
+      await expect(importCsv(CSV)).rejects.toMatchObject({ code: 'DB_FAILED' })
+      expect(await foldersOf(1)).toEqual(['unread', 'A'])
+      expect(await foldersOf(2)).toEqual(['fav', 'A'])
+      expect((await lib.listFolders()).map((f) => f.name)).not.toContain('新的')
+      expect(await lib.folderUndoInfo()).toBeNull()
+    })
+
+    it('不能更新的情況：沒有 folders 欄、本機資料夾名稱含 |', async () => {
+      const preview = (text) => lib.previewCsvImport(new Blob([text]))
+      expect((await preview('gallery_id,note\n1,x')).updateBlocked).toBe('no_folders')
+      await lib.createFolder('x|y')
+      expect(await preview('gallery_id,folders\n1,B')).toMatchObject({ updateBlocked: 'pipe', changes: [] })
+      expect((await preview('gallery_id,folders\n99,B')).updateBlocked).toBeNull()
+      await expect(lib.exportOrganizeCsv()).rejects.toMatchObject({ code: 'FOLDER_NAME_PIPE' })
+    })
+
+    it('整理用匯出：有書名與標籤，直接匯回沒有變動', async () => {
+      h.details.set(1, { ...detail(1, ['t1', 't2']), tags: [{ type: 'artist', name: 'x' }, { type: 'tag', name: 't1' }] })
+      await lib.refreshBook(1)
+      await idle()
+      expect(await lib.exportOrganizeCsv()).toBe(4)
+      const csv = [...h.files].find(([k]) => k.includes('nh-shelfie-organize-'))[1]
+      expect(csv).toContain('1,A,[EN] Book 1,本 1,x,,t1')
+      expect((await importCsv([csv])).res.changes).toEqual([])
+      expect(lib.settings.last_export_at).toBe('')
+    })
+
+    it('清除空資料夾：只刪沒有書的自建資料夾，確認期間放了書的不刪', async () => {
+      const c = await lib.createFolder('C')
+      const d = await lib.createFolder('D')
+      const list = await lib.listEmptyFolders()
+      expect(list.map((f) => f.name)).toEqual(['C', 'D'])
+      await lib.addBooksToFolders([4], [d])
+      await lib.deleteEmptyFolders([c, d, sys.unread, a])
+      expect((await lib.listFolders()).map((f) => f.name).slice(2)).toEqual(['A', 'B', 'D'])
+      expect(await lib.getSystemFolderIds()).toEqual(sys)
+    })
   })
 
   it('資料夾：重複名稱擋下、重排、刪除只刪關聯', async () => {

@@ -210,6 +210,9 @@ details.row[open] { gap: 8px; }
 .diag-title { margin: 4px 0 0; font-size: 14px; }
 .diag { margin: 0; max-height: 40vh; overflow: auto; padding: 8px; border-radius: 8px; background: var(--bg); font-size: 11px; line-height: 1.4; white-space: pre-wrap; word-break: break-all; user-select: text; -webkit-user-select: text; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 6px; align-items: center; margin-top: 6px; }
+/* 長訊息只捲動內文，標題與按鈕固定看得到；很長又沒有空白的名稱要能斷行 */
+.dialog > * { flex-shrink: 0; }
+.dialog > .pre { flex: 0 1 auto; min-height: 64px; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .sheet { background: var(--surface); color: var(--text); border-radius: 16px; width: 100%; max-width: 520px; max-height: min(80vh, calc(var(--vvh, 100vh) - 28px)); overflow: hidden; padding: 8px; display: flex; flex-direction: column; }
 .sheet-title { padding: 10px 12px; color: var(--muted); font-size: 14px; font-weight: 500; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 /* 選單結構：固定的標題列 .sheet-head ＋ 會捲動的 .sheet-body ＋ 底部固定的取消／完成 */

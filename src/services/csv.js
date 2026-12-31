@@ -13,7 +13,9 @@ import { parseGalleryId, normalizeFolderName, normalizeSeparatorName } from './p
 
 export const CSV_HEADER = ['gallery_id', 'folders', 'note', 'added_at', 'system']
 export const CSV_VERSION = 2
-export const CSV_MAX_BYTES = 5 * 1024 * 1024
+/** 整理用 CSV（書名、標籤）的欄位；匯入時只看 gallery_id 與 folders，其他只給人或外部工具參考 */
+export const ORGANIZE_HEADER = ['gallery_id', 'folders', 'title', 'title_ja', 'artists', 'groups', 'tags']
+export const CSV_MAX_BYTES = 20 * 1024 * 1024
 export const CSV_MAX_ROWS = 20000
 /** 書的 system 欄允許的代號（固定英文，不隨語言變） */
 export const SYSTEM_CODES = Object.freeze(['unread', 'fav'])
@@ -21,6 +23,11 @@ export const SYSTEM_CODES = Object.freeze(['unread', 'fav'])
 export const CSV_SORT_MODES = Object.freeze(['added_desc', 'added_asc', 'id_desc', 'id_asc', 'title'])
 const BOM = '﻿'
 const UNCATEGORIZED_ALIASES = new Set(['未分類', '未分类', 'Uncategorized', '未分類 '])
+// 資料夾欄裡寫了系統資料夾的顯示名稱（外部工具可能這樣寫）：當成系統資料夾，不建立同名的使用者資料夾
+const SYSTEM_ALIASES = new Map([
+  ...['未讀', '未读', '未読', 'unread'].map((n) => [n, 'unread']),
+  ...['典藏', 'favorites', 'お気に入り'].map((n) => [n, 'fav']),
+])
 const META_RE = /^#[a-z][a-z-]*$/
 
 /** 防止 Excel 把 = + - @ 開頭的儲存格當公式 */
@@ -53,10 +60,43 @@ export function toLocalIso(unixSec) {
 const pickSystem = (list) => SYSTEM_CODES.filter((c) => (list || []).includes(c))
 
 /** 中繼列補滿與標頭相同的欄數 */
-function metaLine(cells) {
+function metaLine(cells, width = CSV_HEADER.length) {
   const out = [...cells]
-  while (out.length < CSV_HEADER.length) out.push('')
+  while (out.length < width) out.push('')
   return out.join(',')
+}
+
+/** 標頭、版本列，以及資料夾與分隔線（依畫面順序） */
+function headLines(header, layout) {
+  const lines = [header.join(','), metaLine(['#nh-shelfie', String(CSV_VERSION)], header.length)]
+  for (const it of layout || []) {
+    if (it.type === 'folder') {
+      lines.push(metaLine(['#folder', cell(it.name), CSV_SORT_MODES.includes(it.sortMode) ? it.sortMode : ''], header.length))
+    } else if (it.type === 'separator') {
+      lines.push(metaLine(['#separator', cell(it.name)], header.length))
+    }
+  }
+  return lines
+}
+const joinLines = (lines) => BOM + lines.join('\r\n') + '\r\n'
+
+/**
+ * 整理用 CSV：附書名、作者、社團、標籤，給外部工具重新分類；不含備註、未讀／典藏與設定，不是完整備份。
+ * @param {{gallery_id:number, folders:string[], title:string, title_ja:string, artists:string[], groups:string[], tags:string[]}[]} rows
+ * @param {{type:'folder'|'separator', name:string, sortMode?:string}[]} layout
+ */
+export function buildOrganizeCsv(rows, layout = []) {
+  const list = (v) => cell((v || []).map((x) => String(x).replaceAll('|', '/')).join('|')) // 標籤名稱本身可能含 |
+  const lines = headLines(ORGANIZE_HEADER, layout)
+  for (const r of rows) {
+    lines.push(
+      [
+        String(r.gallery_id), cell((r.folders || []).join('|')), cell(r.title), cell(r.title_ja),
+        list(r.artists), list(r.groups), list(r.tags),
+      ].join(','),
+    )
+  }
+  return joinLines(lines)
 }
 
 /**
@@ -68,14 +108,7 @@ function metaLine(cells) {
  * @returns {string} 含 BOM 的 CSV 文字
  */
 export function buildCsv(rows, meta = {}) {
-  const lines = [CSV_HEADER.join(','), metaLine(['#nh-shelfie', String(CSV_VERSION)])]
-  for (const it of meta?.layout || []) {
-    if (it.type === 'folder') {
-      lines.push(metaLine(['#folder', cell(it.name), CSV_SORT_MODES.includes(it.sortMode) ? it.sortMode : '']))
-    } else if (it.type === 'separator') {
-      lines.push(metaLine(['#separator', cell(it.name)]))
-    }
-  }
+  const lines = headLines(CSV_HEADER, meta?.layout)
   const st = meta?.settings || {}
   if (st.share_mode === 'open' || st.share_mode === 'quick') {
     lines.push(metaLine(['#setting', 'share_mode', st.share_mode]))
@@ -97,7 +130,7 @@ export function buildCsv(rows, meta = {}) {
       ].join(','),
     )
   }
-  return BOM + lines.join('\r\n') + '\r\n'
+  return joinLines(lines)
 }
 
 /** RFC 4180 風格的 CSV 解析（支援引號、跳脫雙引號、引號內換行）。 */
@@ -182,10 +215,37 @@ function readMetaRow(r, meta) {
 }
 
 /**
+ * 書的資料夾欄 → { folders: 使用者資料夾, system: 寫了「未讀」「典藏」的, bad: 有不合法的名稱 }
+ * isUserFolder：確定是使用者資料夾的名稱（本機已有或檔案的 #folder 列有），就算和系統資料夾的顯示名稱相同也照用
+ */
+function parseBookFolders(value, isUserFolder) {
+  const out = { folders: [], system: [], bad: false }
+  for (const part of value.split('|')) {
+    const t = part.trim()
+    if (!t || UNCATEGORIZED_ALIASES.has(t)) continue
+    const n = normalizeFolderName(t)
+    if (!n) {
+      out.bad = true
+      continue
+    }
+    const kind = isUserFolder(n) ? null : SYSTEM_ALIASES.get(n.replace(/^⭐\s*/, '').toLowerCase())
+    if (kind) out.system.push(kind)
+    else if (!out.folders.includes(n)) out.folders.push(n)
+  }
+  return out
+}
+
+/**
  * 逐列驗證 CSV。
+ * 新書的未讀／典藏：有 system 欄照欄位（完整備份）；沒有這一欄 → 放進未讀。
+ * 已收藏的書一律列在 skipped（duplicate）；資料夾合法的另外列在 update，由使用者選擇要不要更新。
  * @param {string} text
- * @param {Set<number>} existingIds 已收藏的 ID（將被跳過）
+ * @param {Set<number>} existingIds 已收藏的 ID
+ * @param {Iterable<string>} [userFolders] 本機的使用者資料夾名稱
  * @returns {{
+ *   update: {gallery_id:number, folders:string[]}[],
+ *   updateSkipped: {line:number, reason:string, raw?:string}[],
+ *   hasFolders: boolean,
  *   ok: {gallery_id:number, folders:string[], note:string, added_at:number, system:string[]}[],
  *   skipped: {line:number, reason:string, raw?:string}[],
  *   headerOk: boolean,
@@ -193,26 +253,31 @@ function readMetaRow(r, meta) {
  *          settings:{share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[]}},
  * }} meta.version 為 0 代表沒有 #nh-shelfie 列（舊版 CSV）
  */
-export function validateCsv(text, existingIds = new Set()) {
+export function validateCsv(text, existingIds = new Set(), userFolders = []) {
   const rows = parseCsvText(text)
   const meta = { version: 0, layout: [], settings: {} }
-  const result = { ok: [], skipped: [], headerOk: false, meta }
+  const result = { ok: [], skipped: [], update: [], updateSkipped: [], hasFolders: false, headerOk: false, meta }
   if (!rows.length) return result
   const header = rows[0].map((h) => h.trim().toLowerCase())
   const idx = Object.fromEntries(CSV_HEADER.map((h) => [h, header.indexOf(h)]))
   if (idx.gallery_id < 0) return result
   result.headerOk = true
+  result.hasFolders = idx.folders >= 0
 
+  // 先讀完所有中繼列（外部工具重排過的檔案，中繼列不一定在最前面）
+  const isMeta = (r) => META_RE.test(String(r[0] ?? '').trim())
+  for (const r of rows) if (isMeta(r)) readMetaRow(r, meta)
+  const known = new Set([...userFolders, ...meta.layout.filter((x) => x.type === 'folder').map((x) => x.name)])
+  const isUserFolder = (name) => known.has(name)
+
+  const seenUpdate = new Set()
   const seen = new Set()
   let bookRows = 0
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
     const line = i + 1
     // 中繼列：不進 ok 也不進 skipped
-    if (META_RE.test(String(r[0] ?? '').trim())) {
-      readMetaRow(r, meta)
-      continue
-    }
+    if (isMeta(r)) continue
     // CSV_MAX_ROWS 只計算書的列
     if (++bookRows > CSV_MAX_ROWS) {
       result.skipped.push({ line, reason: 'too_many_rows' })
@@ -225,6 +290,14 @@ export function validateCsv(text, existingIds = new Set()) {
     }
     if (existingIds.has(id)) {
       result.skipped.push({ line, reason: 'duplicate', raw: String(id) })
+      if (!result.hasFolders) continue
+      const raw = r[idx.folders]
+      const f = raw == null ? null : parseBookFolders(unguardFormula(raw), isUserFolder)
+      // 整格都不存在（欄數不足）不可當成空白，否則會把書清成未分類
+      const reason = seenUpdate.has(id) ? 'duplicate_in_file' : !f ? 'missing_folder' : f.bad ? 'invalid_folder' : null
+      seenUpdate.add(id) // 同一本出現兩次：只看第一列
+      if (reason) result.updateSkipped.push({ line, reason, raw: String(id) })
+      else result.update.push({ gallery_id: id, folders: f.folders })
       continue
     }
     if (seen.has(id)) {
@@ -232,16 +305,8 @@ export function validateCsv(text, existingIds = new Set()) {
       continue
     }
     const folderCell = idx.folders >= 0 ? unguardFormula(r[idx.folders] ?? '') : ''
-    const folders = []
-    let badFolder = false
-    for (const part of folderCell.split('|')) {
-      const t = part.trim()
-      if (!t || UNCATEGORIZED_ALIASES.has(t)) continue
-      const n = normalizeFolderName(t)
-      if (!n) badFolder = true
-      else if (!folders.includes(n)) folders.push(n)
-    }
-    if (badFolder) {
+    const { folders, system: named, bad } = parseBookFolders(folderCell, isUserFolder)
+    if (bad) {
       result.skipped.push({ line, reason: 'invalid_folder', raw: folderCell })
       continue
     }
@@ -256,8 +321,7 @@ export function validateCsv(text, existingIds = new Set()) {
       }
       addedAt = Math.floor(t / 1000)
     }
-    // system 欄（舊版 CSV 沒有＝空陣列）：只認 unread、fav，其他忽略
-    const system = idx.system >= 0 ? parseSystemList(r[idx.system]) : []
+    const system = pickSystem([...named, ...(idx.system >= 0 ? parseSystemList(r[idx.system]) : ['unread'])])
     seen.add(id)
     result.ok.push({ gallery_id: id, folders, note, added_at: addedAt, system })
   }

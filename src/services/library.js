@@ -20,7 +20,7 @@ import { buildFilterWhere, UNCAT_SQL } from './filter.js'
 import { mergeFolderItems, isSystemKind, planReorder, parseItemKey } from './folderOrder.js'
 import { planAdd } from './addPlan.js'
 import { planQuickShareDrain, resolveAutoFolders, shareHosts } from './quickShare.js'
-import { buildCsv, validateCsv, planLayoutImport, CSV_MAX_BYTES, CSV_SORT_MODES, SYSTEM_CODES } from './csv.js'
+import { buildCsv, buildOrganizeCsv, validateCsv, planLayoutImport, CSV_MAX_BYTES, CSV_SORT_MODES, SYSTEM_CODES } from './csv.js'
 import {
   parseTagDb,
   toTranslationRows,
@@ -784,6 +784,30 @@ export async function createFolder(name) {
   return res.lastId
 }
 
+const insertFolderStatement = (name, sort, sortMode, at) => ({
+  statement: "INSERT OR IGNORE INTO folders(name, sort_order, sort_mode, created_at, kind) VALUES (?,?,?,?, 'user')",
+  values: [name, sort, SORT_MODES.includes(sortMode) ? sortMode : 'added_desc', at],
+})
+
+// 刪除時再確認一次沒有書：列出名單到按下確認之間可能剛好放了書
+const DELETE_EMPTY_FOLDER_SQL =
+  "DELETE FROM folders WHERE id = ? AND kind = 'user' AND NOT EXISTS (SELECT 1 FROM book_folders bf WHERE bf.folder_id = folders.id)"
+
+/** 沒有任何書的使用者資料夾（依畫面順序）：[{id, name}] */
+export async function listEmptyFolders() {
+  return query(
+    `SELECT id, name FROM folders WHERE kind = 'user'
+     AND NOT EXISTS (SELECT 1 FROM book_folders bf WHERE bf.folder_id = folders.id) ORDER BY sort_order, id`,
+  )
+}
+
+/** 刪除指定的空資料夾（已經有書的會略過） */
+export async function deleteEmptyFolders(ids) {
+  if (!ids.length) return
+  await transaction(ids.map((id) => ({ statement: DELETE_EMPTY_FOLDER_SQL, values: [Number(id)] })))
+  bump()
+}
+
 /** 改名：只限使用者資料夾（系統資料夾改不動） */
 export async function renameFolder(id, name) {
   const n = await validateFolderName(name, Number(id))
@@ -1461,13 +1485,16 @@ export async function tempCacheSize() {
 // ================= CSV =================
 // 格式 v2（見 csv.js）：書的列多 system 欄（unread／fav）；中繼列備份資料夾與分隔線的順序、各資料夾的排序方式、快速分享設定。
 
+const csvLayout = (items) =>
+  items
+    .filter((x) => !isSystemKind(x.kind))
+    .map((x) => (x.type === 'folder' ? { type: 'folder', name: x.name, sortMode: x.sort_mode } : { type: 'separator', name: x.name }))
+const splitConcat = (s) => (s ? String(s).split(FOLDER_SEP) : [])
+
 /** 匯出用的版面與設定（中繼列）：使用者資料夾＋分隔線依畫面順序；快速分享的兩項設定 */
 async function csvMeta() {
   const items = await listFolderItems()
-  const layout = items
-    .filter((x) => !isSystemKind(x.kind))
-    .map((x) => (x.type === 'folder' ? { type: 'folder', name: x.name, sortMode: x.sort_mode } : { type: 'separator', name: x.name }))
-  const meta = { layout, settings: { share_mode: settings.share_mode === 'quick' ? 'quick' : 'open' } }
+  const meta = { layout: csvLayout(items), settings: { share_mode: settings.share_mode === 'quick' ? 'quick' : 'open' } }
   // 自動加入的資料夾還沒設定過（空字串）時不輸出：匯入端也維持「未設定＝只有未讀」
   if (settings.share_auto_folders !== '') {
     const folders = items.filter((x) => x.type === 'folder')
@@ -1496,27 +1523,73 @@ export async function exportCsv() {
       gallery_id: r.gallery_id,
       note: r.note,
       added_at: r.added_at,
-      folders: r.folder_names ? String(r.folder_names).split('\u001f') : [],
-      system: r.system_kinds ? String(r.system_kinds).split('\u001f') : [],
+      folders: splitConcat(r.folder_names),
+      system: splitConcat(r.system_kinds),
     })),
     await csvMeta(),
   )
+  await shareCsv('nh-shelfie', csv)
+  await setSetting('last_export_at', String(nowSec()))
+  return rows.length
+}
+
+/** 寫到快取的 export/ 後開啟分享面板；檔名＝prefix-年月日.csv */
+async function shareCsv(prefix, csv) {
   const d = new Date()
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
-  const path = `export/nh-shelfie-${stamp}.csv`
   const { uri } = await Filesystem.writeFile({
-    path,
+    path: `export/${prefix}-${stamp}.csv`,
     data: csv,
     directory: Directory.Cache,
     encoding: Encoding.UTF8,
     recursive: true,
   })
-  await Share.share({ title: 'nh-shelfie.csv', files: [uri] })
-  await setSetting('last_export_at', String(nowSec()))
+  await Share.share({ title: `${prefix}.csv`, files: [uri] })
+}
+
+/** 含「|」的使用者資料夾名稱：CSV 以 | 分隔資料夾，匯入時會被拆成兩個，所以整理與更新前要先改名 */
+const pipeFolders = (folders) => folders.filter((f) => f.kind === 'user' && f.name.includes('|')).map((f) => f.name)
+
+/**
+ * 匯出整理用 CSV（書名、作者、社團、標籤），給外部工具重新分類後再匯入。不是完整備份，所以不更新 last_export_at。
+ * 有資料夾名稱含「|」時丟 FOLDER_NAME_PIPE。
+ */
+export async function exportOrganizeCsv() {
+  await drainQuickShares().catch((e) => console.warn('drain before export failed', e))
+  const items = await listFolderItems()
+  if (pipeFolders(items).length) throw new AppError(E.FOLDER_NAME_PIPE)
+  const [books, tagRows] = await Promise.all([
+    query(
+      `SELECT b.gallery_id, b.title, b.title_en, b.title_ja,
+         (SELECT group_concat(f.name, char(31)) FROM book_folders bf JOIN folders f ON f.id = bf.folder_id
+            WHERE bf.gallery_id = b.gallery_id AND f.kind = 'user') AS folder_names
+       FROM books b ORDER BY b.added_at, b.gallery_id`,
+    ),
+    query(
+      `SELECT bt.gallery_id, t.type, group_concat(t.name, char(31)) AS names FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
+       WHERE t.type IN ('artist', 'group', 'tag') GROUP BY bt.gallery_id, t.type`,
+    ),
+  ])
+  const tags = new Map(tagRows.map((r) => [`${r.gallery_id}:${r.type}`, splitConcat(r.names)]))
+  const rows = books.map((b) => ({
+    gallery_id: b.gallery_id,
+    folders: splitConcat(b.folder_names),
+    title: b.title_en || b.title,
+    title_ja: b.title_ja,
+    artists: tags.get(`${b.gallery_id}:artist`),
+    groups: tags.get(`${b.gallery_id}:group`),
+    tags: tags.get(`${b.gallery_id}:tag`),
+  }))
+  await shareCsv('nh-shelfie-organize', buildOrganizeCsv(rows, csvLayout(items)))
   return rows.length
 }
 
-/** 讀取並驗證 CSV，回傳預覽（將新增 N 筆、跳過 M 筆與原因），尚未寫入。 */
+/**
+ * 讀取並驗證 CSV，回傳預覽，尚未寫入。validateCsv 的結果另加：
+ * - changes：已收藏、且資料夾和檔案不同的書（更新模式會改的）[{gallery_id, folders, before: 資料夾 id[]}]
+ * - newFolders：更新模式會新建的資料夾名稱
+ * - updateBlocked：檔案裡有已收藏的書、但不能更新的原因 'no_folders'（沒有資料夾欄）｜'pipe'（本機資料夾名稱含 |）｜null
+ */
 export async function previewCsvImport(file) {
   if (file.size > CSV_MAX_BYTES) throw new AppError(E.CSV_INVALID, { reason: 'too_large' })
   const buf = await file.arrayBuffer()
@@ -1526,11 +1599,51 @@ export async function previewCsvImport(file) {
   } catch {
     throw new AppError(E.CSV_INVALID, { reason: 'encoding' })
   }
-  const existing = new Set((await query('SELECT gallery_id FROM books')).map((r) => r.gallery_id))
-  const res = validateCsv(text, existing)
+  const [idRows, folders] = await Promise.all([query('SELECT gallery_id FROM books'), listFolders()])
+  const local = new Set(folders.filter((f) => f.kind === 'user').map((f) => f.name))
+  const res = validateCsv(text, new Set(idRows.map((r) => r.gallery_id)), local)
   if (!res.headerOk) throw new AppError(E.CSV_INVALID, { reason: 'header' })
-  return res
+  const hasExisting = res.skipped.some((s) => s.reason === 'duplicate')
+  const updateBlocked = !hasExisting ? null : !res.hasFolders ? 'no_folders' : pipeFolders(folders).length ? 'pipe' : null
+  const changes = updateBlocked ? [] : await folderChanges(res.update)
+  const wanted = [
+    ...res.meta.layout.filter((x) => x.type === 'folder').map((x) => x.name),
+    ...[...res.ok, ...changes].flatMap((r) => r.folders),
+  ]
+  return { ...res, updateBlocked, changes, newFolders: [...new Set(wanted)].filter((n) => !local.has(n)) }
 }
+
+/** 比對目前的使用者資料夾，只留下真的不同的書；before＝目前的資料夾 id（還原用） */
+async function folderChanges(update) {
+  if (!update?.length) return []
+  const rows = await query(
+    "SELECT bf.gallery_id, f.id, f.name FROM book_folders bf JOIN folders f ON f.id = bf.folder_id WHERE f.kind = 'user'",
+  )
+  const current = new Map()
+  for (const r of rows) {
+    if (!current.has(r.gallery_id)) current.set(r.gallery_id, [])
+    current.get(r.gallery_id).push(r)
+  }
+  return update
+    .map((u) => ({ ...u, now: current.get(u.gallery_id) || [] }))
+    .filter((u) => u.now.length !== u.folders.length || u.now.some((f) => !u.folders.includes(f.name)))
+    .map(({ now, ...u }) => ({ ...u, before: now.map((f) => f.id) }))
+}
+
+/** 整本取代使用者資料夾（系統資料夾不動）的語句 */
+function replaceFoldersStatements(id, names) {
+  return [
+    {
+      statement: "DELETE FROM book_folders WHERE gallery_id = ? AND folder_id IN (SELECT id FROM folders WHERE kind = 'user')",
+      values: [id],
+    },
+    ...names.map((name) => namedFolderStatement(id, name)),
+  ]
+}
+const namedFolderStatement = (id, name) => ({
+  statement: "INSERT OR IGNORE INTO book_folders(gallery_id, folder_id) SELECT ?, id FROM folders WHERE name = ? AND kind = 'user'",
+  values: [id, name],
+})
 
 /**
  * 匯入（一個交易）：
@@ -1538,11 +1651,16 @@ export async function previewCsvImport(file) {
  *    （CSV 列出的在前，本機多出的接在後面）；舊版 CSV 沒有版面 → 維持原本行為。
  * 2. 書裡提到、但版面沒列到的資料夾：自動建立在最後。
  * 3. 新書以 meta_pending 存入；使用者資料夾以名稱、系統資料夾（system 欄）以 kind 加入。已收藏的書在預覽時已整列跳過。
- * 交易後另外寫快速分享設定（需要新資料夾的 id；失敗不影響已匯入的書）。
+ * 4. 更新模式（update 有給）：已收藏、資料夾和檔案不同的書，整本換成檔案寫的使用者資料夾；其他欄位、未讀、典藏都不動。
+ *    寫入前先存還原檔（folders-undo.json），存不了就不更新。
+ * 交易後另外寫快速分享設定（需要新資料夾的 id；失敗不影響已匯入的書）；更新模式不套用設定。
  * @param {object[]} okRows validateCsv 的 ok
  * @param {object} [meta] validateCsv 的 meta（舊版 CSV 為空）
+ * @param {{gallery_id:number, folders:string[]}[]|null} [update] validateCsv 的 update；null＝只加新書
+ * @returns {Promise<{updated:number}>} 實際更新資料夾的本數
  */
-export async function commitCsvImport(okRows, meta = null) {
+export async function commitCsvImport(okRows, meta = null, update = null) {
+  const changes = await folderChanges(update)
   // 以名稱比對只看使用者資料夾（系統資料夾的佔位名稱不可能出現在 CSV，normalizeFolderName 會擋掉）
   const existingFolders = new Set((await listFolders()).filter((f) => f.kind === 'user').map((f) => f.name))
   const now = nowSec()
@@ -1550,10 +1668,7 @@ export async function commitCsvImport(okRows, meta = null) {
   const addFolder = (name, sort, sortMode = 'added_desc') => {
     if (existingFolders.has(name)) return
     existingFolders.add(name)
-    set.push({
-      statement: "INSERT OR IGNORE INTO folders(name, sort_order, sort_mode, created_at, kind) VALUES (?,?,?,?, 'user')",
-      values: [name, sort, sortMode, now],
-    })
+    set.push(insertFolderStatement(name, sort, sortMode, now))
   }
   let order
   const layout = Array.isArray(meta?.layout) ? meta.layout : []
@@ -1581,21 +1696,15 @@ export async function commitCsvImport(okRows, meta = null) {
   } else {
     order = await maxUserSortOrder()
   }
-  for (const r of okRows) {
+  for (const r of [...okRows, ...changes]) {
     for (const name of r.folders) {
       if (!existingFolders.has(name)) addFolder(name, ++order)
     }
   }
   for (const r of okRows) {
     set.push(insertBookStatement(r.gallery_id, { addedAt: r.added_at, note: r.note || null, orIgnore: true }))
-    for (const name of r.folders) {
-      set.push({
-        statement:
-          "INSERT OR IGNORE INTO book_folders(gallery_id, folder_id) SELECT ?, id FROM folders WHERE name = ? AND kind = 'user'",
-        values: [r.gallery_id, name],
-      })
-    }
-    // 系統資料夾（未讀、典藏）以 kind 找；舊版 CSV 沒有 system 欄 → 不加入任何系統資料夾
+    for (const name of r.folders) set.push(namedFolderStatement(r.gallery_id, name))
+    // 系統資料夾（未讀、典藏）以 kind 找
     for (const kind of (r.system || []).filter((k) => SYSTEM_CODES.includes(k))) {
       set.push({
         statement: 'INSERT OR IGNORE INTO book_folders(gallery_id, folder_id) SELECT ?, id FROM folders WHERE kind = ?',
@@ -1603,16 +1712,119 @@ export async function commitCsvImport(okRows, meta = null) {
       })
     }
   }
+  for (const c of changes) set.push(...replaceFoldersStatements(c.gallery_id, c.folders))
+  const revertUndo = changes.length ? await saveFolderUndo(changes, now) : null
+  try {
+    await transaction(set)
+  } catch (err) {
+    await revertUndo?.()
+    throw dbError(err)
+  }
+  if (!update) await importShareSettings(meta?.settings).catch((e) => console.warn('import share settings failed', e))
+  await refreshPendingCount()
+  bump()
+  runQueue()
+  pushQuickShareConfig()
+  return { updated: changes.length }
+}
+
+// ---- 還原上次的資料夾更新 ----
+// 只留最近一次；放在 Data（快取目錄啟動時會清空）。內容：{ v, at, items: 版面, books: { 書 id: 資料夾 id[] } }
+const UNDO_FILE = { path: 'backup/folders-undo.json', directory: Directory.Data, encoding: Encoding.UTF8 }
+
+const readUndoText = async () => {
+  try {
+    const { data } = await Filesystem.readFile(UNDO_FILE)
+    return typeof data === 'string' ? data : null
+  } catch {
+    return null // 沒有還原檔
+  }
+}
+const writeUndoText = (data) => Filesystem.writeFile({ ...UNDO_FILE, data, recursive: true })
+const deleteUndo = () => Filesystem.deleteFile({ path: UNDO_FILE.path, directory: UNDO_FILE.directory }).catch(() => {})
+
+async function readUndo() {
+  try {
+    const u = JSON.parse(await readUndoText())
+    return u?.v === 1 && Array.isArray(u.items) && u.books ? u : null
+  } catch {
+    return null
+  }
+}
+
+/** 寫入前存還原檔；回傳「匯入失敗時把還原檔恢復成原本那份」的函式 */
+async function saveFolderUndo(changes, at) {
+  const previous = await readUndoText()
+  const items = (await listFolderItems())
+    .filter((x) => !isSystemKind(x.kind))
+    .map(({ type, id, name, sort_mode }) => ({ type, id, name, sort_mode }))
+  const books = Object.fromEntries(changes.map((c) => [c.gallery_id, c.before]))
+  try {
+    await writeUndoText(JSON.stringify({ v: 1, at, items, books }))
+  } catch (err) {
+    throw fileError(err)
+  }
+  return () => (previous ? writeUndoText(previous).catch(() => {}) : deleteUndo())
+}
+
+/** 設定頁顯示用：{ at: 秒, count: 本數 }；沒有可還原的更新為 null */
+export async function folderUndoInfo() {
+  const u = await readUndo()
+  return u && { at: Number(u.at) || 0, count: Object.keys(u.books).length }
+}
+
+/**
+ * 還原上次的資料夾更新（一個交易）：書放回原本的資料夾（之後改過名的沿用新名稱，被刪掉的重新建立）、恢復順序，
+ * 並移除那次匯入新建、已經沒有書的資料夾與分隔線。那次匯入的新書保留；已刪除的書略過。
+ * @returns {Promise<number>} 還原的本數
+ */
+export async function undoFolderUpdate() {
+  const u = await readUndo()
+  if (!u) return 0
+  const [current, idRows] = await Promise.all([listFolderItems(), query('SELECT gallery_id FROM books')])
+  const have = new Set(idRows.map((r) => r.gallery_id))
+  const local = current.filter((x) => !isSystemKind(x.kind))
+  const names = new Map() // 原本的資料夾 id → 現在的名稱
+  const kept = new Set() // 對應到的現有項目
+  const set = []
+  u.items.forEach((it, i) => {
+    const sort = i + 1
+    const same = local.find((x) => x.type === it.type && x.id === it.id)
+    if (it.type === 'separator') {
+      if (!same) return // 之後被使用者刪掉的分隔線不重建
+      kept.add(same.key)
+      set.push({ statement: 'UPDATE folder_separators SET sort_order = ? WHERE id = ?', values: [sort, it.id] })
+      return
+    }
+    const folder = same || local.find((x) => x.type === 'folder' && x.name === it.name)
+    names.set(it.id, folder ? folder.name : it.name)
+    if (folder) {
+      kept.add(folder.key)
+      set.push({ statement: "UPDATE folders SET sort_order = ? WHERE id = ? AND kind = 'user'", values: [sort, folder.id] })
+    } else set.push(insertFolderStatement(it.name, sort, it.sort_mode, nowSec()))
+  })
+  const ids = Object.keys(u.books).map(Number).filter((id) => have.has(id))
+  for (const id of ids) set.push(...replaceFoldersStatements(id, u.books[id].map((f) => names.get(f)).filter(Boolean)))
+  // 更新之後才出現的項目接在後面；那次匯入建立（created_at 相同）又沒有書的移除
+  local
+    .filter((x) => !kept.has(x.key))
+    .forEach((x, i) => {
+      const table = x.type === 'folder' ? 'folders' : 'folder_separators'
+      set.push({ statement: `UPDATE ${table} SET sort_order = ? WHERE id = ?`, values: [u.items.length + i + 1, x.id] })
+      set.push(
+        x.type === 'folder'
+          ? { statement: `${DELETE_EMPTY_FOLDER_SQL} AND created_at = ?`, values: [x.id, u.at] }
+          : { statement: 'DELETE FROM folder_separators WHERE id = ? AND created_at = ?', values: [x.id, u.at] },
+      )
+    })
   try {
     await transaction(set)
   } catch (err) {
     throw dbError(err)
   }
-  await importShareSettings(meta?.settings).catch((e) => console.warn('import share settings failed', e))
-  await refreshPendingCount()
+  await deleteUndo()
   bump()
-  runQueue()
-  pushQuickShareConfig()
+  return ids.length
 }
 
 /**
