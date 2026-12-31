@@ -5,7 +5,7 @@
 const KANJI = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }
 const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9 }
 /** 總集編排在所有集數之後 */
-const COMPILATION = 1000
+export const COMPILATION = 1000
 const UNIT = '話|话|巻|卷|章|回|集|部|弾|弹|夜|編|篇|期|冊|册'
 
 /** 十進位數字或一到九十九的漢字數字 */
@@ -70,9 +70,9 @@ export function parseSeriesTitle(title) {
  * @param {SuggestBook[]} books 依加入時間由舊到新
  * @param {{
  *   collections?: {id:string, name:string, books:number[]}[],
- *   dismissed?: Iterable<string>,
+ *   dismissed?: Iterable<number>,
  *   pause?: () => Promise<any>,
- * }} [opts] collections：現有合集；dismissed：按過「不要」的 keys；pause：每處理一批就等它一次，讓畫面有空更新
+ * }} [opts] collections：現有合集；dismissed：按「不要」時列出的書 ID——之後有新的一集才再建議；pause：每處理一批就等它一次，讓畫面有空更新
  * @returns {Promise<{keys:string[], name:string, target:{id:string, name:string}|null,
  *   books:{gallery_id:number, title:string, episode:number, picked:boolean, member:boolean}[]}[]>}
  *   target：有書已經在某個合集裡 → 建議把其餘的加進去；member：已在 target 裡。
@@ -114,7 +114,6 @@ export async function suggestCollections(books, { collections = [], dismissed = 
   for (const list of groups.values()) {
     if (new Set(list.map((p) => p.episode)).size < 2) continue
     const keys = [...new Set(list.flatMap((p) => p.keys))].sort()
-    if (keys.some((k) => skip.has(k))) continue
     // 已經有部分在合集裡：挑包含最多本的那個
     const hits = new Map()
     for (const p of list) for (const c of inCollections.get(p.book.gallery_id) || []) hits.set(c, (hits.get(c) || 0) + 1)
@@ -128,7 +127,10 @@ export async function suggestCollections(books, { collections = [], dismissed = 
       r.picked = !seen.has(r.episode)
       seen.add(r.episode)
     }
-    if (rows.every((r) => r.member || !r.picked)) continue // 每一集都已經在同一個合集裡
+    // 已經處理過的集數：在合集裡，或按過「不要」（換成同一集的其他版本也算）。沒有新的集數就不再建議
+    const handled = new Set(rows.filter((r) => r.member || skip.has(r.gallery_id)).map((r) => r.episode))
+    if (rows.every((r) => handled.has(r.episode))) continue
+    if (target) for (const r of rows) if (!r.member && handled.has(r.episode)) r.picked = false
     out.push({
       keys,
       name: [...list.find((p) => p.book.gallery_id === rows[0].gallery_id).name].slice(0, 30).join('').trim(),
@@ -137,4 +139,31 @@ export async function suggestCollections(books, { collections = [], dismissed = 
     })
   }
   return out.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/**
+ * 把新的集數插進合集，不改變原有各本的先後（使用者可能拖曳過）。
+ * 接在「集數不大於它」的最大那集後面；沒有的話放在第一個較大的集數前面；都不知道集數就接在最後。
+ * @param {number[]} order 合集目前的順序
+ * @param {{gallery_id:number, episode:number}[]} known 知道集數的書（含已在合集裡的）
+ * @param {number[]} added 要加入的書
+ * @returns {number[]}
+ */
+export function insertByEpisode(order, known, added) {
+  const ep = new Map(known.map((b) => [b.gallery_id, b.episode]))
+  const out = [...order]
+  const todo = added.filter((id) => !order.includes(id)).sort((a, b) => ep.get(a) - ep.get(b))
+  for (const id of todo) {
+    const mine = ep.get(id)
+    let after = -1
+    let before = -1
+    out.forEach((x, i) => {
+      const e = ep.get(x)
+      if (e === undefined) return
+      if (e <= mine && (after < 0 || e >= ep.get(out[after]))) after = i
+      if (e > mine && before < 0) before = i
+    })
+    out.splice(after >= 0 ? after + 1 : before >= 0 ? before : out.length, 0, id)
+  }
+  return out
 }

@@ -519,12 +519,21 @@ button.chip:active { background: var(--surface-2); }
 .book-collection-name { margin: 0 0 8px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 
 /* ---------- 尋找可能的合集（SuggestPage.vue） ---------- */
-.suggest-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; flex-shrink: 0; }
+.suggest-card { display: flex; flex-direction: column; gap: 12px; padding: 12px 10px; flex-shrink: 0; }
 .suggest-target { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-.suggest-book { display: flex; align-items: flex-start; gap: 12px; min-height: 40px; font-size: 14px; line-height: 1.5; }
-.suggest-book input { width: 20px; height: 20px; flex-shrink: 0; margin: 1px 0 0; accent-color: var(--primary); }
-.suggest-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.suggest-text small { display: block; }
+.suggest-ep { display: flex; flex-direction: column; gap: 6px; }
+.suggest-ep h3 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
+/* 同一集有好幾本：框起來並標示本數 */
+.suggest-ep.dup { padding: 8px 6px; border-radius: 12px; background: var(--warn-bg); }
+.suggest-ep.dup h3 { color: var(--warn-text); }
+.suggest-dup { margin-left: 6px; font-weight: 500; }
+/* 和「最近加入」相同的橫條，封面放大方便比對；書名完整顯示才看得出差別 */
+.suggest-row { gap: 8px; padding: 6px 0; }
+.suggest-row img, .suggest-row .recent-ph { width: 72px; height: 102px; }
+.suggest-row .recent-name { white-space: normal; overflow-wrap: anywhere; }
+.suggest-check { flex-shrink: 0; align-self: stretch; width: 40px; margin-right: -8px; display: flex; align-items: center; justify-content: center; }
+.suggest-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
+.suggest-more { flex-shrink: 0; align-self: stretch; width: 40px; border: 0; background: none; color: var(--muted); font-size: 20px; }
 
 /* 調整集數（actionSheet 的 numbered）：自動編號，書名固定兩行高，拖曳時每列才會一樣高 */
 .sheet-body.numbered { counter-reset: episode; }

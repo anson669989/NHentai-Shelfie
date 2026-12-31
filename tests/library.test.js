@@ -509,11 +509,31 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
       const { list: found } = await lib.findCollectionSuggestions()
       expect(found.map((s) => s.name)).toEqual(['Saga', 'Tale'])
       expect(await lib.listCollections()).toEqual([])
-      await lib.dismissSuggestion(found[0].keys)
+      expect(found[0].books[0]).toMatchObject({ fetch_status: 'ok', folders: [], languages: [] })
+      expect(found[0].books[0].cover_path).toBeTruthy()
+      await lib.dismissSuggestion(found[0].books.map((b) => b.gallery_id))
       await lib.createCollection('Tale', found[1].books.map((b) => b.gallery_id))
       expect(await lib.findCollectionSuggestions()).toMatchObject({ list: [] })
       await lib.restoreDismissedSuggestions()
       expect((await lib.findCollectionSuggestions()).list.map((s) => s.name)).toEqual(['Saga'])
+    })
+
+    it('續集加入現有合集時依集數插入；v0.5.3 的「不要」記錄自動換成新格式', async () => {
+      for (const [id, title] of [[1, 'Tale 1'], [2, 'Tale 2'], [3, 'Tale 3'], [4, 'Other']]) {
+        h.details.set(id, { ...detail(id), title: { pretty: title, english: title, japanese: '' }, tags: [{ type: 'artist', name: 'x' }] })
+        await lib.refreshBook(id)
+      }
+      await idle()
+      h.db.prepare('INSERT INTO collection_dismissed VALUES (?)').run('a:x\ntale')
+      expect(await lib.findCollectionSuggestions()).toEqual({ list: [], dismissed: true })
+      expect(h.db.prepare('SELECT key FROM collection_dismissed ORDER BY key').all().map((r) => r.key)).toEqual(['b:1', 'b:2', 'b:3'])
+      await lib.restoreDismissedSuggestions()
+      const c = await lib.createCollection('T', [1, 3])
+      const [s] = (await lib.findCollectionSuggestions()).list
+      expect(s.target.id).toBe(c)
+      await lib.addSuggestedBooks(c, s.books)
+      expect(await list([c], 'position')).toEqual([1, 2, 3])
+      expect((await lib.findCollectionSuggestions()).list).toEqual([])
     })
 
     it('從 v5 升級：書、資料夾、備註、標籤都保留', async () => {

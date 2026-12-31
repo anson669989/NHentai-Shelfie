@@ -40,7 +40,10 @@ const zhTW = {
   'sort.position': "集數",
   'suggest.title': "尋找可能的合集",
   'suggest.settingsHint': "從書名和作者找出可能是同一套的書，由你確認後才會建立合集。",
-  'suggest.hint': "依書名和作者推測，會有誤判和遺漏。請確認後再建立；不屬於這一套的書可以取消勾選，同一集有好幾本時只會先勾一本。",
+  'suggest.hint': "依書名和作者推測，會有誤判和遺漏，請確認後再建立。點一本可以看詳細內容，按「⋮」或長按可以刪除重複的書；同一集有好幾本時只會先勾一本。",
+  'suggest.episode': "第 {n} 集",
+  'suggest.compilation': "總集編",
+  'suggest.versions': "同一集有 {n} 本",
   'suggest.searching': "尋找中…",
   'suggest.none': "沒有找到新的合集建議",
   'suggest.addTo': "加入現有合集「{name}」",
@@ -376,6 +379,8 @@ const zhTW = {
 - 只放在合集裡、沒有資料夾的書，仍算「未分類」。
 ## 想自動找出同一套的書？
 - 在「設定」頁面的「資料夾」按「尋找可能的合集」，會依書名和作者列出建議，按「建立」才會真的建立。
+- 同一集有好幾本時會框起來，可以比對封面，按「⋮」刪掉多的。
+- 按「不要」後不再列出；之後有新的一集才會再問一次。
 
 # 🔍 搜尋與篩選
 ## 怎麼找書？
@@ -511,7 +516,10 @@ const zhCN = {
   'sort.position': "集数",
   'suggest.title': "查找可能的合集",
   'suggest.settingsHint': "从标题和作者找出可能是同一套的本子，由你确认后才会建立合集。",
-  'suggest.hint': "根据标题和作者推测，会有误判和遗漏。请确认后再建立；不属于这一套的本子可以取消勾选，同一集有多本时只会先勾选一本。",
+  'suggest.hint': "根据标题和作者推测，会有误判和遗漏，请确认后再建立。点一本可以看详细内容，点“⋮”或长按可以删除重复的本子；同一集有多本时只会先勾选一本。",
+  'suggest.episode': "第 {n} 集",
+  'suggest.compilation': "总集篇",
+  'suggest.versions': "同一集有 {n} 本",
   'suggest.searching': "查找中…",
   'suggest.none': "没有找到新的合集建议",
   'suggest.addTo': "加入现有合集“{name}”",
@@ -847,6 +855,8 @@ const zhCN = {
 - 只放在合集里、没有文件夹的本子，仍算“未分类”。
 ## 想自动找出同一套的本子？
 - 在“设置”页面的“文件夹”点“查找可能的合集”，会根据标题和作者列出建议，点“建立”才会真的建立。
+- 同一集有多本时会框起来，可以比对封面，点“⋮”删掉多余的。
+- 点“不要”后不再列出；之后有新的一集才会再问一次。
 
 # 🔍 搜索与筛选
 ## 怎么找本子？
@@ -982,7 +992,10 @@ const en = {
   'sort.position': "Volume order",
   'suggest.title': "Find possible collections",
   'suggest.settingsHint': "Looks for items that may belong together, based on title and artist. Nothing is created until you confirm.",
-  'suggest.hint': "These are guesses from titles and artists, so some will be wrong or missing. Untick anything that does not belong; when there are several versions of one volume, only one is ticked.",
+  'suggest.hint': "These are guesses from titles and artists, so check before creating. Tap an item for details, or use \"⋮\" (or long-press) to delete a duplicate. When there are several versions of one volume, only one is ticked.",
+  'suggest.episode': "Volume {n}",
+  'suggest.compilation': "Compilation",
+  'suggest.versions': "{n} versions",
   'suggest.searching': "Searching…",
   'suggest.none': "No new suggestions",
   'suggest.addTo': "Add to the collection \"{name}\"",
@@ -1318,6 +1331,8 @@ const en = {
 - Items that are only in a collection still count as Uncategorized.
 ## Can the app find series for me?
 - Under Folders on the Settings page, tap Find possible collections. Suggestions are based on title and artist; nothing is created until you tap Create.
+- Several versions of one volume are grouped so you can compare covers; tap "⋮" to delete the extra ones.
+- Dismissed suggestions stay hidden until a new volume appears.
 
 # 🔍 Search and filters
 ## How do I find an item?
@@ -1453,7 +1468,10 @@ const ja = {
   'sort.position': "巻の順番",
   'suggest.title': "シリーズの候補を探す",
   'suggest.settingsHint': "タイトルと作者から同じシリーズらしい作品を探します。確認するまで作成されません。",
-  'suggest.hint': "タイトルと作者からの推測なので、間違いや漏れがあります。違う作品はチェックを外してください。同じ巻が複数あるときは 1 冊だけ選ばれています。",
+  'suggest.hint': "タイトルと作者からの推測なので、確認してから作成してください。タップで詳細を表示、「⋮」または長押しで重複した作品を削除できます。同じ巻が複数あるときは 1 冊だけ選ばれています。",
+  'suggest.episode': "第 {n} 巻",
+  'suggest.compilation': "総集編",
+  'suggest.versions': "同じ巻が {n} 冊",
   'suggest.searching': "検索中…",
   'suggest.none': "新しい候補はありません",
   'suggest.addTo': "既存のシリーズ「{name}」に追加",
@@ -1789,6 +1807,8 @@ const ja = {
 - シリーズだけに入っていてフォルダに入っていない作品は「未分類」のままです。
 ## 同じシリーズを自動で探すには？
 - 「設定」ページの「フォルダ」で「シリーズの候補を探す」を押すと、タイトルと作者から候補を表示します。「作成」を押すまで作成されません。
+- 同じ巻が複数あるときは枠で囲まれます。表紙を見比べ、「⋮」から不要なものを削除できます。
+- 「不要」にした候補は、新しい巻が増えるまで表示されません。
 
 # 🔍 検索と絞り込み
 ## 作品を探すには？

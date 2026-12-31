@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { parseSeriesTitle, suggestCollections } from '../src/services/collectionSuggest.js'
+import { insertByEpisode, parseSeriesTitle, suggestCollections } from '../src/services/collectionSuggest.js'
 
 const ep = (s) => parseSeriesTitle(s)?.episode
 const base = (s) => parseSeriesTitle(s)?.base
@@ -53,10 +53,20 @@ describe('suggestCollections（合集建議）', () => {
     ])
     expect(r.map((s) => ids(s))).toEqual([[1, 2]])
   })
-  it('按過「不要」的不再出現，之後多了新的一集也一樣', async () => {
+  it('按過「不要」：不再出現，換成同一集的其他版本也一樣；有新的一集才再建議', async () => {
     const books = [book(1, 'Tale 1'), book(2, 'Tale 2')]
-    const [s] = await suggestCollections(books)
-    expect(await suggestCollections([...books, book(3, 'Tale 3')], { dismissed: s.keys })).toEqual([])
+    const dismissed = [1, 2]
+    expect(await suggestCollections(books, { dismissed })).toEqual([])
+    expect(await suggestCollections([...books, book(4, 'Tale 2 [English]')], { dismissed })).toEqual([])
+    const [s] = await suggestCollections([...books, book(3, 'Tale 3')], { dismissed })
+    expect(ids(s, (b) => b.picked)).toEqual([1, 2, 3])
+  })
+  it('加入現有合集時略過的集數，下次有新的一集時不預先勾選', async () => {
+    const opts = { collections: [{ id: 'c:1', name: 'T', books: [1, 2] }], dismissed: [1, 2, 3] }
+    const books = [book(1, 'Tale 1'), book(2, 'Tale 2'), book(3, 'Tale 3')]
+    expect(await suggestCollections(books, opts)).toEqual([])
+    const [s] = await suggestCollections([...books, book(4, 'Tale 4')], opts)
+    expect(ids(s, (b) => b.picked && !b.member)).toEqual([4])
   })
   it('都已在同一合集 → 不建議；少了幾集 → 建議加進那個合集', async () => {
     const books = [book(1, 'Tale 1'), book(5, 'Tale 1 [English]'), book(2, 'Tale 2')]
@@ -72,4 +82,18 @@ describe('suggestCollections（合集建議）', () => {
     await suggestCollections(books, { pause })
     expect(pause.mock.calls.length).toBeGreaterThan(20)
   })
+})
+
+describe('insertByEpisode（續集插入位置）', () => {
+  const known = [1, 2, 3, 4, 5].map((n) => ({ gallery_id: n * 10, episode: n }))
+  const cases = [
+    ['補中間', [10, 30], [20], [10, 20, 30]],
+    ['補最前面', [20, 30], [10], [10, 20, 30]],
+    ['接最後', [10, 20], [40, 30], [10, 20, 30, 40]],
+    ['不打亂拖曳過的順序', [30, 10], [20], [30, 10, 20]],
+    ['合集裡有別套的書', [99, 10, 30, 98], [20, 40], [99, 10, 20, 30, 40, 98]],
+    ['都不知道集數', [99, 98], [20], [99, 98, 20]],
+    ['已經在裡面', [10, 20], [20], [10, 20]],
+  ]
+  for (const [name, order, added, result] of cases) it(name, () => expect(insertByEpisode(order, known, added)).toEqual(result))
 })

@@ -12,7 +12,10 @@ const top = () => nav.stack[nav.stack.length - 1] || null
 /** 目前顯示的展示頁那一層；沒有為 null */
 export const currentBook = computed(() => (top()?.type === 'book' ? top() : null))
 
-export const suggesting = computed(() => top()?.type === 'suggest')
+/** 「尋找可能的合集」開著（上面可能蓋著展示頁）：保持掛載，返回時勾選與捲動位置還在 */
+export const suggesting = computed(() => nav.stack.some((l) => l.type === 'suggest'))
+/** 要不要顯示：上面有標籤結果時先藏起來 */
+export const suggestVisible = computed(() => nav.stack.filter((l) => l.type !== 'book').pop()?.type === 'suggest')
 
 let seq = 0
 // 收藏頁提供的操作：{ snapshot(), showTag(id), restore(snapshot), pickRandom() }

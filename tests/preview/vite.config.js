@@ -56,6 +56,19 @@ const sqlServer = {
   },
 }
 
+// 假封面：依檔名給不同顏色，看得出是不是同一張
+const covers = {
+  name: 'preview-covers',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const m = /\/covers\/(\d+)/.exec(req.url)
+      if (!m) return next()
+      res.setHeader('Content-Type', 'image/svg+xml')
+      res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="284"><rect width="200" height="284" fill="hsl(${(m[1] * 47) % 360} 60% 60%)"/><text x="100" y="150" font-size="44" text-anchor="middle" fill="#fff">${m[1]}</text></svg>`)
+    })
+  },
+}
+
 export default defineConfig({
   root: file('../..'),
   cacheDir: file('../../node_modules/.vite-preview'),
@@ -66,5 +79,5 @@ export default defineConfig({
       '@capacitor/share': file('./fake-share.js'),
     },
   },
-  plugins: [vue(), sqlServer],
+  plugins: [vue(), sqlServer, covers],
 })

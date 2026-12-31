@@ -17,7 +17,7 @@ import {
   FILTER_TAG_TYPES,
 } from './parse.js'
 import { buildFilterWhere, UNCAT_SQL, collectionIdOf, collectionKey } from './filter.js'
-import { suggestCollections } from './collectionSuggest.js'
+import { insertByEpisode, suggestCollections } from './collectionSuggest.js'
 import { mergeFolderItems, isSystemKind, planReorder, parseItemKey } from './folderOrder.js'
 import { planAdd } from './addPlan.js'
 import { planQuickShareDrain, resolveAutoFolders, shareHosts } from './quickShare.js'
@@ -464,15 +464,17 @@ async function backfillTags() {
 export async function listRecentBooks(limit = 20) {
   const rows = await query(
     `SELECT b.*,
-       (SELECT group_concat(item, char(31)) FROM (
-          SELECT f.kind || char(30) || f.name AS item FROM book_folders bf JOIN folders f ON f.id = bf.folder_id
-          WHERE bf.gallery_id = b.gallery_id ORDER BY f.sort_order, f.id)) AS folder_names
+       ${FOLDER_ITEMS_SQL} AS folder_names
      FROM (SELECT ${LIST_COLS}, b.added_at, b.queue_seq FROM books b ORDER BY ${SORT_SQL.added_desc} LIMIT ?) b
      ORDER BY ${SORT_SQL.added_desc}`,
     [normalizeRecentLimit(limit)],
   )
   return rows.map(({ folder_names, ...b }) => ({ ...b, folders: splitFolderItems(folder_names) }))
 }
+/** 子查詢：一本書（別名 b）所在的資料夾，給 splitFolderItems 拆開 */
+const FOLDER_ITEMS_SQL = `(SELECT group_concat(item, char(31)) FROM (
+  SELECT f.kind || char(30) || f.name AS item FROM book_folders bf JOIN folders f ON f.id = bf.folder_id
+  WHERE bf.gallery_id = b.gallery_id ORDER BY f.sort_order, f.id))`
 const FOLDER_SEP = String.fromCharCode(31)
 const KIND_SEP = String.fromCharCode(30)
 function splitFolderItems(s) {
@@ -1056,26 +1058,31 @@ export async function deleteCollection(key) {
   bump()
 }
 
+/** 依陣列順序把集數設成 1、2、3… */
+const positionStatements = (collectionId, bookIds) =>
+  bookIds.map((book, i) => ({
+    statement: 'UPDATE collection_books SET position = ? WHERE collection_id = ? AND gallery_id = ?',
+    values: [i + 1, collectionId, book],
+  }))
+
 /** 依拖曳結果重排集數；沒列到的（拖曳時別處加入的）接在後面 */
 export async function reorderCollection(key, bookIds) {
   const id = collectionIdOf(key)
   try {
     const current = (await listCollectionBooks(key)).map((b) => b.gallery_id)
     const order = [...new Set([...bookIds.map(Number).filter((x) => current.includes(x)), ...current])]
-    await transaction(
-      order.map((book, i) => ({
-        statement: 'UPDATE collection_books SET position = ? WHERE collection_id = ? AND gallery_id = ?',
-        values: [i + 1, id, book],
-      })),
-    )
+    await transaction(positionStatements(id, order))
   } finally {
     bump()
   }
 }
 
-/** 「尋找可能的合集」：只提出建議、不寫入；見 collectionSuggest.js。dismissed＝按過「不要」的筆數 */
+/**
+ * 「尋找可能的合集」：只提出建議、不寫入合集；見 collectionSuggest.js。
+ * 每本書另外帶顯示用的欄位（封面、狀態、資料夾、語言）。dismissed：有沒有按過「不要」
+ */
 export async function findCollectionSuggestions() {
-  const [books, tags, collections, members, dismissed] = await Promise.all([
+  const [books, tags, collections, members, dismissedRows] = await Promise.all([
     query("SELECT gallery_id, title, title_ja FROM books WHERE title <> '' OR title_ja <> '' ORDER BY added_at, gallery_id"),
     query(
       `SELECT bt.gallery_id, t.type, group_concat(t.name, char(31)) AS names FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
@@ -1088,16 +1095,62 @@ export async function findCollectionSuggestions() {
   const who = new Map(tags.map((r) => [`${r.gallery_id}:${r.type}`, splitConcat(r.names)]))
   const byId = new Map(collections.map((c) => [c.id, { id: c.id, name: c.name, books: [] }]))
   for (const m of members) byId.get(collectionKey(m.collection_id))?.books.push(m.gallery_id)
-  const list = await suggestCollections(
-    books.map((b) => ({ ...b, artists: who.get(`${b.gallery_id}:artist`), groups: who.get(`${b.gallery_id}:group`) })),
-    { collections: [...byId.values()], dismissed: dismissed.map((r) => r.key), pause: () => new Promise((r) => setTimeout(r)) },
-  )
-  return { list, dismissed: dismissed.length }
+  const input = books.map((b) => ({ ...b, artists: who.get(`${b.gallery_id}:artist`), groups: who.get(`${b.gallery_id}:group`) }))
+  const pause = () => new Promise((r) => setTimeout(r))
+
+  const keys = dismissedRows.map((r) => r.key)
+  const dismissed = keys.filter((k) => k.startsWith('b:')).map((k) => Number(k.slice(2)))
+  const old = new Set(keys.filter((k) => !k.startsWith('b:')))
+  if (old.size) {
+    // v0.5.3 記的是整套的 key：換成目前這套裡的每一本，之後有新的一集才會再建議
+    const hit = (await suggestCollections(input, { pause })).filter((s) => s.keys.some((k) => old.has(k)))
+    const ids = hit.flatMap((s) => s.books.map((b) => b.gallery_id))
+    await transaction([
+      { statement: "DELETE FROM collection_dismissed WHERE key NOT LIKE 'b:%'", values: [] },
+      ...dismissStatements(ids),
+    ])
+    dismissed.push(...ids)
+  }
+
+  const list = await suggestCollections(input, { collections: [...byId.values()], dismissed, pause })
+  const info = await suggestionBooks(list.flatMap((s) => s.books.map((b) => b.gallery_id)))
+  for (const s of list) s.books = s.books.map((b) => ({ ...info.get(b.gallery_id), ...b }))
+  return { list, dismissed: dismissed.length > 0 }
 }
 
-/** 按「不要」：記住這組，之後不再建議 */
-export async function dismissSuggestion(keys) {
-  await transaction(keys.map((k) => ({ statement: 'INSERT OR IGNORE INTO collection_dismissed(key) VALUES (?)', values: [k] })))
+/** 建議頁每一列的顯示欄位：書 id → { …LIST_COLS, folders, languages } */
+async function suggestionBooks(ids) {
+  const out = new Map()
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500) // 每句參數不可超過 999 個
+    const rows = await query(
+      `SELECT ${LIST_COLS}, ${FOLDER_ITEMS_SQL} AS folder_names,
+         (SELECT group_concat(t.name, char(31)) FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
+          WHERE bt.gallery_id = b.gallery_id AND t.type = 'language' AND t.name <> 'translated') AS languages
+       FROM books b WHERE b.gallery_id IN (${part.map(() => '?').join(',')})`,
+      part,
+    )
+    for (const { folder_names, languages, ...b } of rows) {
+      out.set(b.gallery_id, { ...b, folders: splitFolderItems(folder_names), languages: splitConcat(languages) })
+    }
+  }
+  return out
+}
+
+/** 把建議裡勾選的書加入現有合集，依集數插到適當位置；原有各本的先後不變 */
+export async function addSuggestedBooks(key, books) {
+  const id = collectionIdOf(key)
+  const added = books.filter((b) => b.picked && !b.member).map((b) => b.gallery_id)
+  const current = (await listCollectionBooks(key)).map((b) => b.gallery_id)
+  await transaction([...folderStatements(added, [key]), ...positionStatements(id, insertByEpisode(current, books, added))])
+  bump()
+}
+
+const dismissStatements = (ids) =>
+  ids.map((id) => ({ statement: 'INSERT OR IGNORE INTO collection_dismissed(key) VALUES (?)', values: [`b:${Number(id)}`] }))
+/** 按「不要」：記住當時列出的書；同一套之後有新的一集才會再建議 */
+export async function dismissSuggestion(bookIds) {
+  await transaction(dismissStatements(bookIds))
 }
 /** 讓按過「不要」的建議重新出現 */
 export async function restoreDismissedSuggestions() {

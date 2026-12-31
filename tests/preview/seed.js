@@ -30,7 +30,8 @@ export function seed(db) {
     ;['', ' 2', ' Vol.3', ' 2 [English]'].forEach((n, k) => {
       const id = 3001 + s * 10 + k
       const title = `${s === 0 ? 'VeryLongSeriesNameWithoutAnySpaces'.repeat(3) : `Series ${String.fromCharCode(65 + s)}x`}${n}`
-      run("INSERT INTO books(gallery_id, title, title_ja, title_en, fetch_status, added_at) VALUES (?,?,'',?,'no_cover',?)", id, title, title, 1_600_000_000 + id)
+      run("INSERT INTO books(gallery_id, title, title_ja, title_en, cover_path, fetch_status, added_at) VALUES (?,?,'',?,?,'ok',?)", id, title, title, `covers/${id}.svg`, 1_600_000_000 + id)
+      run('INSERT INTO book_tags VALUES (?, ?)', id, 7 + 9 * (k % 3)) // 語言
       run('INSERT INTO book_tags VALUES (?, ?)', id, 2001 + s)
     })
   }

@@ -62,24 +62,10 @@
             class="recent-row"
             @click="tapBook(b, 'add')"
           >
-            <!-- 媽媽模式：有封面的書只放淺灰方塊，不載入圖片 -->
-            <div v-if="view.hideCover && b.cover_path" class="recent-ph mama" />
-            <img
-              v-else-if="b.cover_path && !broken[b.gallery_id]"
-              :src="coverSrc(b)"
-              alt=""
-              draggable="false"
-              @error="broken[b.gallery_id] = true"
-            />
-            <div v-else class="recent-ph" :class="{ loading: isLoadingStatus(b) }" />
-            <div class="recent-info">
-              <div class="muted small">#{{ b.gallery_id }}</div>
-              <div v-if="b.title" class="recent-name">{{ view.hideTitle ? '' : b.title }}</div>
-              <div v-else class="recent-name muted">{{ t(statusKey(b)) }}</div>
-              <div v-if="b.title && b.fetch_status !== 'ok'" class="muted small">{{ t(statusKey(b)) }}</div>
+            <BookRow :book="b" :view="view">
               <div v-if="!view.hideFolders" class="recent-line muted">📁 {{ folderNames(b.folders) }}</div>
               <div v-if="view.showNote" class="recent-line muted">{{ view.hideNote ? '' : b.note || '' }}</div>
-            </div>
+            </BookRow>
           </li>
         </ul>
       </div>
@@ -88,15 +74,15 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import QueueBanner from './QueueBanner.vue'
+import BookRow from './BookRow.vue'
 import {
   getBook,
   getBookFolders,
   quickAdd,
   listFolders,
   listRecentBooks,
-  coverSrc,
   dataVersion,
   sharedInput,
 } from '../services/library.js'
@@ -104,7 +90,6 @@ import { parseGalleryId } from '../services/parse.js'
 import { settings, setSetting } from '../services/settings.js'
 import { t, errText } from '../i18n.js'
 import { toast } from '../ui.js'
-import { statusKey, isLoadingStatus } from './bookStatus.js'
 import { tapBook, openBookMenu, liveFolderSheet } from './bookActions.js'
 import { viewOptions } from './viewOptions.js'
 import { bookFolderLabels } from './folderRows.js'
@@ -118,7 +103,6 @@ const dup = ref(null)
 const folders = ref([])
 const selected = ref([])
 const recent = shallowRef([])
-const broken = reactive({})
 
 /** 顯示備註與媽媽模式（最近加入） */
 const view = computed(() => viewOptions(settings, 'add'))
@@ -142,7 +126,6 @@ async function loadFolders() {
 
 async function loadRecent() {
   recent.value = await listRecentBooks(settings.recent_limit)
-  for (const k of Object.keys(broken)) delete broken[k]
 }
 
 watch(

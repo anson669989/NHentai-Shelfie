@@ -123,7 +123,8 @@ const MIGRATIONS = [
   );
   `,
   // v6（2026-12 更新）：合集。和 folders 分開：名稱可以和資料夾相同，也不影響「未分類」、CSV 更新與快速分享。
-  // position：集數順序（由小到大，不一定連續）。collection_dismissed：按過「不要」的建議（collectionSuggest.js 的 key）。
+  // position：集數順序（由小到大，不一定連續）。collection_dismissed：按過「不要」的書 'b:<gallery_id>'
+  // （v0.5.3 存的是整套的 key，library.js 的 findCollectionSuggestions 會換成新格式）。
   `
   CREATE TABLE IF NOT EXISTS collections (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

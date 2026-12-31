@@ -136,6 +136,29 @@ export async function flow() {
   const picked = qa('.suggest-card')[0].querySelectorAll('input[type=checkbox]:checked').length
   expect(picked === 3, '同一集的不同版本沒有只勾一本：' + picked)
   expect((await lib.listCollections()).length === before, '沒按建立就寫入了')
+  // 同一集有兩本：框起來；點一本看展示頁再返回，勾選還在；刪掉多的那本後框消失、仍可建立
+  const dup = q('.suggest-ep.dup')
+  expect(dup?.querySelectorAll('.suggest-row').length === 2, '重複的集數沒有框起來')
+  await until(() => q('.suggest-row img')?.naturalWidth > 0) // 封面有顯示
+  const third = qa('.suggest-card')[0].querySelectorAll('input[type=checkbox]')[3]
+  third.click()
+  const scroller = qa('.book-body')[0]
+  scroller.scrollTop = 150
+  dup.querySelectorAll('.suggest-row')[1].click()
+  await until(() => q('.book-title'))
+  const spareId = Number(qa('.book-head-id').at(-1).textContent.slice(1))
+  runBackHandler()
+  await wait(60)
+  expect(!q('.book-title') && scroller.scrollTop === 150 && !third.checked, '返回後位置或勾選跑掉')
+  third.click()
+  dup.querySelectorAll('.suggest-more')[1].click()
+  await until(() => q('.sheet .sheet-item.danger'))
+  q('.sheet .sheet-item.danger').click()
+  await until(() => q('.dialog .btn.danger'))
+  q('.dialog .btn.danger').click()
+  await until(() => !qa('.suggest-card')[0].querySelector('.suggest-ep.dup'))
+  expect(!(await lib.getBook(spareId)), '重複的書沒有刪掉')
+  expect(qa('.suggest-card')[0].querySelectorAll('input[type=checkbox]:checked').length === 3, '刪掉重複的書後勾選不對')
   q('.suggest-card .btn.primary').click()
   await until(() => q('.suggest-card .input').value !== names[0])
   q('.suggest-card .btn').click()

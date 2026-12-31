@@ -28,7 +28,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - `src/components/ToggleSwitch.vue`：設定頁的開關（`:checked`／`:disabled`／`@change` 直接傳給裡面的 checkbox）
 - `src/components/helpText.js`（純函式，有單元測試）：把 `locales.js` 的 `help`（純文字：`# 主題`、`## 粗體小標`、`- 條列`）解析成主題 → 小標 → 條列，由 `ui.js` 的 `helpDialog` 顯示（設定頁最上方的「使用說明」）；改說明內容只改 `locales.js` 四種語言。寫法規則（`tests/help-text.test.js` 會檢查）：每個主題的內容都要先有 `##` 小標（一個問題或一句簡單的功能描述）、底下才是 `-` 條列，不可只有條列；四種語言的主題數、小標數、每個小標的條數要一致；提到 App 的頁面一律寫成「新增」頁面／「資料夾」頁面／「設定」頁面（不寫「分頁」，也不寫「設定 → 分享」這種箭頭寫法）
 - `src/components/folderRows.js`（純函式）：資料夾顯示名稱 `folderLabel`、書的資料夾文字 `bookFolderLabels`、所有資料夾清單的列 `buildFolderRows`（含系統資料夾、分隔線、拖曳／⋯）；**所有列出資料夾的地方都用它**
-- `src/components/collectionManager.js`：新增合集與合集的 ⋯ 選單（調整集數、改名、刪除），各處共用；`SuggestPage.vue`：「尋找可能的合集」（設定頁進入，按「建立」才寫入）
+- `src/components/collectionManager.js`：新增合集與合集的 ⋯ 選單（調整集數、改名、刪除），各處共用；`BookRow.vue`：橫條的封面與文字，「最近加入」與建議頁共用；`SuggestPage.vue`：「尋找可能的合集」（設定頁進入，按「建立」才寫入）
 - `src/components/folderManager.js`：「管理資料夾」畫面（`openFolderManager`）與資料夾／分隔線的改名、刪除選單（`openFolderItemMenu`），設定頁與收藏頁資料夾篩選共用，不要各寫一份
 - `src/services/library.js`：服務層入口，唯一碰 SQLite 與檔案的地方；背景佇列（meta／cover 兩個工作者）、快速分享收件匣（`drainQuickShares`／`pushQuickShareConfig`）、標籤翻譯更新（`updateTagTranslations`）、背景下載服務的啟停（`syncBgService`／`setAppActive`／`setBgSyncEnabled`／`nudgeQueue`）也在這裡。服務層不 import i18n：語言與提示文字由介面傳入（`setTagLang`、`setShareLabels`、`setBgSyncLabels`）
 - `src/services/nhSource.js`：**唯一**對 nhentai 發請求與解析的地方；站方改版只改這裡；也是唯一 import `nh-webfetch` 的地方（含接收分享的 `takeSharedText`／`onShareReceived`、快速分享的 `setQuickShareConfig`／`peekQuickShares`／`ackQuickShares`／`onQuickShareReceived`、鍵盤高度 `onKeyboardOverlap`）。使用 **API v2**（`/api/v2/galleries/{id}`、`/api/v2/cdn`，規格摘要見 `docs/tasks/archive/004-api-v2.md` 第 5 節）；舊 `/api/gallery/{id}` 已停用
