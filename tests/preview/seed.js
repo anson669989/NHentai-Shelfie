@@ -11,7 +11,7 @@ export function seed(db) {
   const types = ['tag', 'tag', 'tag', 'artist', 'group', 'character', 'parody', 'language', 'category']
   for (let i = 1; i <= 900; i++) run('INSERT INTO tags(id, type, name) VALUES (?, ?, ?)', i, types[i % 9], `sample name ${i}`)
   for (let i = 1; i <= 1200; i++) {
-    const title = i === 1200 ? 'LongTitleWithoutSpaces'.repeat(12) : i === 1199 ? '' : i === 1198 ? '很長的書名'.repeat(30) : `Sample title ${i}`
+    const title = i === 1200 ? 'LongTitleWithoutSpaces'.repeat(12) : i === 1199 ? '' : i === 1198 ? '很長的書名'.repeat(30) : `Sample title ${i} end`
     const status = i === 1199 ? 'not_found' : 'no_cover'
     run('INSERT INTO books(gallery_id, title, title_ja, title_en, note, fetch_status, added_at) VALUES (?,?,?,?,?,?,?)',
       i, title, title, title, i === 1200 ? '很長的備註'.repeat(20) : null, status, 1_700_000_000 + i)
@@ -20,6 +20,23 @@ export function seed(db) {
     if (i === 1200) for (let f = 3; f <= 17; f++) run('INSERT INTO book_folders VALUES (?, ?)', i, f)
     else if (i % 3) run('INSERT INTO book_folders VALUES (?, ?)', i, 3 + (i % 8))
   }
+  // 合集：極端長的名稱、含超長書名；另外 60 本可被「尋找可能的合集」找到（20 組，每組 3 集，其中一集有兩個版本）
+  run('INSERT INTO collections(id, name, sort_order, created_at) VALUES (1, ?, 1, 0)', '三十個字的合集名稱好長'.repeat(3).slice(0, 30))
+  run("INSERT INTO collections(id, name, sort_order, created_at) VALUES (2, '合集二', 2, 0), (3, '空的合集', 3, 0)")
+  ;[1200, 1199, 1198, 1197, 1196].forEach((id, i) => run('INSERT INTO collection_books VALUES (1, ?, ?)', id, i + 1))
+  for (let i = 1; i <= 30; i++) run('INSERT INTO collection_books VALUES (2, ?, ?)', i, i)
+  for (let s = 0; s < 20; s++) {
+    run('INSERT INTO tags(id, type, name) VALUES (?, ?, ?)', 2001 + s, 'artist', `series artist ${s}`)
+    ;['', ' 2', ' Vol.3', ' 2 [English]'].forEach((n, k) => {
+      const id = 3001 + s * 10 + k
+      const title = `${s === 0 ? 'VeryLongSeriesNameWithoutAnySpaces'.repeat(3) : `Series ${String.fromCharCode(65 + s)}x`}${n}`
+      run("INSERT INTO books(gallery_id, title, title_ja, title_en, fetch_status, added_at) VALUES (?,?,'',?,'no_cover',?)", id, title, title, 1_600_000_000 + id)
+      run('INSERT INTO book_tags VALUES (?, ?)', id, 2001 + s)
+    })
+  }
+  // 最後一組的第一集已經在合集裡 → 建議加入現有合集
+  run("INSERT INTO collections(id, name, sort_order, created_at) VALUES (4, 'Series Tx', 4, 0)")
+  run('INSERT INTO collection_books VALUES (4, 3191, 1)')
   run("INSERT INTO settings VALUES ('tags_backfilled', '1')")
   db.exec('COMMIT')
 }

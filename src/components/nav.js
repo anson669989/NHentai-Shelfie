@@ -1,6 +1,7 @@
 // 分頁與「蓋在分頁上的畫面」的堆疊（介面層）。App.vue 依這裡的狀態顯示畫面。
 // 堆疊由下到上，每一層是：
 // - book：書籍展示頁 { id, from: 'library'|'add', random, scrollTop, detail }
+// - suggest：「尋找可能的合集」（從設定頁開）
 // - tag：在收藏頁只看某個標籤的暫時篩選 { before: 進來之前的篩選與捲動位置 }
 // 返回鍵一次退一層；退掉 tag 層時恢復它之前的篩選。暫時篩選不寫進設定。
 import { computed, reactive } from 'vue'
@@ -10,6 +11,8 @@ export const nav = reactive({ tab: 'folders', stack: [] })
 const top = () => nav.stack[nav.stack.length - 1] || null
 /** 目前顯示的展示頁那一層；沒有為 null */
 export const currentBook = computed(() => (top()?.type === 'book' ? top() : null))
+
+export const suggesting = computed(() => top()?.type === 'suggest')
 
 let seq = 0
 // 收藏頁提供的操作：{ snapshot(), showTag(id), restore(snapshot), pickRandom() }
@@ -24,6 +27,15 @@ function push(layer) {
 
 export function openBookView(id, { from = 'library', random = false } = {}) {
   push({ type: 'book', id: Number(id), from, random, scrollTop: 0, detail: null })
+}
+
+/** 上一集／下一集：替換目前的展示頁（不疊上去，返回一次就回到原本的畫面） */
+export function switchBook(id) {
+  Object.assign(top(), { id, key: ++seq, scrollTop: 0, detail: null })
+}
+
+export function openSuggestions() {
+  push({ type: 'suggest' })
 }
 
 /** 收藏頁只列出這個標籤的書（清掉其他篩選） */
@@ -74,7 +86,7 @@ export function drawRandom() {
   const id = library.pickRandom()
   if (id == null) return false
   const t = top()
-  if (t?.random) Object.assign(t, { id, key: ++seq, scrollTop: 0, detail: null })
+  if (t?.random) switchBook(id)
   else openBookView(id, { random: true })
   return true
 }

@@ -24,6 +24,35 @@ const zhTW = {
   'sep.new': '新增分隔線',
   'sep.namePlaceholder': '分隔線名稱（可留空，最多 30 字）',
   'sep.delete': '刪除分隔線',
+  'collection.title': "合集",
+  'collection.new': "新增合集",
+  'collection.namePlaceholder': "合集名稱（1–30 字）",
+  'collection.edit': "調整集數",
+  'collection.editHint': "按住「≡」拖曳調整集數，點一下可移出合集。",
+  'collection.empty': "這個合集還沒有書。在「⋮ → 分類」或多選的「分類」加入。",
+  'collection.delete': "刪除合集",
+  'collection.deleteConfirm': "刪除合集「{name}」？\n裡面的書不會被刪除。",
+  'collection.named': "合集：{name}",
+  'collection.position': "第 {i}／{n} 集",
+  'collection.prev': "上一集",
+  'collection.next': "下一集",
+  'collection.removeHere': "從此合集移除",
+  'sort.position': "集數",
+  'suggest.title': "尋找可能的合集",
+  'suggest.settingsHint': "從書名和作者找出可能是同一套的書，由你確認後才會建立合集。",
+  'suggest.hint': "依書名和作者推測，會有誤判和遺漏。請確認後再建立；不屬於這一套的書可以取消勾選，同一集有好幾本時只會先勾一本。",
+  'suggest.searching': "尋找中…",
+  'suggest.none': "沒有找到新的合集建議",
+  'suggest.addTo': "加入現有合集「{name}」",
+  'suggest.member': "已在合集裡",
+  'suggest.dismiss': "不要",
+  'suggest.create': "建立",
+  'suggest.add': "加入",
+  'suggest.done': "已更新合集「{name}」",
+  'suggest.more': "再顯示一些（還有 {n} 組）",
+  'suggest.restore': "重新顯示按過「不要」的建議",
+  'err.COLLECTION_NAME_INVALID': "合集名稱需為 1–30 字",
+  'err.COLLECTION_NAME_DUP': "已有同名合集",
   'settings.folders': '資料夾',
   'settings.tagTranslate': '標籤翻譯',
   'settings.tagTranslateSwitch': '標籤篩選顯示翻譯',
@@ -161,7 +190,7 @@ const zhTW = {
   'settings.verificationReset': '已清除驗證資料',
   'settings.tempSize': '封面快取（暫存）：{count} 個檔案，{size}。收藏的封面不會被刪除。',
   'import.preview': '將新增 {ok} 筆、跳過 {skip} 筆。',
-  'import.layout': '同時還原資料夾順序、分隔線與分享設定。',
+  'import.layout': '同時還原資料夾順序、分隔線、合集與分享設定。',
   'import.syncEta': '書名與封面會在匯入後慢慢補上，大約需要 {min} 分鐘。',
   'import.syncHintOff': '要讓 App 開在畫面上才會繼續；切到別的 App 或關閉螢幕就會暫停，下次開啟時接著抓。想邊用手機邊抓，請先到「設定 → 資料 → 背景下載」開啟。',
   'import.syncHintOn': '已開啟背景下載：切到別的 App 或關閉螢幕也會繼續，通知列會顯示進度。',
@@ -175,7 +204,7 @@ const zhTW = {
   'settings.exportOrganize': "匯出整理用 CSV",
   'settings.exportOrganizeHint': "附上書名、作者、社團與標籤，方便交給外部工具重新分類；改好後按「匯入 CSV」就能更新資料夾。檔案含你的收藏清單，交給別人前請留意；它不是完整備份。",
   'settings.clearEmpty': "清除空資料夾",
-  'settings.clearEmptyHint': "刪除裡面沒有書的自建資料夾；刪除前會先列出名單。未讀、典藏與分隔線不受影響。",
+  'settings.clearEmptyHint': "刪除裡面沒有書的自建資料夾與合集；刪除前會先列出名單。未讀、典藏與分隔線不受影響。",
   'settings.clearEmptyConfirm': "要刪除這 {n} 個空資料夾嗎？",
   'settings.clearEmptyDone': "已刪除 {n} 個空資料夾",
   'settings.noEmpty': "沒有空資料夾",
@@ -340,6 +369,13 @@ const zhTW = {
 - 「管理資料夾」可以新增分隔線，把資料夾分組。
 ## 怎麼清掉沒有書的資料夾？
 - 在「設定」頁面的「資料夾」按「清除空資料夾」，會先列出名單再刪除。
+## 合集怎麼用？
+- 把同一套的書放在一起，依集數排列；列在資料夾選單的最下方。
+- 從「⋮」→「分類」加入，或長按封面多選後按「分類」；最下方可以新增合集。
+- 在資料夾選單按合集右邊的「⋯」→「調整集數」，可以拖曳順序或移出。
+- 只放在合集裡、沒有資料夾的書，仍算「未分類」。
+## 想自動找出同一套的書？
+- 在「設定」頁面的「資料夾」按「尋找可能的合集」，會依書名和作者列出建議，按「建立」才會真的建立。
 
 # 🔍 搜尋與篩選
 ## 怎麼找書？
@@ -411,7 +447,7 @@ const zhTW = {
 - 建議每個月匯出一次。
 ## 怎麼搬到新手機？
 - 新手機安裝後按「匯入 CSV」，書名與封面會依 ID 重新抓取。
-- CSV 也包含資料夾順序、分隔線、未讀與典藏，以及分享設定。
+- CSV 也包含資料夾順序、分隔線、未讀與典藏、合集，以及分享設定。
 ## 想用外部工具整理資料夾？
 - 按「匯出整理用 CSV」，檔案會附上書名、作者、社團與標籤。
 - 只改 folders 欄：多個資料夾用 | 隔開，留白就是未分類；寫新名稱會自動建立資料夾。
@@ -459,6 +495,35 @@ const zhCN = {
   'sep.new': '新建分隔线',
   'sep.namePlaceholder': '分隔线名称（可留空，最多 30 字）',
   'sep.delete': '删除分隔线',
+  'collection.title': "合集",
+  'collection.new': "新建合集",
+  'collection.namePlaceholder': "合集名称（1–30 字）",
+  'collection.edit': "调整集数",
+  'collection.editHint': "按住“≡”拖动调整集数，点一下可移出合集。",
+  'collection.empty': "这个合集还没有本子。在“⋮ → 分类”或多选的“分类”中加入。",
+  'collection.delete': "删除合集",
+  'collection.deleteConfirm': "删除合集“{name}”？\n里面的本子不会被删除。",
+  'collection.named': "合集：{name}",
+  'collection.position': "第 {i}／{n} 集",
+  'collection.prev': "上一集",
+  'collection.next': "下一集",
+  'collection.removeHere': "从此合集移除",
+  'sort.position': "集数",
+  'suggest.title': "查找可能的合集",
+  'suggest.settingsHint': "从标题和作者找出可能是同一套的本子，由你确认后才会建立合集。",
+  'suggest.hint': "根据标题和作者推测，会有误判和遗漏。请确认后再建立；不属于这一套的本子可以取消勾选，同一集有多本时只会先勾选一本。",
+  'suggest.searching': "查找中…",
+  'suggest.none': "没有找到新的合集建议",
+  'suggest.addTo': "加入现有合集“{name}”",
+  'suggest.member': "已在合集里",
+  'suggest.dismiss': "不要",
+  'suggest.create': "建立",
+  'suggest.add': "加入",
+  'suggest.done': "已更新合集“{name}”",
+  'suggest.more': "再显示一些（还有 {n} 组）",
+  'suggest.restore': "重新显示点过“不要”的建议",
+  'err.COLLECTION_NAME_INVALID': "合集名称需为 1–30 字",
+  'err.COLLECTION_NAME_DUP': "已有同名合集",
   'settings.folders': '文件夹',
   'settings.tagTranslate': '标签翻译',
   'settings.tagTranslateSwitch': '标签筛选显示翻译',
@@ -596,7 +661,7 @@ const zhCN = {
   'settings.verificationReset': '已清除验证数据',
   'settings.tempSize': '封面缓存（临时文件）：{count} 个文件，{size}。收藏的封面不会被删除。',
   'import.preview': '将新增 {ok} 条，跳过 {skip} 条。',
-  'import.layout': '同时恢复文件夹顺序、分隔线和分享设置。',
+  'import.layout': '同时恢复文件夹顺序、分隔线、合集和分享设置。',
   'import.syncEta': '标题和封面会在导入后慢慢补全，大约需要 {min} 分钟。',
   'import.syncHintOff': '需要让 App 保持在屏幕上才会继续；切到其他 App 或关闭屏幕就会暂停，下次打开时接着获取。想边用手机边获取，请先到“设置 → 数据 → 后台下载”开启。',
   'import.syncHintOn': '已开启后台下载：切到其他 App 或关闭屏幕也会继续，通知栏会显示进度。',
@@ -610,7 +675,7 @@ const zhCN = {
   'settings.exportOrganize': "导出整理用 CSV",
   'settings.exportOrganizeHint': "附上标题、作者、社团和标签，方便交给外部工具重新分类；改好后点“导入 CSV”就能更新文件夹。文件包含你的收藏清单，交给别人前请留意；它不是完整备份。",
   'settings.clearEmpty': "清除空文件夹",
-  'settings.clearEmptyHint': "删除里面没有本子的自建文件夹；删除前会先列出名单。未读、典藏和分隔线不受影响。",
+  'settings.clearEmptyHint': "删除里面没有本子的自建文件夹与合集；删除前会先列出名单。未读、典藏和分隔线不受影响。",
   'settings.clearEmptyConfirm': "要删除这 {n} 个空文件夹吗？",
   'settings.clearEmptyDone': "已删除 {n} 个空文件夹",
   'settings.noEmpty': "没有空文件夹",
@@ -775,6 +840,13 @@ const zhCN = {
 - “管理文件夹”可以新建分隔线，给文件夹分组。
 ## 怎么清掉没有本子的文件夹？
 - 在“设置”页面的“文件夹”点“清除空文件夹”，会先列出名单再删除。
+## 合集怎么用？
+- 把同一套的本子放在一起，按集数排列；列在文件夹菜单的最下方。
+- 从“⋮”→“分类”加入，或长按封面多选后点“分类”；最下方可以新建合集。
+- 在文件夹菜单点合集右边的“⋯”→“调整集数”，可以拖动顺序或移出。
+- 只放在合集里、没有文件夹的本子，仍算“未分类”。
+## 想自动找出同一套的本子？
+- 在“设置”页面的“文件夹”点“查找可能的合集”，会根据标题和作者列出建议，点“建立”才会真的建立。
 
 # 🔍 搜索与筛选
 ## 怎么找本子？
@@ -846,7 +918,7 @@ const zhCN = {
 - 建议每个月导出一次。
 ## 怎么搬到新手机？
 - 新手机安装后点“导入 CSV”，标题和封面会根据 ID 重新获取。
-- CSV 也包含文件夹顺序、分隔线、未读和典藏，以及分享设置。
+- CSV 也包含文件夹顺序、分隔线、未读和典藏、合集，以及分享设置。
 ## 想用外部工具整理文件夹？
 - 点“导出整理用 CSV”，文件会附上标题、作者、社团和标签。
 - 只改 folders 列：多个文件夹用 | 隔开，留空就是未分类；写新名称会自动创建文件夹。
@@ -894,6 +966,35 @@ const en = {
   'sep.new': 'New divider',
   'sep.namePlaceholder': 'Divider name (optional, up to 30 characters)',
   'sep.delete': 'Delete divider',
+  'collection.title': "Collections",
+  'collection.new': "New collection",
+  'collection.namePlaceholder': "Collection name (1–30 characters)",
+  'collection.edit': "Reorder volumes",
+  'collection.editHint': "Hold \"≡\" and drag to reorder. Tap an item to remove it from the collection.",
+  'collection.empty': "This collection is empty. Add items from \"⋮ → Folders\" or by multi-selecting.",
+  'collection.delete': "Delete collection",
+  'collection.deleteConfirm': "Delete the collection \"{name}\"?\nThe items in it are not deleted.",
+  'collection.named': "Collection: {name}",
+  'collection.position': "{i} of {n}",
+  'collection.prev': "Previous",
+  'collection.next': "Next",
+  'collection.removeHere': "Remove from collection",
+  'sort.position': "Volume order",
+  'suggest.title': "Find possible collections",
+  'suggest.settingsHint': "Looks for items that may belong together, based on title and artist. Nothing is created until you confirm.",
+  'suggest.hint': "These are guesses from titles and artists, so some will be wrong or missing. Untick anything that does not belong; when there are several versions of one volume, only one is ticked.",
+  'suggest.searching': "Searching…",
+  'suggest.none': "No new suggestions",
+  'suggest.addTo': "Add to the collection \"{name}\"",
+  'suggest.member': "Already in it",
+  'suggest.dismiss': "Dismiss",
+  'suggest.create': "Create",
+  'suggest.add': "Add",
+  'suggest.done': "Collection \"{name}\" updated",
+  'suggest.more': "Show more ({n} left)",
+  'suggest.restore': "Show dismissed suggestions again",
+  'err.COLLECTION_NAME_INVALID': "Collection names must be 1–30 characters",
+  'err.COLLECTION_NAME_DUP': "A collection with this name already exists",
   'settings.folders': 'Folders',
   'settings.tagTranslate': 'Tag translation',
   'settings.tagTranslateSwitch': 'Show translated names in the tag filter',
@@ -1031,7 +1132,7 @@ const en = {
   'settings.verificationReset': 'Verification data cleared',
   'settings.tempSize': 'Cover cache (temporary): {count} files, {size}. Saved covers are not deleted.',
   'import.preview': '{ok} will be added, {skip} skipped.',
-  'import.layout': 'Folder order, dividers and sharing settings will be restored too.',
+  'import.layout': 'Folder order, dividers, collections and sharing settings will be restored too.',
   'import.syncEta': 'Titles and covers are fetched after the import; this takes about {min} min.',
   'import.syncHintOff': 'Fetching only continues while the app is on screen; it pauses when you switch apps or turn the screen off and resumes next time. To keep going in the background, turn on Settings → Data → Background download first.',
   'import.syncHintOn': 'Background download is on: fetching continues while you use other apps or the screen is off, with progress in a notification.',
@@ -1045,7 +1146,7 @@ const en = {
   'settings.exportOrganize': "Export CSV for organizing",
   'settings.exportOrganizeHint': "Includes titles, artists, groups and tags so an external tool can re-sort your books. Use Import CSV afterwards to update the folders. The file lists your whole collection, so be careful who you give it to; it is not a full backup.",
   'settings.clearEmpty': "Clear empty folders",
-  'settings.clearEmptyHint': "Deletes your own folders that contain no books, after showing you the list. Unread, Favorites and dividers are not affected.",
+  'settings.clearEmptyHint': "Deletes your own folders and collections that contain no books, after showing you the list. Unread, Favorites and dividers are not affected.",
   'settings.clearEmptyConfirm': "Delete these {n} empty folder(s)?",
   'settings.clearEmptyDone': "Deleted {n} empty folder(s)",
   'settings.noEmpty': "No empty folders",
@@ -1210,6 +1311,13 @@ const en = {
 - Manage folders lets you add dividers to group your folders.
 ## How do I remove folders with no books?
 - Under Folders on the Settings page, tap Clear empty folders; the list is shown before anything is deleted.
+## How do collections work?
+- They keep a series together in volume order, and are listed at the bottom of the folder menu.
+- Add items from "⋮" → Folders, or long-press covers to multi-select and tap Folders; you can create a collection at the bottom.
+- In the folder menu, tap "⋯" next to a collection → Reorder volumes to drag items or remove them.
+- Items that are only in a collection still count as Uncategorized.
+## Can the app find series for me?
+- Under Folders on the Settings page, tap Find possible collections. Suggestions are based on title and artist; nothing is created until you tap Create.
 
 # 🔍 Search and filters
 ## How do I find an item?
@@ -1281,7 +1389,7 @@ const en = {
 - Exporting about once a month is a good habit.
 ## How do I move to a new phone?
 - After installing on the new phone, tap Import CSV; titles and covers are fetched again by ID.
-- The CSV also keeps your folder order, dividers, Unread and Favorites, and sharing settings.
+- The CSV also keeps your folder order, dividers, Unread and Favorites, collections, and sharing settings.
 ## Want to sort folders with an external tool?
 - Tap Export CSV for organizing; the file includes titles, artists, groups and tags.
 - Only edit the folders column: separate several folders with |, leave it blank for Uncategorized; new names create new folders.
@@ -1329,6 +1437,35 @@ const ja = {
   'sep.new': '区切り線を追加',
   'sep.namePlaceholder': '区切り線の名前（省略可、30 文字まで）',
   'sep.delete': '区切り線を削除',
+  'collection.title': "シリーズ",
+  'collection.new': "シリーズを追加",
+  'collection.namePlaceholder': "シリーズ名（1～30 文字）",
+  'collection.edit': "巻の順番を変更",
+  'collection.editHint': "「≡」を押さえたままドラッグで並べ替え。タップするとシリーズから外せます。",
+  'collection.empty': "このシリーズはまだ空です。「⋮」のフォルダ選択か、複数選択から追加できます。",
+  'collection.delete': "シリーズを削除",
+  'collection.deleteConfirm': "シリーズ「{name}」を削除しますか？\n中の作品は削除されません。",
+  'collection.named': "シリーズ：{name}",
+  'collection.position': "{i}／{n}",
+  'collection.prev': "前の巻",
+  'collection.next': "次の巻",
+  'collection.removeHere': "シリーズから外す",
+  'sort.position': "巻の順番",
+  'suggest.title': "シリーズの候補を探す",
+  'suggest.settingsHint': "タイトルと作者から同じシリーズらしい作品を探します。確認するまで作成されません。",
+  'suggest.hint': "タイトルと作者からの推測なので、間違いや漏れがあります。違う作品はチェックを外してください。同じ巻が複数あるときは 1 冊だけ選ばれています。",
+  'suggest.searching': "検索中…",
+  'suggest.none': "新しい候補はありません",
+  'suggest.addTo': "既存のシリーズ「{name}」に追加",
+  'suggest.member': "追加済み",
+  'suggest.dismiss': "不要",
+  'suggest.create': "作成",
+  'suggest.add': "追加",
+  'suggest.done': "シリーズ「{name}」を更新しました",
+  'suggest.more': "さらに表示（残り {n} 組）",
+  'suggest.restore': "「不要」にした候補をもう一度表示",
+  'err.COLLECTION_NAME_INVALID': "シリーズ名は 1～30 文字で入力してください",
+  'err.COLLECTION_NAME_DUP': "同じ名前のシリーズがあります",
   'settings.folders': 'フォルダ',
   'settings.tagTranslate': 'タグ翻訳',
   'settings.tagTranslateSwitch': 'タグの絞り込みに翻訳名を表示',
@@ -1466,7 +1603,7 @@ const ja = {
   'settings.verificationReset': '確認データを削除しました',
   'settings.tempSize': '表紙キャッシュ（一時）：{count} 件、{size}。保存済みの表紙は削除されません。',
   'import.preview': '{ok} 件を追加、{skip} 件をスキップします。',
-  'import.layout': 'フォルダの順序・区切り線・共有設定も復元します。',
+  'import.layout': 'フォルダの順序・区切り線・シリーズ・共有設定も復元します。',
   'import.syncEta': 'タイトルと表紙はインポート後に少しずつ取得します。約 {min} 分かかります。',
   'import.syncHintOff': 'アプリを画面に表示している間だけ取得します。他のアプリに切り替えたり画面をオフにすると一時停止し、次に開いたときに再開します。バックグラウンドでも続けたい場合は、先に「設定 → データ → バックグラウンドでダウンロード」をオンにしてください。',
   'import.syncHintOn': 'バックグラウンドでのダウンロードがオンです。他のアプリを使っているときや画面オフのときも取得を続け、通知に進み具合を表示します。',
@@ -1480,7 +1617,7 @@ const ja = {
   'settings.exportOrganize': "整理用 CSV をエクスポート",
   'settings.exportOrganizeHint': "タイトル・作者・サークル・タグ付きなので、外部ツールで分類し直せます。編集後に「CSV をインポート」を押すとフォルダを更新できます。コレクションの一覧が含まれるため、渡す相手にはご注意ください。完全なバックアップではありません。",
   'settings.clearEmpty': "空のフォルダを削除",
-  'settings.clearEmptyHint': "本が入っていない自作フォルダを削除します。削除前に一覧を表示します。未読・お気に入り・区切り線はそのままです。",
+  'settings.clearEmptyHint': "本が入っていない自作フォルダとシリーズを削除します。削除前に一覧を表示します。未読・お気に入り・区切り線はそのままです。",
   'settings.clearEmptyConfirm': "この {n} 個の空フォルダを削除しますか？",
   'settings.clearEmptyDone': "空フォルダを {n} 個削除しました",
   'settings.noEmpty': "空のフォルダはありません",
@@ -1645,6 +1782,13 @@ const ja = {
 - 「フォルダを管理」では区切り線を追加して、フォルダをグループ分けできます。
 ## 本が入っていないフォルダを消すには？
 - 「設定」ページの「フォルダ」で「空のフォルダを削除」を押すと、一覧を確認してから削除できます。
+## シリーズの使い方
+- 同じシリーズの作品をまとめ、巻の順番に並べます。フォルダメニューの一番下に表示されます。
+- 「⋮」のフォルダ選択、または表紙を長押しして複数選択してから追加します。一番下でシリーズを新規作成できます。
+- フォルダメニューでシリーズ右側の「⋯」→「巻の順番を変更」を選ぶと、ドラッグで並べ替えたり外したりできます。
+- シリーズだけに入っていてフォルダに入っていない作品は「未分類」のままです。
+## 同じシリーズを自動で探すには？
+- 「設定」ページの「フォルダ」で「シリーズの候補を探す」を押すと、タイトルと作者から候補を表示します。「作成」を押すまで作成されません。
 
 # 🔍 検索と絞り込み
 ## 作品を探すには？
@@ -1716,7 +1860,7 @@ const ja = {
 - 月に 1 回ほどエクスポートしておくと安心です。
 ## 新しい端末に移すには？
 - 新しい端末にインストールして「CSV をインポート」を押すと、タイトルと表紙を ID から再取得します。
-- CSV にはフォルダの順序・区切り線・未読とお気に入り・共有設定も含まれます。
+- CSV にはフォルダの順序・区切り線・未読とお気に入り・シリーズ・共有設定も含まれます。
 ## 外部ツールでフォルダを整理するには？
 - 「整理用 CSV をエクスポート」を押すと、タイトル・作者・サークル・タグ付きのファイルを出力します。
 - folders 列だけを編集します。複数のフォルダは | で区切り、空欄は未分類、新しい名前は自動で作成されます。

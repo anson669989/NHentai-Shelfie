@@ -83,6 +83,7 @@ export const promptDialog = (title, { value = '', placeholder = '', maxlength = 
  *     有 multi.clear 時標題列右邊出現「全部清除」；最下方的按鈕變成「完成」；
  *     有 multi.mode 時標題旁出現「篩選方式」（排除／包含任一／全部符合），選了呼叫 mode.set(值) 並換成回傳的值；mode.default 是預設值，選單裡那一項後面標「（預設）」
  *   headAction：標題列右側的灰色小圖示鈕（目前只有 refresh），點了關閉選單並回傳 headAction.value
+ *   numbered：有 more 的列前面標 1、2、3…（拖曳後自動重編），文字固定兩行高
  *   scroll：捲動位置記憶 `{ top: 0 }`（呼叫端建立一次）。選單捲動時寫入 top、開啟時捲回 top——
  *     「改名／新增後重開同一個選單」的迴圈傳同一個物件，就會停在原本的位置，不會跳回最上方
  * @returns {Promise<any|{more:any}|false>}
@@ -90,18 +91,20 @@ export const promptDialog = (title, { value = '', placeholder = '', maxlength = 
 export const actionSheet = (
   title,
   actions,
-  { tall = false, lines = [], note = null, onReorder = null, multi = null, headAction = null, scroll = null } = {},
-) => open('sheet', { title, actions, tall, lines: lines.filter(Boolean), note, onReorder, multi, headAction, scroll })
+  { tall = false, lines = [], note = null, onReorder = null, multi = null, headAction = null, scroll = null, numbered = false } = {},
+) => open('sheet', { title, actions, tall, lines: lines.filter(Boolean), note, onReorder, multi, headAction, scroll, numbered })
 
 /**
  * 多選清單
  * @param {({label:string, value:any}|{divider:true}|{separator:true, label:string})[]} items
  *   divider：細分隔線；separator：使用者建立的分隔線（不可勾選）
+ *   separator 帶 collections: true 的是「合集」標題，它下面都是合集
  * @param {any[]} selected
+ * @param {{extraActions?:{label:string, run:()=>Promise<{label:string, value:any}|null>}[]}} [opts] 清單最下方的動作（例如新增資料夾）；回傳的項目會加進清單並勾選
  * @returns {Promise<any[]|null>}
  */
-export const checklistDialog = (title, items, selected = [], { extraAction } = {}) =>
-  open('checklist', { title, items, selected: [...selected], extraAction })
+export const checklistDialog = (title, items, selected = [], { extraActions = [] } = {}) =>
+  open('checklist', { title, items, selected: [...selected], extraActions })
 
 let toastTimer = null
 /**
@@ -115,6 +118,27 @@ export function toast(text, opts = {}) {
   ui.toast = { text, id: ++seq, top }
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (ui.toast = null), ms)
+}
+
+/**
+ * 長按觸發後，手指通常還按著，系統自己的長按會接著選取畫面上的文字（包含剛跳出來的視窗）。
+ * 從觸發起到手指放開後一小段時間，整個畫面都不能選字（styles.css 的 .no-select）。
+ */
+function blockSelection() {
+  const ENDS = ['touchend', 'touchcancel', 'mouseup', 'touchstart'] // touchstart：被按的元素已移除、收不到放開時的保險
+  const root = document.documentElement
+  const prevent = (e) => e.preventDefault()
+  const release = () => {
+    for (const ev of ENDS) window.removeEventListener(ev, release, true)
+    setTimeout(() => {
+      root.classList.remove('no-select')
+      for (const ev of ['selectstart', 'contextmenu']) document.removeEventListener(ev, prevent, true)
+    }, 400)
+  }
+  root.classList.add('no-select')
+  window.getSelection()?.removeAllRanges()
+  for (const ev of ['selectstart', 'contextmenu']) document.addEventListener(ev, prevent, true)
+  for (const ev of ENDS) window.addEventListener(ev, release, true)
 }
 
 /** v-longpress 指令：長按 500ms 觸發，並吞掉隨後的 click */
@@ -133,6 +157,7 @@ export const vLongpress = {
       timer = setTimeout(() => {
         fired = true
         if (navigator.vibrate) navigator.vibrate(15)
+        blockSelection()
         binding.value?.(e)
       }, 500)
     }

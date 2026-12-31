@@ -3,9 +3,23 @@
 // 標籤與資料夾各有一個「篩選方式」：exclude（排除＝所選的一個都沒有）、any（包含任一）、all（全部符合）；
 // 預設是 標籤＝all、資料夾＝any。
 
-/** 資料夾篩選的值：'all' | 'uncat' | 資料夾 id（整數；含系統資料夾「未讀」「典藏」） */
+/** 資料夾篩選的值：'all' | 'uncat' | 資料夾 id（整數；含系統資料夾「未讀」「典藏」）| 合集 'c:<id>' */
 const ALL = 'all'
 const UNCAT = 'uncat'
+
+/** 合集在介面上的識別鍵 'c:<id>'（資料夾是整數 id，所以不會混淆） */
+export const collectionKey = (id) => `c:${Number(id)}`
+/** 'c:12' → 12；不是合集的鍵回傳 null */
+export function collectionIdOf(key) {
+  const m = typeof key === 'string' ? key.match(/^c:([1-9]\d{0,14})$/) : null
+  return m ? Number(m[1]) : null
+}
+/** 整理成合法的篩選值（不含 'all'）；不合法為 null */
+function filterKey(v) {
+  if (v === UNCAT || collectionIdOf(v)) return v
+  const n = Number(v)
+  return Number.isSafeInteger(n) && n > 0 ? n : null
+}
 
 /**
  * 「未分類」條件（books 別名 b）：沒有加入任何使用者資料夾（kind = 'user'）。
@@ -15,9 +29,9 @@ export const UNCAT_SQL =
   "NOT EXISTS (SELECT 1 FROM book_folders bf JOIN folders f ON f.id = bf.folder_id WHERE bf.gallery_id = b.gallery_id AND f.kind = 'user')"
 
 /**
- * 整理資料夾篩選：只留 'uncat' 與存在的資料夾 id（去重、維持順序）；空的或含 'all' 時回到 ['all']。
+ * 整理資料夾篩選：只留 'uncat' 與存在的資料夾、合集（去重、維持順序）；空的或含 'all' 時回到 ['all']。
  * @param {any} value 陣列或 JSON 字串
- * @param {number[]|null} validIds 目前存在的資料夾 id；null＝不檢查
+ * @param {(number|string)[]|null} validIds 目前存在的資料夾 id 與合集鍵；null＝不檢查
  */
 export function normalizeFolderFilter(value, validIds = null) {
   let arr = value
@@ -29,10 +43,10 @@ export function normalizeFolderFilter(value, validIds = null) {
     }
   }
   if (!Array.isArray(arr) || arr.includes(ALL)) return [ALL]
-  const valid = validIds ? new Set(validIds.map(Number)) : null
+  const valid = validIds ? new Set(validIds.map(filterKey)) : null
   const out = []
   for (const v of arr) {
-    const k = v === UNCAT ? UNCAT : Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null
+    const k = filterKey(v)
     if (k == null || out.includes(k)) continue
     if (k !== UNCAT && valid && !valid.has(k)) continue
     out.push(k)
@@ -46,7 +60,7 @@ export function normalizeFolderFilter(value, validIds = null) {
 export function toggleFolderFilter(current, key) {
   if (key === ALL) return [ALL]
   const cur = normalizeFolderFilter(current).filter((k) => k !== ALL)
-  const k = key === UNCAT ? UNCAT : Number(key)
+  const k = filterKey(key)
   const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]
   return next.length ? next : [ALL]
 }
@@ -60,10 +74,14 @@ export const DEFAULT_FOLDER_MODE = 'any'
 /** 整理篩選方式：不是三個值之一就用 fallback */
 export const normalizeFilterMode = (value, fallback) => (FILTER_MODES.includes(value) ? value : fallback)
 
-/** 排序依據：只選一個（含「全部」「未分類」）用它記住的排序；選多個用「全部」的排序 */
-export function sortKeyOf(folderFilter) {
+/**
+ * 排序依據：只選一個（含「全部」「未分類」）用它記住的排序；選多個用「全部」的排序。
+ * 只選一個合集時依集數；但「排除」列出的是合集以外的書，用「全部」的排序。
+ */
+export function sortKeyOf(folderFilter, folderMode) {
   const f = normalizeFolderFilter(folderFilter)
-  return f.length === 1 ? f[0] : ALL
+  if (f.length !== 1 || (folderMode === 'exclude' && collectionIdOf(f[0]))) return ALL
+  return f[0]
 }
 
 /** LIKE 用：跳脫 \ % _，搭配 ESCAPE '\' */
@@ -95,7 +113,7 @@ export function buildFilterWhere({ folders = [ALL], folderMode, tagIds = [], tag
     const fm = normalizeFilterMode(folderMode, DEFAULT_FOLDER_MODE)
     const conds = []
     if (f.includes(UNCAT)) conds.push(UNCAT_SQL)
-    const ids = f.filter((k) => k !== UNCAT)
+    const ids = f.filter((k) => typeof k === 'number')
     if (ids.length) {
       const marks = ids.map(() => '?').join(',')
       if (fm === 'all') {
@@ -107,6 +125,12 @@ export function buildFilterWhere({ folders = [ALL], folderMode, tagIds = [], tag
         conds.push(`EXISTS (SELECT 1 FROM book_folders bf WHERE bf.gallery_id = b.gallery_id AND bf.folder_id IN (${marks}))`)
         values.push(...ids)
       }
+    }
+    const cols = f.map(collectionIdOf).filter(Boolean)
+    if (cols.length) {
+      const inSql = `FROM collection_books cb WHERE cb.gallery_id = b.gallery_id AND cb.collection_id IN (${cols.map(() => '?').join(',')})`
+      conds.push(fm === 'all' ? `(SELECT COUNT(*) ${inSql}) = ?` : `EXISTS (SELECT 1 ${inSql})`)
+      values.push(...cols, ...(fm === 'all' ? [cols.length] : []))
     }
     const joined = `(${conds.join(fm === 'all' ? ' AND ' : ' OR ')})`
     parts.push(fm === 'exclude' ? `NOT ${joined}` : joined)

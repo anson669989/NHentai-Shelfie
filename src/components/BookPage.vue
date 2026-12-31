@@ -48,6 +48,18 @@
           </div>
         </section>
 
+        <!-- 所屬合集：第幾集，以及前往上一集／下一集 -->
+        <section v-if="detail.collections.length && !view.hideFolders" class="book-sec">
+          <h3>{{ t('collection.title') }}</h3>
+          <div v-for="c in detail.collections" :key="c.id" class="book-collection">
+            <p class="book-collection-name">{{ c.name }}<span class="muted">　{{ t('collection.position', { i: c.index, n: c.total }) }}</span></p>
+            <div class="book-actions">
+              <button class="btn" :disabled="!c.prev" @click="switchBook(c.prev)">‹ {{ t('collection.prev') }}</button>
+              <button class="btn" :disabled="!c.next" @click="switchBook(c.next)">{{ t('collection.next') }} ›</button>
+            </div>
+          </div>
+        </section>
+
         <section v-if="book.note && !view.hideNote" class="book-sec">
           <h3>{{ t('book.note') }}</h3>
           <p class="book-note">{{ book.note }}</p>
@@ -93,7 +105,7 @@ import { openBook, openBookMenu, openClassifySheet, openOrCopy } from './bookAct
 import { statusKey, isLoadingStatus } from './bookStatus.js'
 import { folderLabel } from './folderRows.js'
 import { viewOptions } from './viewOptions.js'
-import { back, currentBook, drawRandom, openTagView } from './nav.js'
+import { back, currentBook, drawRandom, openTagView, switchBook } from './nav.js'
 
 // layer：nav.js 堆疊裡的那一層；App.vue 以 layer.key 當 :key，所以一個元件只對應一本書
 const props = defineProps({ layer: { type: Object, required: true } })

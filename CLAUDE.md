@@ -28,12 +28,13 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - `src/components/ToggleSwitch.vue`：設定頁的開關（`:checked`／`:disabled`／`@change` 直接傳給裡面的 checkbox）
 - `src/components/helpText.js`（純函式，有單元測試）：把 `locales.js` 的 `help`（純文字：`# 主題`、`## 粗體小標`、`- 條列`）解析成主題 → 小標 → 條列，由 `ui.js` 的 `helpDialog` 顯示（設定頁最上方的「使用說明」）；改說明內容只改 `locales.js` 四種語言。寫法規則（`tests/help-text.test.js` 會檢查）：每個主題的內容都要先有 `##` 小標（一個問題或一句簡單的功能描述）、底下才是 `-` 條列，不可只有條列；四種語言的主題數、小標數、每個小標的條數要一致；提到 App 的頁面一律寫成「新增」頁面／「資料夾」頁面／「設定」頁面（不寫「分頁」，也不寫「設定 → 分享」這種箭頭寫法）
 - `src/components/folderRows.js`（純函式）：資料夾顯示名稱 `folderLabel`、書的資料夾文字 `bookFolderLabels`、所有資料夾清單的列 `buildFolderRows`（含系統資料夾、分隔線、拖曳／⋯）；**所有列出資料夾的地方都用它**
+- `src/components/collectionManager.js`：新增合集與合集的 ⋯ 選單（調整集數、改名、刪除），各處共用；`SuggestPage.vue`：「尋找可能的合集」（設定頁進入，按「建立」才寫入）
 - `src/components/folderManager.js`：「管理資料夾」畫面（`openFolderManager`）與資料夾／分隔線的改名、刪除選單（`openFolderItemMenu`），設定頁與收藏頁資料夾篩選共用，不要各寫一份
 - `src/services/library.js`：服務層入口，唯一碰 SQLite 與檔案的地方；背景佇列（meta／cover 兩個工作者）、快速分享收件匣（`drainQuickShares`／`pushQuickShareConfig`）、標籤翻譯更新（`updateTagTranslations`）、背景下載服務的啟停（`syncBgService`／`setAppActive`／`setBgSyncEnabled`／`nudgeQueue`）也在這裡。服務層不 import i18n：語言與提示文字由介面傳入（`setTagLang`、`setShareLabels`、`setBgSyncLabels`）
 - `src/services/nhSource.js`：**唯一**對 nhentai 發請求與解析的地方；站方改版只改這裡；也是唯一 import `nh-webfetch` 的地方（含接收分享的 `takeSharedText`／`onShareReceived`、快速分享的 `setQuickShareConfig`／`peekQuickShares`／`ackQuickShares`／`onQuickShareReceived`、鍵盤高度 `onKeyboardOverlap`）。使用 **API v2**（`/api/v2/galleries/{id}`、`/api/v2/cdn`，規格摘要見 `docs/tasks/archive/004-api-v2.md` 第 5 節）；舊 `/api/gallery/{id}` 已停用
 - `src/services/tagDbSource.js`：**唯一**對 GitHub 發請求的地方（標籤翻譯資料下載，中文 `'zh'`／日文 `'ja'` 兩份），不經 nhSource 的隊伍
 - `plugins/nh-webfetch/`：本地 Capacitor 外掛（Java），獨立隱藏 WebView 過 Cloudflare 後抓 API、驗證畫面、清 cookie；**nh-webfetch 也負責接收分享**：分享入口是外掛 manifest 宣告的無畫面 `ShareReceiverActivity`（ACTION_SEND，依設定轉給 MainActivity 或直接收藏），快速分享的設定與收件匣存在 `QuickShareStore`（SharedPreferences `nh_quick_share`）；另有 `openExternal`（以系統瀏覽器開網頁，Java 端再檢查 https＋nhentai 網域；JS 由 nhSource 的 `openInBrowser` 呼叫，依設定 `open_mode` 選外部瀏覽器或 Custom Tab）與鍵盤高度事件 `keyboardOverlap`（給 `src/viewport.js`）；**背景下載**：前景服務 `SyncService`（`dataSync`＋進度通知＋有逾時的 WakeLock，通知不放書名／封面／ID、鎖定畫面不顯示）、通知權限（`getNotificationPermission`／`requestNotificationPermission`）、`startBgSync`／`updateBgSync`／`stopBgSync`／`clearBgSyncNotice`、事件 `bgSyncStopped`（`user`／`timeout`／`failed`），以及原生計時 `delay`（App 在背景時節流等待用，由 nhSource 的 `sleep` 依 `pickSleep` 選用）；`cap sync` 自動納入，不需改 android/
-- `src/services/parse.js`、`csv.js`、`errors.js`、`settingsMigration.js`、`addPlan.js`、`filter.js`、`folderOrder.js`、`quickShare.js`、`tagTranslation.js`、`bgSync.js`、`tagSearch.js`：純函式，無 I/O，必須有單元測試（`bgSync.js`＝背景下載服務的啟停判斷 `planBgSync`、預估分鐘數 `estimateSyncMinutes`、通知文字 `fillCount`、計時方式 `pickSleep`；`filter.js`＝搜尋／篩選：資料夾多選規則、篩選方式 `FILTER_MODES`、標籤選項排序、參數化 WHERE 組裝；`folderOrder.js`＝資料夾與分隔線的合併與重排；`quickShare.js`＝快速分享的自動加入資料夾與收件匣處理；`tagTranslation.js`＝翻譯資料解析、版本判斷、批次 INSERT 語句、語言 → 資料表對照）
+- `src/services/parse.js`、`csv.js`、`errors.js`、`settingsMigration.js`、`addPlan.js`、`filter.js`、`folderOrder.js`、`quickShare.js`、`tagTranslation.js`、`bgSync.js`、`tagSearch.js`、`collectionSuggest.js`：純函式，無 I/O，必須有單元測試（`bgSync.js`＝背景下載服務的啟停判斷 `planBgSync`、預估分鐘數 `estimateSyncMinutes`、通知文字 `fillCount`、計時方式 `pickSleep`；`filter.js`＝搜尋／篩選：資料夾多選規則、篩選方式 `FILTER_MODES`、標籤選項排序、參數化 WHERE 組裝；`folderOrder.js`＝資料夾與分隔線的合併與重排；`quickShare.js`＝快速分享的自動加入資料夾與收件匣處理；`tagTranslation.js`＝翻譯資料解析、版本判斷、批次 INSERT 語句、語言 → 資料表對照）
 - `src/services/zhConvert.js`：簡 → 繁（opencc-js `cn → twp`），**動態 import**，只在更新中文翻譯時載入
 - `src/services/db.js`：連線與 schema 遷移
 - `src/locales.js`：所有介面字串（繁中 zh-TW / 简中 zh-CN / English / 日本語）四份同步，純資料（`tests/locales.test.js` 檢查四語鍵一致）；`src/i18n.js` 只放 `t()`、`errText()` 與語言偵測
@@ -52,7 +53,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
    - **圖片隊伍**（`imgLane.run`）：t1–t4 封面；同時 1 個、間隔 ≥ 1 秒（`/api/v2/docs` 對 CDN 沒有明文次數，只說持續高速會被暫時封鎖、429 當退避訊號，所以採保守 1 秒）
    - 兩條隊伍互不卡住；收到 429 只暫停該隊伍（`lane.block`），背景佇列自動退避重試、畫面顯示「請求太頻繁，稍後自動重試」，不算失敗
    - 不可在某條隊伍的工作內再呼叫會排進**同一條**隊伍的函式（會互等卡死；例：`downloadCover` 在進圖片隊伍前先呼叫 `getThumbServers`）
-7. **schema 變更只能在 `MIGRATIONS` 陣列尾端新增版本**，不改舊版本（目前到 **v5**：v4＝系統資料夾 `folders.kind`／分隔線 `folder_separators`／中文翻譯表 `tag_translations`，v5＝日文翻譯表 `tag_translations_ja`；push 並裝到手機就視同已發佈）
+7. **schema 變更只能在 `MIGRATIONS` 陣列尾端新增版本**，不改舊版本（目前到 **v6**：v4＝系統資料夾 `folders.kind`／分隔線 `folder_separators`／中文翻譯表 `tag_translations`，v5＝日文翻譯表 `tag_translations_ja`，v6＝合集 `collections`／`collection_books`／`collection_dismissed`；push 並裝到手機就視同已發佈）
 8. **新增 UI 字串四種語言（zh-TW / zh-CN / en / ja）都要補**；新增設定鍵要加進 settings.js 的 `DEFAULTS`
 9. 不新增 Capacitor 外掛（例外：repo 內的本地外掛 `nh-webfetch`）、不加廣告或分析 SDK。Android 權限只有 `INTERNET`＋背景下載用的四個：`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC`、`POST_NOTIFICATIONS`、`WAKE_LOCK`（都宣告在外掛 manifest，`cap sync` 自動合併）；不再新增其他權限
 10. Cloudflare challenge 特徵字串在 `parse.js` 的 `CHALLENGE_MARKERS` 與 `NhWebFetchPlugin.java` 各一份，改一邊要同步另一邊；分享文字取 ID 的規則（直接收藏用）也一樣，在 `parse.js` 的 `extractNhGalleryId` 與 `QuickShareStore.java` 的 `extractId` 各一份，要同步
@@ -68,6 +69,8 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 19. **啟動時清孤兒封面不擋啟動**（`orphanCleanup`）：會把檔案搬進 `covers/` 的工作要先 `await orphanCleanup`（目前只有 `coverLoop`），否則剛搬進來、還沒寫進資料庫的封面會被誤刪
 
 20. **CSV 更新資料夾**（`commitCsvImport` 的 `update`）：只整本取代 `kind = 'user'` 的關聯，其他欄位、未讀、典藏、沒列到的書都不可動；寫入前一定先存還原檔 `backup/folders-undo.json`（`Directory.Data`，只留一份），存不了就不更新；不套用 `#setting`。資料夾欄整格不存在不可當成空白
+
+21. **合集**存在自己的表，不是資料夾：介面與服務層以鍵 `'c:<id>'` 表示（`filter.js` 的 `collectionKey`／`collectionIdOf`），資料夾是整數 id，兩者可放在同一個陣列傳給 `addBooksToFolders`、`folder_filter` 等。不影響「未分類」，CSV 更新資料夾與快速分享、新增頁都不碰合集。建議（`collectionSuggest.js`）**絕不自動建立**
 
 ## 加入流程：「先存、後查」
 

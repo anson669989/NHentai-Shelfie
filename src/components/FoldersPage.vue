@@ -20,7 +20,8 @@
           :options="tagOptions"
           :show-original="settings.tag_show_original === '1'"
         />
-        <select class="sort-select" :value="sortMode" @change="changeSort($event.target.value)">
+        <select class="sort-select" :value="sortMode" :disabled="sortMode === 'position'" @change="changeSort($event.target.value)">
+          <option v-if="sortMode === 'position'" value="position">{{ t('sort.position') }}</option>
           <option v-for="m in SORT_MODES" :key="m" :value="m">{{ t('sort.' + m) }}</option>
         </select>
       </div>
@@ -86,7 +87,7 @@
         <span class="sa-icon" aria-hidden="true">📁</span>{{ t('select.classify') }}
       </button>
       <button v-if="currentFolder" class="select-action" :disabled="!selected.size" @click="batchRemove">
-        <span class="sa-icon" aria-hidden="true">➖</span>{{ t('select.removeFromFolder') }}
+        <span class="sa-icon" aria-hidden="true">➖</span>{{ t(currentFolder.kind === 'collection' ? 'collection.removeHere' : 'select.removeFromFolder') }}
       </button>
       <button class="select-action danger" :disabled="!selected.size" @click="batchDelete">
         <span class="sa-icon" aria-hidden="true">🗑</span>{{ t('select.delete') }}
@@ -106,6 +107,7 @@ import {
   listTagOptions,
   listFolders,
   listFolderItems,
+  listCollections,
   folderCounts,
   sortModeOf,
   setSortMode,
@@ -134,11 +136,11 @@ import { viewOptions } from './viewOptions.js'
 import { folderLabel, buildFolderRows } from './folderRows.js'
 import { nav, registerLibrary, keepTagView, drawRandom } from './nav.js'
 import { pickRandomId } from './randomBook.js'
-import { openFolderManager, openFolderItemMenu, findItem } from './folderManager.js'
+import { openFolderManager, openItemMenu } from './folderManager.js'
 
 const props = defineProps({ active: Boolean })
 
-const folders = ref([])
+const folders = ref([]) // 資料夾＋合集（合集的 id 是 'c:ID'、kind 為 'collection'）
 const books = shallowRef([]) // 整批取代、不改內容：上千本不必逐本做成響應式物件
 // 篩選：資料夾（多選，記在設定）、標籤（多選）、文字；文字與標籤每次開 App 清空。
 // 多選的邏輯由各自的「篩選方式」決定（排除／包含任一／全部符合）：資料夾預設「包含任一」、和勾選一起記在設定；
@@ -170,7 +172,7 @@ const countOf = (key) =>
 const currentFolder = computed(() => {
   const f = folderFilter.value
   if (folderMode.value === 'exclude') return null
-  return f.length === 1 && typeof f[0] === 'number' ? folders.value.find((x) => x.id === f[0]) || null : null
+  return f.length === 1 ? folders.value.find((x) => x.id === f[0]) || null : null
 })
 const nameOf = (key) =>
   key === 'all'
@@ -209,7 +211,7 @@ let reloadSeq = 0
 /** 依目前的篩選條件重新查詢書的列表 */
 async function loadBooks() {
   const seq = ++booksSeq
-  const mode = sortModeOf(sortKeyOf(folderFilter.value), folders.value)
+  const mode = sortModeOf(sortKeyOf(folderFilter.value, folderMode.value), folders.value)
   const list = await listBooks(filter.value, mode)
   if (seq !== booksSeq) return
   sortMode.value = mode
@@ -225,8 +227,14 @@ async function loadBooks() {
 /** 資料有變動：資料夾、標籤選項、本數與書的列表全部重新查詢 */
 async function reload() {
   const seq = ++reloadSeq
-  const [folderList, options, countList] = await Promise.all([listFolders(), listTagOptions(currentLang.value), folderCounts()])
+  const [folderRows, collections, options, countList] = await Promise.all([
+    listFolders(),
+    listCollections(),
+    listTagOptions(currentLang.value),
+    folderCounts(),
+  ])
   if (seq !== reloadSeq) return
+  const folderList = [...folderRows, ...collections]
   folders.value = folderList
   tagOptions.value = options
   counts.value = countList
@@ -394,15 +402,18 @@ function exitSelect() {
 async function batchClassify() {
   const ids = [...selected.value]
   let items = []
+  let collections = []
   try {
-    items = await listFolderItems()
+    ;[items, collections] = await Promise.all([listFolderItems(), listCollections()])
   } catch (err) {
     toast(errText(err))
     return
   }
-  // 排除目前所在的資料夾；含未讀、典藏與分隔線（順序和管理資料夾一致）
-  const others = items.filter((x) => !(x.type === 'folder' && x.id === currentFolder.value?.id))
-  const picked = await pickFoldersDialog(t('select.classifyTitle', { n: ids.length }), buildFolderRows(others, t))
+  // 排除目前所在的資料夾或合集；含未讀、典藏與分隔線（順序和管理資料夾一致）
+  const here = currentFolder.value?.id
+  const others = items.filter((x) => !(x.type === 'folder' && x.id === here))
+  collections = collections.filter((c) => c.id !== here)
+  const picked = await pickFoldersDialog(t('select.classifyTitle', { n: ids.length }), buildFolderRows(others, t, { collections }))
   if (!picked?.length) return
   try {
     await addBooksToFolders(ids, picked)
@@ -452,8 +463,9 @@ function openPicker() {
 async function folderPicker(scroll) {
   const row = (key, label) => ({ label: `${label} (${countOf(key)})`, value: key, check: true })
   let items = []
+  let collections = []
   try {
-    items = await listFolderItems()
+    ;[items, collections] = await Promise.all([listFolderItems(), listCollections()])
   } catch (e) {
     toast(errText(e))
     return
@@ -464,7 +476,7 @@ async function folderPicker(scroll) {
     [
       row('all', t('folder.all')),
       row('uncat', t('folder.uncat')),
-      ...buildFolderRows(items, t, { counts: counts.value, sortable: true }),
+      ...buildFolderRows(items, t, { counts: counts.value, sortable: true, collections }),
       { divider: true },
       { label: '＋ ' + t('folder.new'), value: '__new' },
       { label: '⚙ ' + t('folder.manage'), value: '__manage' },
@@ -496,7 +508,7 @@ async function folderPicker(scroll) {
   }
   if (action && typeof action === 'object' && 'more' in action) {
     const key = typeof action.more === 'number' ? 'f:' + action.more : action.more
-    if (await openFolderItemMenu(findItem(items, key))) {
+    if (await openItemMenu(items, collections, key)) {
       await reload().catch((e) => toast(errText(e))) // 先更新清單與本數，再重開選單，方便連續操作
       folderPicker(scroll)
     }
@@ -504,7 +516,7 @@ async function folderPicker(scroll) {
 }
 
 async function changeSort(mode) {
-  await setSortMode(sortKeyOf(folderFilter.value), mode) // 多選資料夾時改的是「全部」的排序
+  await setSortMode(sortKeyOf(folderFilter.value, folderMode.value), mode) // 多選資料夾時改的是「全部」的排序
   await reload()
 }
 

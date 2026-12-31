@@ -30,12 +30,29 @@ export function bookFolderLabels(folders, t) {
   return out
 }
 
+/** 選單裡固定的「合集」標題（不可拖曳、改名、刪除） */
+export const collectionHeader = (t) => ({ separator: true, collections: true, label: t('collection.title') })
+
+/** 書名太長時留頭尾、省略中間：集數通常寫在最後。寬度以半形字計，全形算 2 */
+export function shortTitle(title, max = 40, tail = 16) {
+  const chars = [...String(title ?? '')]
+  const width = (list) => list.reduce((n, c) => n + (c.charCodeAt(0) > 0xff ? 2 : 1), 0)
+  if (width(chars) <= max) return chars.join('')
+  const head = []
+  const end = []
+  while (width([...head, chars[head.length]]) < max - tail) head.push(chars[head.length])
+  while (width([...end, chars[chars.length - 1 - end.length]]) <= tail) end.unshift(chars[chars.length - 1 - end.length])
+  return `${head.join('').trimEnd()}…${end.join('').trimStart()}`
+}
+
 /**
  * listFolderItems() 的結果 → 選單列（actionSheet／checklist 共用）。
  * - 資料夾：{ label, value: id, check: true }；opts.counts 有給就在名稱後加 (n)
  * - 分隔線：{ separator: true, label, value: 's:ID' }
  * - 系統資料夾（未讀、典藏）與後面的使用者資料夾之間自動加一條 { divider: true }（兩邊都有項目時）
  * - opts.sortable：使用者資料夾與分隔線都多帶 more、drag（≡ 拖曳、⋯ 選單）；系統資料夾永遠不帶
+ * - opts.collections（listCollections() 的結果）：有合集時最下方加「合集」標題與各合集，value 是 'c:ID'；
+ *   opts.sortable 時帶 more（⋯），但不能拖曳
  * - opts.keyValues：資料夾的 value 改用項目鍵 'f:ID'、不帶 check（管理資料夾用）
  * @param {{type:string, key:string, id:number, name:string, kind?:string}[]} items
  * @param {(key:string, vars?:object)=>string} t
@@ -62,6 +79,15 @@ export function buildFolderRows(items, t, opts = {}) {
     if (!opts.keyValues) row.check = true
     if (movable) Object.assign(row, { more: true, drag: true })
     rows.push(row)
+  }
+  if (opts.collections?.length) rows.push(collectionHeader(t))
+  for (const c of opts.collections || []) {
+    rows.push({
+      label: counts ? `${c.name} (${counts[c.id] || 0})` : c.name,
+      value: c.id,
+      ...(opts.keyValues ? {} : { check: true }),
+      ...(opts.sortable ? { more: true } : {}),
+    })
   }
   return rows
 }

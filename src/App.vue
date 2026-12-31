@@ -7,8 +7,9 @@
       <main class="pages">
         <FoldersPage v-show="nav.tab === 'folders'" :active="nav.tab === 'folders'" :inert="!!currentBook" />
         <AddPage v-show="nav.tab === 'add'" :active="nav.tab === 'add'" :inert="!!currentBook" />
-        <SettingsPage v-show="nav.tab === 'settings'" :active="nav.tab === 'settings'" />
+        <SettingsPage v-show="nav.tab === 'settings'" :active="nav.tab === 'settings'" :inert="suggesting" />
         <BookPage v-if="currentBook" :key="currentBook.key" :layer="currentBook" />
+        <SuggestPage v-if="suggesting" />
       </main>
       <nav class="bottom-nav">
         <button :class="{ on: nav.tab === 'folders' }" @click="goTab('folders')">
@@ -36,7 +37,8 @@ import FoldersPage from './components/FoldersPage.vue'
 import AddPage from './components/AddPage.vue'
 import SettingsPage from './components/SettingsPage.vue'
 import BookPage from './components/BookPage.vue'
-import { nav, currentBook, goTab } from './components/nav.js'
+import SuggestPage from './components/SuggestPage.vue'
+import { nav, currentBook, suggesting, goTab } from './components/nav.js'
 import DialogHost from './components/DialogHost.vue'
 import {
   initLibrary,

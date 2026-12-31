@@ -429,6 +429,107 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
     expect(await lib.getBookDetail(10, 'en')).toBe(null)
   })
 
+  describe('合集', () => {
+    const list = async (folders, mode, folderMode) => (await lib.listBooks({ folders, folderMode }, mode)).map((b) => b.gallery_id)
+    beforeEach(async () => {
+      for (const id of [1, 2, 3, 4]) await lib.quickAdd(id)
+      await idle()
+    })
+
+    it('集數排序、重排、移出，未分類不受影響；刪書與刪合集會清掉關聯', async () => {
+      const f = await lib.createFolder('同名')
+      const c = await lib.createCollection('同名', [3, 1])
+      await lib.addBooksToFolders([2, 1], [c, f])
+      expect(await list([c], 'position')).toEqual([3, 1, 2])
+      expect(await lib.folderCounts()).toMatchObject({ uncat: 2, byFolder: { [f]: 2, [c]: 3 } })
+      await lib.reorderCollection(c, [2, 3])
+      expect(await list([c], 'position')).toEqual([2, 3, 1])
+      expect(await lib.getBookCollections(3)).toEqual([{ id: c, name: '同名', index: 2, total: 3, prev: 2, next: 1 }])
+      expect((await lib.getBookDetail(3, 'en')).collections).toHaveLength(1)
+      await lib.removeBooksFromFolder([3], c)
+      await lib.deleteBooks([2])
+      expect(await list([c], 'position')).toEqual([1])
+      expect((await lib.getBookFolders(1)).some((x) => x.id === f)).toBe(true)
+      await lib.deleteCollection(c)
+      expect(one('SELECT COUNT(*) AS n FROM collection_books').n).toBe(0)
+      expect(await lib.getBook(1)).toBeTruthy()
+    })
+
+    it('三種篩選方式，可和資料夾混用', async () => {
+      const f = await lib.createFolder('F')
+      const a = await lib.createCollection('A', [1, 2])
+      const b = await lib.createCollection('B', [2, 3])
+      await lib.addBooksToFolders([2, 4], [f])
+      expect(await list([a, b], 'id_asc', 'any')).toEqual([1, 2, 3])
+      expect(await list([a, b], 'id_asc', 'all')).toEqual([2])
+      expect(await list([a, f], 'id_asc', 'any')).toEqual([1, 2, 4])
+      expect(await list([a, f], 'id_asc', 'all')).toEqual([2])
+      expect(await list([a], 'id_asc', 'exclude')).toEqual([3, 4])
+      expect(await list([a, f], 'id_asc', 'exclude')).toEqual([3])
+    })
+
+    it('名稱規則；空合集列入「清除空資料夾」', async () => {
+      const a = await lib.createCollection(' A ')
+      const b = await lib.createCollection('B', [1])
+      await expect(lib.createCollection('A')).rejects.toMatchObject({ code: 'COLLECTION_NAME_DUP' })
+      await expect(lib.renameCollection(b, 'A')).rejects.toMatchObject({ code: 'COLLECTION_NAME_DUP' })
+      await expect(lib.createCollection(' ')).rejects.toMatchObject({ code: 'COLLECTION_NAME_INVALID' })
+      await lib.renameCollection(b, 'B')
+      expect(await lib.listEmptyFolders()).toMatchObject([{ id: a, name: 'A', kind: 'collection' }])
+      await lib.deleteEmptyFolders([a, b])
+      expect((await lib.listCollections()).map((c) => c.name)).toEqual(['B'])
+    })
+
+    it('完整備份還原合集與集數；重複匯入結果相同；更新資料夾時不動合集', async () => {
+      await lib.createCollection('A, "1"', [3, 1, 2])
+      await lib.createCollection('空')
+      await lib.exportCsv()
+      const csv = [...h.files].find(([k]) => /export\/nh-shelfie-\d/.test(k))[1]
+      const file = () => new File([csv], 'x.csv')
+      h.db = new sqlite.DatabaseSync(':memory:')
+      await boot()
+      for (let i = 0; i < 2; i++) {
+        const res = await lib.previewCsvImport(file())
+        await lib.commitCsvImport(res.ok, res.meta)
+        expect((await lib.listCollections()).map((c) => [c.name, c.n])).toEqual([['A, "1"', 3], ['空', 0]])
+        expect(await list([(await lib.listCollections())[0].id], 'position')).toEqual([3, 1, 2])
+      }
+      await lib.deleteCollection((await lib.listCollections())[1].id)
+      const res = await lib.previewCsvImport(file())
+      await lib.commitCsvImport(res.ok, res.meta, res.update)
+      expect(await lib.listCollections()).toHaveLength(1)
+    })
+
+    it('建議：確認後才建立；按「不要」後不再出現，可以恢復', async () => {
+      for (const [id, title] of [[1, 'Tale'], [2, 'Tale 2'], [3, 'Saga 1'], [4, 'Saga 2']]) {
+        h.details.set(id, { ...detail(id), title: { pretty: title, english: title, japanese: '' }, tags: [{ type: 'artist', name: 'x' }] })
+        await lib.refreshBook(id)
+      }
+      await idle()
+      const { list: found } = await lib.findCollectionSuggestions()
+      expect(found.map((s) => s.name)).toEqual(['Saga', 'Tale'])
+      expect(await lib.listCollections()).toEqual([])
+      await lib.dismissSuggestion(found[0].keys)
+      await lib.createCollection('Tale', found[1].books.map((b) => b.gallery_id))
+      expect(await lib.findCollectionSuggestions()).toMatchObject({ list: [] })
+      await lib.restoreDismissedSuggestions()
+      expect((await lib.findCollectionSuggestions()).list.map((s) => s.name)).toEqual(['Saga'])
+    })
+
+    it('從 v5 升級：書、資料夾、備註、標籤都保留', async () => {
+      const f = await lib.createFolder('F')
+      await lib.addBooksToFolders([1], [f])
+      await lib.setNote(1, 'n')
+      h.db.exec('DROP TABLE collection_dismissed; DROP TABLE collection_books; DROP TABLE collections; PRAGMA user_version = 5')
+      await boot()
+      expect(one('PRAGMA user_version').user_version).toBe(6)
+      expect(await lib.getBook(1)).toMatchObject({ note: 'n' })
+      expect((await lib.getBookFolders(1)).some((x) => x.id === f)).toBe(true)
+      expect(await lib.listCollections()).toEqual([])
+      expect((await lib.folderCounts()).all).toBe(4)
+    })
+  })
+
   it('標籤選項有快取：標籤沒變動時不重查，換語言或變動後重查', async () => {
     h.details.set(1, detail(1, ['a']))
     await lib.quickAdd(1)

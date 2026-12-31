@@ -106,6 +106,15 @@ App 啟動／回到前景／收到事件 → library.drainQuickShares（JS）
 - **隨機**：從已載入的列表抽，不查資料庫；「再抽一本」是替換目前這本，不疊上去。
 - **媽媽模式**：依來源頁面的範圍隱藏封面、書名、備註，標籤先收合。
 
+## 合集
+
+- **資料表**（schema v6）：`collections`、`collection_books(position)`、`collection_dismissed`。和資料夾分開，名稱可以相同，也不影響「未分類」、CSV 更新與快速分享。
+- **介面**：以鍵 `'c:ID'` 和資料夾並列，固定在資料夾選單最下方的「合集」標題下（`buildFolderRows` 的 `collections`）。只選一個合集時依集數排序、排序選單停用。
+- **集數**：`position` 由小到大；加入時接在最後，在「調整集數」拖曳重排。展示頁顯示第幾集，可前往上一集／下一集（替換目前這本，不疊層）。
+- **建議**（`collectionSuggest.js`，純函式）：書名去掉括號與集數後相同、作者（沒有才看社團）相同，且至少兩個不同集數才列出；同一集的不同版本只先勾一本；已有部分在合集裡就建議加入那個合集。每 200 本讓出一次執行緒。按「不要」記在 `collection_dismissed`。
+- **備份**：完整備份的 `#collection,<名稱>,<ID|ID|…>`；匯入時依名稱找到或建立，書接在最後，重複匯入結果相同。
+- **長按不選字**：長按觸發時手指還按著，系統會接著選取剛跳出來的文字；`ui.js` 的 `blockSelection` 在放開手指前停用選字。
+
 ## 用 CSV 整理資料夾
 
 - **整理用匯出**（`library.exportOrganizeCsv`）：欄位 `gallery_id,folders,title,title_ja,artists,groups,tags`，附資料夾與分隔線的中繼列；不含備註、未讀／典藏與設定，所以不是備份、也不更新 `last_export_at`。

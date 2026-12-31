@@ -122,6 +122,26 @@ const MIGRATIONS = [
     PRIMARY KEY (type, name)
   );
   `,
+  // v6（2026-12 更新）：合集。和 folders 分開：名稱可以和資料夾相同，也不影響「未分類」、CSV 更新與快速分享。
+  // position：集數順序（由小到大，不一定連續）。collection_dismissed：按過「不要」的建議（collectionSuggest.js 的 key）。
+  `
+  CREATE TABLE IF NOT EXISTS collections (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL UNIQUE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS collection_books (
+    collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+    gallery_id    INTEGER NOT NULL REFERENCES books(gallery_id) ON DELETE CASCADE,
+    position      INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, gallery_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_collection_books_book ON collection_books(gallery_id);
+  CREATE TABLE IF NOT EXISTS collection_dismissed (
+    key TEXT PRIMARY KEY
+  );
+  `,
 ]
 
 export async function initDb() {

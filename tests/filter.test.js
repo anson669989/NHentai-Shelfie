@@ -216,3 +216,19 @@ describe('filterTagOptions', () => {
     expect(r.more).toBe(50)
   })
 })
+
+describe('合集（鍵 c:ID）', () => {
+  it('整理與勾選：和資料夾 id 並存，不存在的拿掉', () => {
+    expect(normalizeFolderFilter('["c:3",3,"c:3","c:0","c:x"]')).toEqual(['c:3', 3])
+    expect(normalizeFolderFilter(['c:3', 3], [3, 'c:4'])).toEqual([3])
+    expect(normalizeFolderFilter(['c:4'], [3, 'c:4'])).toEqual(['c:4'])
+    expect(toggleFolderFilter([3], 'c:3')).toEqual([3, 'c:3'])
+    expect(toggleFolderFilter(['c:3'], 'c:3')).toEqual(['all'])
+  })
+  it('只選一個合集時依集數；排除時用「全部」的排序', () => {
+    expect(sortKeyOf(['c:3'], 'any')).toBe('c:3')
+    expect(sortKeyOf(['c:3'], 'exclude')).toBe('all')
+    expect(sortKeyOf([3], 'exclude')).toBe(3)
+    expect(sortKeyOf(['c:3', 3])).toBe('all')
+  })
+})

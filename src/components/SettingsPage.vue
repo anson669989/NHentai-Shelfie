@@ -155,6 +155,10 @@
           <button class="btn block" :disabled="busy" @click="clearEmptyFolders()">{{ t('settings.clearEmpty') }}</button>
           <span class="muted small">{{ t('settings.clearEmptyHint') }}</span>
         </div>
+        <div class="row col">
+          <button class="btn block" @click="openSuggestions">{{ t('suggest.title') }}</button>
+          <span class="muted small">{{ t('suggest.settingsHint') }}</span>
+        </div>
         <!-- 匯入 CSV 更新過資料夾才出現 -->
         <div v-if="undoInfo" class="row col">
           <button class="btn block" :disabled="busy" @click="undoFolders">{{ t('settings.undoFolders') }}</button>
@@ -389,6 +393,7 @@ import { tagDataset, tagtrKeys } from '../services/tagTranslation.js'
 import { hasLayoutMeta } from '../services/csv.js'
 import { bookFolderLabels } from './folderRows.js'
 import { liveFolderSheet } from './bookActions.js'
+import { openSuggestions } from './nav.js'
 import ToggleSwitch from './ToggleSwitch.vue'
 import { validateEndpointTemplate, RECENT_LIMITS, normalizeRecentLimit } from '../services/parse.js'
 import { AppError, E, toAppError } from '../services/errors.js'
@@ -597,7 +602,7 @@ async function clearEmptyFolders(done = '') {
       toast(done || t('settings.noEmpty'), done ? 3500 : undefined)
       return
     }
-    const msg = paragraphs(done, t('settings.clearEmptyConfirm', { n: list.length }), nameList(list.map((f) => f.name)))
+    const msg = paragraphs(done, t('settings.clearEmptyConfirm', { n: list.length }), nameList(list.map((f) => (f.kind === 'collection' ? t('collection.named', { name: f.name }) : f.name))))
     if (!(await confirmDialog(msg, { okText: t('common.delete'), danger: true }))) return
     await deleteEmptyFolders(list.map((f) => f.id))
     toast(t('settings.clearEmptyDone', { n: list.length }))

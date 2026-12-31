@@ -61,6 +61,9 @@ button, input, select { font: inherit; color: inherit; }
 .bottom-nav button.on { color: var(--primary); }
 .bottom-nav button.center svg { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--primary); color: #fff; stroke: #fff; stroke-width: 2.4; }
 
+/* 長按觸發期間（ui.js 的 blockSelection） */
+.no-select, .no-select * { user-select: none !important; -webkit-user-select: none !important; }
+
 /* ---------- 共用元件 ---------- */
 .btn {
   border: 1px solid var(--border); background: var(--surface); border-radius: 10px;
@@ -276,7 +279,8 @@ details.row[open] { gap: 8px; }
 .sheet .dialog-actions { padding: 4px 6px 6px; }
 .checklist { display: flex; flex-direction: column; overflow-y: auto; max-height: 50vh; }
 .check-row { display: flex; align-items: center; gap: 12px; padding: 12px; font-size: 16px; }
-.check-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+.check-row span { min-width: 0; overflow-wrap: anywhere; }
+.check-row input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--primary); }
 
 .toast {
   position: absolute; left: 50%; transform: translateX(-50%);
@@ -494,8 +498,10 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; d
 .book-pages { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .book-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .book-actions .btn { flex: 1 1 auto; }
-.book-sec h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.book-sec h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--text); }
 .book-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+/* 標籤區不能選字：長按是「到官網搜尋」；書名與備註仍可選取 */
+.book-sec h3, .book-hint, .chips { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .book-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -509,6 +515,26 @@ button.chip:active { background: var(--surface-2); }
 .chip.folder { padding: 0 0 0 12px; }
 .chip.add { color: var(--primary); }
 .chip-x { width: 36px; height: 34px; flex-shrink: 0; border: 0; background: none; color: var(--muted); font-size: 13px; }
+.book-collection + .book-collection { margin-top: 14px; }
+.book-collection-name { margin: 0 0 8px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* ---------- 尋找可能的合集（SuggestPage.vue） ---------- */
+.suggest-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; flex-shrink: 0; }
+.suggest-target { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.suggest-book { display: flex; align-items: flex-start; gap: 12px; min-height: 40px; font-size: 14px; line-height: 1.5; }
+.suggest-book input { width: 20px; height: 20px; flex-shrink: 0; margin: 1px 0 0; accent-color: var(--primary); }
+.suggest-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.suggest-text small { display: block; }
+
+/* 調整集數（actionSheet 的 numbered）：自動編號，書名固定兩行高，拖曳時每列才會一樣高 */
+.sheet-body.numbered { counter-reset: episode; }
+.sheet-body.numbered .sheet-row { counter-increment: episode; }
+.sheet-body.numbered .sheet-item { height: 56px; padding: 8px 4px; }
+.sheet-body.numbered .sheet-item::before { content: counter(episode); flex-shrink: 0; min-width: 22px; text-align: right; font-size: 14px; color: var(--muted); }
+.sheet-body.numbered .sheet-label {
+  max-height: 40px; font-size: 14px; line-height: 20px; white-space: normal; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
 @media (max-width: 359px) {
   .book-top { flex-direction: column; }
   .book-cover { width: 60%; align-self: center; }

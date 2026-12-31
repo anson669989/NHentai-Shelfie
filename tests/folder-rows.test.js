@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { folderLabel, bookFolderLabels, buildFolderRows } from '../src/components/folderRows.js'
+import { folderLabel, bookFolderLabels, buildFolderRows, shortTitle } from '../src/components/folderRows.js'
 import { mergeFolderItems } from '../src/services/folderOrder.js'
 
 const dict = { 'folder.uncat': '未分類', 'folder.unread': '未讀', 'folder.fav': '典藏' }
@@ -84,5 +84,24 @@ describe('buildFolderRows', () => {
       { separator: true, label: '分組', value: 's:9', more: true, drag: true },
       { label: 'B', value: 'f:4', more: true, drag: true },
     ])
+  })
+})
+
+describe('合集列與書名縮短', () => {
+  const collections = [{ id: 'c:1', name: 'X', n: 2 }]
+  it('合集固定在最下方，標題不可拖曳；沒有合集就整段不顯示', () => {
+    const rows = buildFolderRows([{ type: 'folder', key: 'f:5', id: 5, name: 'A', kind: 'user' }], (k) => k, { collections, sortable: true, counts: { 'c:1': 2 } })
+    expect(rows.slice(1)).toEqual([
+      { separator: true, collections: true, label: 'collection.title' },
+      { label: 'X (2)', value: 'c:1', check: true, more: true },
+    ])
+    expect(buildFolderRows([], (k) => k, { collections: [] })).toEqual([])
+  })
+  it('太長的書名省略中間，保留最後的集數', () => {
+    expect(shortTitle('短い 2')).toBe('短い 2')
+    const s = shortTitle('とても長い書名'.repeat(10) + ' 第12話')
+    expect(s.startsWith('とても長い')).toBe(true)
+    expect(s.endsWith('第12話')).toBe(true)
+    expect(s.length).toBeLessThan(30)
   })
 })

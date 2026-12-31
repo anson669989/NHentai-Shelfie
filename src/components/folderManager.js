@@ -3,6 +3,7 @@
 // 只呼叫服務層。
 import {
   listFolderItems,
+  listCollections,
   folderCounts,
   reorderFolderItems,
   renameFolder,
@@ -16,14 +17,16 @@ import { t, errText } from '../i18n.js'
 import { actionSheet, confirmDialog, promptDialog, toast } from '../ui.js'
 import { buildFolderRows } from './folderRows.js'
 import { promptNewFolder } from './bookActions.js'
+import { openCollectionMenu, promptNewCollection } from './collectionManager.js'
 
 /** 設定頁「管理資料夾」：改完回到清單，關閉才離開 */
 export async function openFolderManager() {
   const scroll = { top: 0 } // 改名、刪除、新增後重開時停在原本的位置
   for (;;) {
-    let items, counts
+    let items, collections, counts
     try {
       items = (await listFolderItems()).filter((x) => !isSystemKind(x.kind))
+      collections = await listCollections()
       counts = await folderCounts()
     } catch (err) {
       toast(errText(err))
@@ -32,10 +35,11 @@ export async function openFolderManager() {
     const action = await actionSheet(
       t('folder.manage'),
       [
-        ...buildFolderRows(items, t, { counts, sortable: true, keyValues: true }),
-        ...(items.length ? [{ divider: true }] : []),
+        ...buildFolderRows(items, t, { counts, sortable: true, keyValues: true, collections }),
+        ...(items.length || collections.length ? [{ divider: true }] : []),
         { label: '＋ ' + t('folder.new'), value: '__new' },
         { label: '＋ ' + t('sep.new'), value: '__sep' },
+        { label: '＋ ' + t('collection.new'), value: '__col' },
       ],
       { tall: true, lines: [t('folder.manageHint')], onReorder: reorderFolderItems, scroll },
     )
@@ -43,19 +47,22 @@ export async function openFolderManager() {
     try {
       if (action === '__new') await promptNewFolder()
       else if (action === '__sep') await newSeparatorPrompt()
-      else {
-        const key = typeof action === 'object' ? action.more : action
-        const item = findItem(items, key)
-        if (item) await openFolderItemMenu(item)
-      }
+      else if (action === '__col') await promptNewCollection()
+      else await openItemMenu(items, collections, typeof action === 'object' ? action.more : action)
     } catch (err) {
       toast(errText(err))
     }
   }
 }
 
+/** 開某一列的 ⋯ 選單；key 是 'f:ID'／'s:ID'（資料夾、分隔線）或 'c:ID'（合集）。回傳是否選了動作 */
+export async function openItemMenu(items, collections, key) {
+  const collection = collections.find((c) => c.id === key)
+  return collection ? openCollectionMenu(collection) : openFolderItemMenu(findItem(items, key))
+}
+
 /** 依項目鍵（'f:ID'／'s:ID'）找清單裡的項目 */
-export function findItem(items, key) {
+function findItem(items, key) {
   const k = parseItemKey(key)
   return k ? items.find((x) => x.type === k.type && x.id === k.id) || null : null
 }
@@ -74,7 +81,7 @@ async function newSeparatorPrompt() {
  * @param {{type:'folder'|'separator', id:number, name:string, kind?:string}} item
  * @returns {Promise<boolean>} 是否選了動作（取消為 false；呼叫端據此決定要不要重開上一層選單）
  */
-export async function openFolderItemMenu(item) {
+async function openFolderItemMenu(item) {
   if (!item || (item.type === 'folder' && isSystemKind(item.kind))) return false
   const isSep = item.type === 'separator'
   const action = await actionSheet(isSep ? item.name || t('sep.title') : item.name, [

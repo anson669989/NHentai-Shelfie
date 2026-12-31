@@ -16,7 +16,8 @@ import {
   parseSearchFieldsRaw,
   FILTER_TAG_TYPES,
 } from './parse.js'
-import { buildFilterWhere, UNCAT_SQL } from './filter.js'
+import { buildFilterWhere, UNCAT_SQL, collectionIdOf, collectionKey } from './filter.js'
+import { suggestCollections } from './collectionSuggest.js'
 import { mergeFolderItems, isSystemKind, planReorder, parseItemKey } from './folderOrder.js'
 import { planAdd } from './addPlan.js'
 import { planQuickShareDrain, resolveAutoFolders, shareHosts } from './quickShare.js'
@@ -229,11 +230,16 @@ const LIST_COLS = 'b.gallery_id, b.title, b.note, b.cover_path, b.cover_rev, b.f
 /**
  * 收藏頁列表：只取顯示欄位（不 SELECT book_raw）。
  * 條件：標籤（且）且 資料夾（或）且 文字（書名英／日、備註、ID），見 filter.js 的 buildFilterWhere。
- * @param {{folders?:('all'|'uncat'|number)[], tagIds?:number[], text?:string}} filter
+ * sortMode 為 'position'（只選一個合集）時依集數排序。
+ * @param {{folders?:('all'|'uncat'|number|string)[], tagIds?:number[], text?:string}} filter
  */
 export async function listBooks(filter, sortMode) {
-  const order = SORT_SQL[sortMode] || SORT_SQL.added_desc
   const { where, values } = buildFilterWhere(filter || {})
+  const collection = sortMode === 'position' && collectionIdOf(filter?.folders?.[0])
+  const order = collection
+    ? '(SELECT position FROM collection_books WHERE collection_id = ? AND gallery_id = b.gallery_id), b.gallery_id'
+    : SORT_SQL[sortMode] || SORT_SQL.added_desc
+  if (collection) values.push(collection)
   return query(`SELECT ${LIST_COLS} FROM books b ${where ? 'WHERE ' + where : ''} ORDER BY ${order}`, values)
 }
 
@@ -562,11 +568,19 @@ export async function quickAdd(id, folderIds = []) {
   return { kind: 'new', id }
 }
 
-/** 資料夾關聯寫入語句；已刪除的資料夾自動略過（只插入仍存在的 folder id） */
+/** 資料夾關聯寫入語句；已刪除的自動略過（只插入仍存在的）。folderIds 可含合集鍵 'c:ID'（接在最後一集後面） */
 function folderStatements(ids, folderIds) {
   const out = []
   for (const id of ids) {
     for (const fid of folderIds) {
+      const collection = collectionIdOf(fid)
+      if (collection) {
+        out.push({
+          statement: `INSERT OR IGNORE INTO collection_books(collection_id, gallery_id, position) SELECT id, ?, ${NEXT_POSITION_SQL} FROM collections WHERE id = ?`,
+          values: [Number(id), collection],
+        })
+        continue
+      }
       out.push({
         statement: 'INSERT OR IGNORE INTO book_folders(gallery_id, folder_id) SELECT ?, id FROM folders WHERE id = ?',
         values: [Number(id), Number(fid)],
@@ -641,19 +655,23 @@ async function deleteCoverFile(path) {
   if (path) await Filesystem.deleteFile({ path, directory: Directory.Data }).catch(() => {})
 }
 
-/** 批次加入資料夾（只加不移） */
+/** 批次加入資料夾或合集（只加不移）；加入合集時依 ids 的順序排在最後 */
 export async function addBooksToFolders(ids, folderIds) {
   if (!ids.length || !folderIds.length) return
   await transaction(folderStatements(ids, folderIds))
   bump()
 }
 
+/** 移出資料夾或合集（folderId 可為合集鍵 'c:ID'） */
 export async function removeBooksFromFolder(ids, folderId) {
   if (!ids.length) return
+  const collection = collectionIdOf(folderId)
   await transaction(
     ids.map((id) => ({
-      statement: 'DELETE FROM book_folders WHERE gallery_id = ? AND folder_id = ?',
-      values: [Number(id), Number(folderId)],
+      statement: collection
+        ? 'DELETE FROM collection_books WHERE gallery_id = ? AND collection_id = ?'
+        : 'DELETE FROM book_folders WHERE gallery_id = ? AND folder_id = ?',
+      values: [Number(id), collection || Number(folderId)],
     })),
   )
   bump()
@@ -702,15 +720,16 @@ export async function getBookTitles(id) {
 }
 
 /**
- * 書籍展示頁的內容：書、所在資料夾（含系統資料夾）、全部 7 種標籤、頁數；找不到這本回傳 null。
+ * 書籍展示頁的內容：書、所在資料夾（含系統資料夾）、所屬合集、全部 7 種標籤、頁數；找不到這本回傳 null。
  * 標籤的 label 和 listTagOptions 相同（翻譯開啟且有翻譯時才有值；翻譯只有標籤、作者、社團三類）。
  */
 export async function getBookDetail(id, lang) {
   id = Number(id)
   const src = settings.tag_translate === '1' ? translationSource(lang) : null
-  const [books, folders, tags, meta] = await Promise.all([
+  const [books, folders, collections, tags, meta] = await Promise.all([
     query(`SELECT ${LIST_COLS}, b.title_en, b.title_ja FROM books b WHERE b.gallery_id = ?`, [id]),
     getBookFolders(id),
+    getBookCollections(id),
     query(
       `SELECT t.id, t.type, t.name, ${src ? `tr.${src.column}` : 'NULL'} AS label
        FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
@@ -720,7 +739,7 @@ export async function getBookDetail(id, lang) {
     ),
     localMeta(id),
   ])
-  return books[0] ? { book: books[0], folders, tags, numPages: meta?.numPages ?? null } : null
+  return books[0] ? { book: books[0], folders, collections, tags, numPages: meta?.numPages ?? null } : null
 }
 
 /**
@@ -821,18 +840,29 @@ const insertFolderStatement = (name, sort, sortMode, at) => ({
 const DELETE_EMPTY_FOLDER_SQL =
   "DELETE FROM folders WHERE id = ? AND kind = 'user' AND NOT EXISTS (SELECT 1 FROM book_folders bf WHERE bf.folder_id = folders.id)"
 
-/** 沒有任何書的使用者資料夾（依畫面順序）：[{id, name}] */
+/** 沒有任何書的使用者資料夾與合集（依畫面順序）：[{id, name, kind?}]；合集的 id 是 'c:ID'、kind 為 'collection' */
 export async function listEmptyFolders() {
-  return query(
+  const folders = await query(
     `SELECT id, name FROM folders WHERE kind = 'user'
      AND NOT EXISTS (SELECT 1 FROM book_folders bf WHERE bf.folder_id = folders.id) ORDER BY sort_order, id`,
   )
+  return [...folders, ...(await listCollections()).filter((c) => !c.n)]
 }
 
-/** 刪除指定的空資料夾（已經有書的會略過） */
+/** 刪除指定的空資料夾與空合集（已經有書的會略過） */
 export async function deleteEmptyFolders(ids) {
   if (!ids.length) return
-  await transaction(ids.map((id) => ({ statement: DELETE_EMPTY_FOLDER_SQL, values: [Number(id)] })))
+  await transaction(
+    ids.map((id) => {
+      const collection = collectionIdOf(id)
+      return collection
+        ? {
+            statement: 'DELETE FROM collections WHERE id = ? AND NOT EXISTS (SELECT 1 FROM collection_books cb WHERE cb.collection_id = collections.id)',
+            values: [collection],
+          }
+        : { statement: DELETE_EMPTY_FOLDER_SQL, values: [Number(id)] }
+    }),
+  )
   bump()
 }
 
@@ -912,7 +942,7 @@ export async function deleteSeparator(id) {
   bump()
 }
 
-/** 某個篩選（'all'／'uncat'／資料夾 id）記住的排序；folders＝listFolders() 的結果 */
+/** 某個篩選（'all'／'uncat'／資料夾 id／合集鍵）的排序；folders＝listFolders() 加 listCollections() 的結果 */
 export function sortModeOf(folderKey, folders) {
   if (folderKey === 'all') return settings.sort_all
   if (folderKey === 'uncat') return settings.sort_uncat
@@ -923,20 +953,155 @@ export async function setSortMode(folderKey, mode) {
   if (!SORT_MODES.includes(mode)) return
   if (folderKey === 'all') await setSetting('sort_all', mode)
   else if (folderKey === 'uncat') await setSetting('sort_uncat', mode)
-  else await run('UPDATE folders SET sort_mode = ? WHERE id = ?', [mode, Number(folderKey)])
+  else if (!collectionIdOf(folderKey)) await run('UPDATE folders SET sort_mode = ? WHERE id = ?', [mode, Number(folderKey)])
 }
 
 /**
- * 各資料夾本數：{ all, uncat, byFolder: { [folderId]: n } }（byFolder 含未讀、典藏）。
- * 未分類＝沒有加入任何使用者資料夾（系統資料夾不算）。
+ * 各資料夾本數：{ all, uncat, byFolder: { [folderId]: n } }（byFolder 含未讀、典藏，以及合集 'c:ID'）。
+ * 未分類＝沒有加入任何使用者資料夾（系統資料夾與合集不算）。
  */
 export async function folderCounts() {
-  const [all, uncat, rows] = await Promise.all([
+  const [all, uncat, rows, collections] = await Promise.all([
     query('SELECT COUNT(*) AS n FROM books'),
     query(`SELECT COUNT(*) AS n FROM books b WHERE ${UNCAT_SQL}`),
     query('SELECT folder_id, COUNT(*) AS n FROM book_folders GROUP BY folder_id'),
+    listCollections(),
   ])
-  return { all: all[0].n, uncat: uncat[0].n, byFolder: Object.fromEntries(rows.map((r) => [r.folder_id, r.n])) }
+  return { all: all[0].n, uncat: uncat[0].n, byFolder: Object.fromEntries([...rows.map((r) => [r.folder_id, r.n]), ...collections.filter((c) => c.n).map((c) => [c.id, c.n])]) }
+}
+
+// ================= 合集 =================
+// 同一套作品依集數排列；和資料夾分開存（collections／collection_books），在介面上以鍵 'c:ID' 和資料夾並列。
+// 不列入「未分類」的判斷、CSV 資料夾更新與快速分享。
+
+/** 接在最後一集後面（用在 SELECT … FROM collections 裡） */
+const NEXT_POSITION_SQL = 'COALESCE((SELECT MAX(position) FROM collection_books WHERE collection_id = collections.id), 0) + 1'
+
+/** 所有合集：[{id: 'c:ID', name, kind: 'collection', sort_mode: 'position', n}]，欄位和 listFolders 相容 */
+export async function listCollections() {
+  const rows = await query(
+    `SELECT c.id, c.name, (SELECT COUNT(*) FROM collection_books cb WHERE cb.collection_id = c.id) AS n
+     FROM collections c ORDER BY c.sort_order, c.id`,
+  )
+  return rows.map((r) => ({ id: collectionKey(r.id), name: r.name, kind: 'collection', sort_mode: 'position', n: r.n }))
+}
+
+/** 合集裡的書，依集數：[{gallery_id, title, title_ja}] */
+export async function listCollectionBooks(key) {
+  return query(
+    `SELECT b.gallery_id, b.title, b.title_ja FROM collection_books cb JOIN books b ON b.gallery_id = cb.gallery_id
+     WHERE cb.collection_id = ? ORDER BY cb.position, cb.gallery_id`,
+    [collectionIdOf(key)],
+  )
+}
+
+/** 一本書所屬的合集：[{id, name, index: 第幾集（從 1 起）, total, prev, next}]；prev／next 為前後一集的書 ID 或 null */
+export async function getBookCollections(id) {
+  const rows = await query(
+    `SELECT c.id, c.name, cb.gallery_id FROM collection_books cb JOIN collections c ON c.id = cb.collection_id
+     WHERE c.id IN (SELECT collection_id FROM collection_books WHERE gallery_id = ?)
+     ORDER BY c.sort_order, c.id, cb.position, cb.gallery_id`,
+    [Number(id)],
+  )
+  const map = new Map()
+  for (const r of rows) {
+    if (!map.has(r.id)) map.set(r.id, { id: collectionKey(r.id), name: r.name, books: [] })
+    map.get(r.id).books.push(r.gallery_id)
+  }
+  return [...map.values()].map(({ books, ...c }) => {
+    const i = books.indexOf(Number(id))
+    return { ...c, index: i + 1, total: books.length, prev: books[i - 1] ?? null, next: books[i + 1] ?? null }
+  })
+}
+
+async function validateCollectionName(name, exceptId = null) {
+  const n = normalizeFolderName(name)
+  if (!n) throw new AppError(E.COLLECTION_NAME_INVALID)
+  if ((await query('SELECT id FROM collections WHERE name = ? AND id IS NOT ?', [n, exceptId])).length) throw new AppError(E.COLLECTION_NAME_DUP)
+  return n
+}
+
+const insertCollectionStatement = (name) => ({
+  statement: 'INSERT OR IGNORE INTO collections(name, sort_order, created_at) SELECT ?, COALESCE(MAX(sort_order), 0) + 1, ? FROM collections',
+  values: [name, nowSec()],
+})
+/** 依名稱把書接在合集最後；書不存在或已經在裡面就略過 */
+const namedCollectionStatement = (name, id) => ({
+  statement: `INSERT OR IGNORE INTO collection_books(collection_id, gallery_id, position)
+    SELECT id, ?, ${NEXT_POSITION_SQL} FROM collections WHERE name = ? AND EXISTS (SELECT 1 FROM books WHERE gallery_id = ?)`,
+  values: [Number(id), name, Number(id)],
+})
+
+/** 新增合集並依序放入書；回傳鍵 'c:ID' */
+export async function createCollection(name, bookIds = []) {
+  const n = await validateCollectionName(name)
+  await transaction([insertCollectionStatement(n), ...bookIds.map((id) => namedCollectionStatement(n, id))])
+  bump()
+  return collectionKey((await query('SELECT id FROM collections WHERE name = ?', [n]))[0].id)
+}
+
+export async function renameCollection(key, name) {
+  const id = collectionIdOf(key)
+  await run('UPDATE collections SET name = ? WHERE id = ?', [await validateCollectionName(name, id), id])
+  bump()
+}
+
+/** 刪除合集只刪關聯、不刪書 */
+export async function deleteCollection(key) {
+  const id = collectionIdOf(key)
+  await transaction([
+    { statement: 'DELETE FROM collection_books WHERE collection_id = ?', values: [id] },
+    { statement: 'DELETE FROM collections WHERE id = ?', values: [id] },
+  ])
+  bump()
+}
+
+/** 依拖曳結果重排集數；沒列到的（拖曳時別處加入的）接在後面 */
+export async function reorderCollection(key, bookIds) {
+  const id = collectionIdOf(key)
+  try {
+    const current = (await listCollectionBooks(key)).map((b) => b.gallery_id)
+    const order = [...new Set([...bookIds.map(Number).filter((x) => current.includes(x)), ...current])]
+    await transaction(
+      order.map((book, i) => ({
+        statement: 'UPDATE collection_books SET position = ? WHERE collection_id = ? AND gallery_id = ?',
+        values: [i + 1, id, book],
+      })),
+    )
+  } finally {
+    bump()
+  }
+}
+
+/** 「尋找可能的合集」：只提出建議、不寫入；見 collectionSuggest.js。dismissed＝按過「不要」的筆數 */
+export async function findCollectionSuggestions() {
+  const [books, tags, collections, members, dismissed] = await Promise.all([
+    query("SELECT gallery_id, title, title_ja FROM books WHERE title <> '' OR title_ja <> '' ORDER BY added_at, gallery_id"),
+    query(
+      `SELECT bt.gallery_id, t.type, group_concat(t.name, char(31)) AS names FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
+       WHERE t.type IN ('artist', 'group') GROUP BY bt.gallery_id, t.type`,
+    ),
+    listCollections(),
+    query('SELECT collection_id, gallery_id FROM collection_books ORDER BY position'),
+    query('SELECT key FROM collection_dismissed'),
+  ])
+  const who = new Map(tags.map((r) => [`${r.gallery_id}:${r.type}`, splitConcat(r.names)]))
+  const byId = new Map(collections.map((c) => [c.id, { id: c.id, name: c.name, books: [] }]))
+  for (const m of members) byId.get(collectionKey(m.collection_id))?.books.push(m.gallery_id)
+  const list = await suggestCollections(
+    books.map((b) => ({ ...b, artists: who.get(`${b.gallery_id}:artist`), groups: who.get(`${b.gallery_id}:group`) })),
+    { collections: [...byId.values()], dismissed: dismissed.map((r) => r.key), pause: () => new Promise((r) => setTimeout(r)) },
+  )
+  return { list, dismissed: dismissed.length }
+}
+
+/** 按「不要」：記住這組，之後不再建議 */
+export async function dismissSuggestion(keys) {
+  await transaction(keys.map((k) => ({ statement: 'INSERT OR IGNORE INTO collection_dismissed(key) VALUES (?)', values: [k] })))
+}
+/** 讓按過「不要」的建議重新出現 */
+export async function restoreDismissedSuggestions() {
+  await run('DELETE FROM collection_dismissed')
 }
 
 // ================= 背景佇列 =================
@@ -1519,10 +1684,15 @@ const csvLayout = (items) =>
     .map((x) => (x.type === 'folder' ? { type: 'folder', name: x.name, sortMode: x.sort_mode } : { type: 'separator', name: x.name }))
 const splitConcat = (s) => (s ? String(s).split(FOLDER_SEP) : [])
 
-/** 匯出用的版面與設定（中繼列）：使用者資料夾＋分隔線依畫面順序；快速分享的兩項設定 */
+/** 匯出用的版面與設定（中繼列）：使用者資料夾＋分隔線依畫面順序；合集與集數；快速分享的兩項設定 */
 async function csvMeta() {
   const items = await listFolderItems()
   const meta = { layout: csvLayout(items), settings: { share_mode: settings.share_mode === 'quick' ? 'quick' : 'open' } }
+  const members = await query('SELECT collection_id, gallery_id FROM collection_books ORDER BY position, gallery_id')
+  meta.collections = (await listCollections()).map((c) => ({
+    name: c.name,
+    books: members.filter((m) => collectionKey(m.collection_id) === c.id).map((m) => m.gallery_id),
+  }))
   // 自動加入的資料夾還沒設定過（空字串）時不輸出：匯入端也維持「未設定＝只有未讀」
   if (settings.share_auto_folders !== '') {
     const folders = items.filter((x) => x.type === 'folder')
@@ -1741,6 +1911,10 @@ export async function commitCsvImport(okRows, meta = null, update = null) {
     }
   }
   for (const c of changes) set.push(...replaceFoldersStatements(c.gallery_id, c.folders))
+  // 合集（完整備份才有）：依名稱找到或建立，書接在最後；更新資料夾時不動合集
+  for (const c of (!update && meta?.collections) || []) {
+    set.push(insertCollectionStatement(c.name), ...c.books.map((id) => namedCollectionStatement(c.name, id)))
+  }
   const revertUndo = changes.length ? await saveFolderUndo(changes, now) : null
   try {
     await transaction(set)

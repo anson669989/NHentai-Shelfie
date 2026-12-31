@@ -1,0 +1,75 @@
+import { describe, it, expect, vi } from 'vitest'
+import { parseSeriesTitle, suggestCollections } from '../src/services/collectionSuggest.js'
+
+const ep = (s) => parseSeriesTitle(s)?.episode
+const base = (s) => parseSeriesTitle(s)?.base
+const book = (gallery_id, title, artist = 'a', extra = {}) => ({ gallery_id, title, artists: artist ? [artist] : [], ...extra })
+const ids = (s, only = () => true) => s.books.filter(only).map((b) => b.gallery_id)
+
+describe('parseSeriesTitle（書名 → 系列與集數）', () => {
+  it('各種集數寫法得到同一個系列', () => {
+    const cases = {
+      'My Story': null, 'My Story 2': 2, 'My Story ３': 3, 'My Story Vol. 4': 4, 'My Story vol.05': 5, 'My Story Ch.6': 6, 'My Story #7': 7,
+      'My Story II': 2, 'My Story 2.5': 2.5, 'My Story 第3話': 3, 'My Story 第二巻': 2, 'My Story 第十二話': 12, 'My Story 前編': 1, 'My Story 中編': 2,
+      'My Story 後編': 3, 'My Story 上巻': 1, 'My Story 下': 3, 'My Story Kouhen': 3, 'My Story 総集編': 1000,
+      '(C99) [Circle (Artist)] My Story 2 [Chinese] [DL版]': 2, 'My Story 2 ~Subtitle~': 2, 'My Story Ch. 1-3': 1, 'My Story | 別名': null,
+    }
+    for (const [title, episode] of Object.entries(cases)) expect([title, base(title), ep(title)]).toEqual([title, 'mystory', episode])
+  })
+  it('沒有空白的日文書名', () => {
+    expect(parseSeriesTitle('ひみつの部屋2')).toMatchObject({ base: 'ひみつの部屋', episode: 2 })
+    expect(parseSeriesTitle('ひみつの部屋 第3話 夏')).toMatchObject({ base: 'ひみつの部屋', episode: 3 })
+  })
+  it('不是集數的數字不當成集數', () => {
+    for (const s of ['Room C95', 'Year 2019', 'Mix100', 'Boku no 3nin']) expect([s, ep(s)]).toEqual([s, null])
+  })
+  it('去掉集數後太短的不處理', () => {
+    for (const s of ['', null, 'A 2', '第2話', '[only brackets]']) expect(parseSeriesTitle(s)).toBe(null)
+  })
+})
+
+describe('suggestCollections（合集建議）', () => {
+  it('同作者、同系列、集數不同才建議，依集數排列', async () => {
+    const r = await suggestCollections([book(3, 'Tale 3'), book(1, 'Tale'), book(2, 'Tale 2'), book(9, 'Other'), book(8, 'Tale 4', 'someone')])
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ name: 'Tale', target: null })
+    expect(ids(r[0])).toEqual([1, 2, 3])
+  })
+  it('同一集的不同版本不算兩集；和別集一起時只先勾一本', async () => {
+    expect(await suggestCollections([book(1, 'Tale 1 [English]'), book(2, 'Tale 1 [Chinese]')])).toEqual([])
+    const [s] = await suggestCollections([book(1, 'Tale 1 [English]'), book(2, 'Tale 1 [Chinese]'), book(3, 'Tale 2')])
+    expect(ids(s)).toEqual([1, 2, 3])
+    expect(ids(s, (b) => b.picked)).toEqual([1, 3])
+  })
+  it('沒有作者時看社團；兩者都沒有就不建議', async () => {
+    const g = { groups: ['g'] }
+    expect(await suggestCollections([book(1, 'Tale 1', '', g), book(2, 'Tale 2', '', g)])).toHaveLength(1)
+    expect(await suggestCollections([book(1, 'Tale 1', ''), book(2, 'Tale 2', '')])).toEqual([])
+  })
+  it('英文名不同但日文名相同，也算同一套', async () => {
+    const r = await suggestCollections([
+      book(1, 'Himitsu', 'a', { title_ja: '[社] ひみつの部屋 [中国翻訳]' }),
+      book(2, 'Secret Room 2', 'a', { title_ja: '[社] ひみつの部屋2' }),
+    ])
+    expect(r.map((s) => ids(s))).toEqual([[1, 2]])
+  })
+  it('按過「不要」的不再出現，之後多了新的一集也一樣', async () => {
+    const books = [book(1, 'Tale 1'), book(2, 'Tale 2')]
+    const [s] = await suggestCollections(books)
+    expect(await suggestCollections([...books, book(3, 'Tale 3')], { dismissed: s.keys })).toEqual([])
+  })
+  it('都已在同一合集 → 不建議；少了幾集 → 建議加進那個合集', async () => {
+    const books = [book(1, 'Tale 1'), book(5, 'Tale 1 [English]'), book(2, 'Tale 2')]
+    const col = (list) => ({ collections: [{ id: 'c:1', name: 'T', books: list }] })
+    expect(await suggestCollections(books, col([5, 2]))).toEqual([]) // 第一集用的是另一個版本
+    const [s] = await suggestCollections([...books, book(3, 'Tale 3')], col([5, 2]))
+    expect(s.target).toEqual({ id: 'c:1', name: 'T' })
+    expect(ids(s, (b) => b.picked && !b.member)).toEqual([3])
+  })
+  it('5,000 本分批計算，中途讓出執行緒', async () => {
+    const pause = vi.fn(async () => {})
+    const books = Array.from({ length: 5000 }, (_, i) => book(i + 1, `Series ${String.fromCharCode(97 + (i % 26))}${(i / 5) | 0}x ${(i % 5) + 1}`, `a${(i / 5) | 0}`))
+    await suggestCollections(books, { pause })
+    expect(pause.mock.calls.length).toBeGreaterThan(20)
+  })
+})

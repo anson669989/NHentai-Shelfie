@@ -73,6 +73,7 @@
         <!-- 內容（會捲動）：完整書名、備註、所有動作列 -->
         <div
           class="sheet-body"
+          :class="{ numbered: d.numbered }"
           @scroll="d.scroll && (d.scroll.top = $event.target.scrollTop)"
           @vue:mounted="({ el }) => restoreScroll(el, d)"
         >
@@ -126,7 +127,7 @@
           </template>
         </div>
         <button class="sheet-item cancel" @click="closeDialog(d, false)">
-          {{ d.multi ? t('filter.done') : t('common.cancel') }}
+          {{ d.multi || d.numbered ? t('filter.done') : t('common.cancel') }}
         </button>
       </div>
 
@@ -171,9 +172,12 @@
               <span>{{ it.label }}</span>
             </label>
           </template>
+          <hr v-if="d.extraActions.length" class="sheet-divider" />
+          <button v-for="x in d.extraActions" :key="x.label" class="sheet-item" @click="runExtra(d, x)">
+            <span class="sheet-label">{{ x.label }}</span>
+          </button>
         </div>
         <div class="dialog-actions">
-          <button v-if="d.extraAction" class="btn text" @click="runExtra(d)">{{ d.extraAction.label }}</button>
           <span class="spacer" />
           <button class="btn text" @click="closeDialog(d, null)">{{ t('common.cancel') }}</button>
           <button class="btn primary" @click="closeDialog(d, d.selected)">{{ t('common.ok') }}</button>
@@ -192,6 +196,8 @@ import { nextTick } from 'vue'
 import { ui, closeDialog, cancelDialog, toast } from '../ui.js'
 import { t, errText } from '../i18n.js'
 import { singleLine } from '../services/parse.js'
+import { collectionIdOf } from '../services/filter.js'
+import { collectionHeader } from './folderRows.js'
 import { startDragSort, moveItem } from './dragSort.js'
 import ModePicker from './ModePicker.vue'
 
@@ -299,11 +305,13 @@ async function copyDiag(d) {
   }
 }
 
-async function runExtra(d) {
-  const added = await d.extraAction.run()
-  if (added) {
-    d.items.push(added)
-    d.selected.push(added.value)
-  }
+/** 新增資料夾／合集：合集接在最後（沒有「合集」標題就補上），資料夾放在合集標題之前 */
+async function runExtra(d, x) {
+  const added = await x.run()
+  if (!added) return
+  const head = d.items.findIndex((it) => it.collections)
+  if (collectionIdOf(added.value)) d.items.push(...(head < 0 ? [collectionHeader(t)] : []), added)
+  else d.items.splice(head < 0 ? d.items.length : head, 0, added)
+  d.selected.push(added.value)
 }
 </script>

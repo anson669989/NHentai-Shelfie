@@ -5,6 +5,7 @@
 //   #nh-shelfie,2,,,                        ← 中繼列：第一欄 # 開頭＋英文小寫代號，放在書之前
 //   #folder,<名稱>,<sort_mode>,,            ← 使用者資料夾與分隔線，依畫面順序
 //   #separator,<名稱>,,,
+//   #collection,<名稱>,<ID|ID|…>,,           ← 合集，ID 依集數順序；只在完整備份
 //   #setting,share_mode,quick,,              ← 只有 share_mode／share_auto_system／share_auto_folders
 //   177013,收藏|巨乳,備註,2026-11-06T10:55:00+08:00,unread|fav
 // - system 欄：系統資料夾的固定英文代號（unread、fav）以 | 相接；folders 欄只放使用者資料夾名稱。
@@ -103,12 +104,14 @@ export function buildOrganizeCsv(rows, layout = []) {
  * @param {{gallery_id:number, folders:string[], note:string|null, added_at:number, system?:string[]}[]} rows
  * @param {{
  *   layout?: {type:'folder'|'separator', name:string, sortMode?:string}[],
+ *   collections?: {name:string, books:number[]}[],
  *   settings?: {share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[]},
  * }} [meta] layout：使用者資料夾與分隔線（依畫面順序）；settings：要備份的設定（沒給的鍵不輸出）
  * @returns {string} 含 BOM 的 CSV 文字
  */
 export function buildCsv(rows, meta = {}) {
   const lines = headLines(CSV_HEADER, meta?.layout)
+  for (const c of meta?.collections || []) lines.push(metaLine(['#collection', cell(c.name), c.books.join('|')]))
   const st = meta?.settings || {}
   if (st.share_mode === 'open' || st.share_mode === 'quick') {
     lines.push(metaLine(['#setting', 'share_mode', st.share_mode]))
@@ -201,6 +204,11 @@ function readMetaRow(r, meta) {
   } else if (tag === '#separator') {
     const name = normalizeSeparatorName(unguardFormula(a))
     if (name != null) meta.layout.push({ type: 'separator', name })
+  } else if (tag === '#collection') {
+    const name = normalizeFolderName(unguardFormula(a).trim())
+    if (!name) return
+    const books = String(b).split('|').map((x) => parseGalleryId(x.trim())).filter(Boolean)
+    ;(meta.collections ??= []).push({ name, books: [...new Set(books)] })
   } else if (tag === '#setting') {
     const key = String(a).trim()
     if (key === 'share_mode') {
@@ -328,9 +336,9 @@ export function validateCsv(text, existingIds = new Set(), userFolders = []) {
   return result
 }
 
-/** 中繼資料是否有東西要還原（版面或設定） */
+/** 中繼資料是否有東西要還原（版面、合集或設定） */
 export function hasLayoutMeta(meta) {
-  return !!(meta && ((meta.layout && meta.layout.length) || (meta.settings && Object.keys(meta.settings).length)))
+  return !!(meta && (meta.layout?.length || meta.collections?.length || (meta.settings && Object.keys(meta.settings).length)))
 }
 
 /**
