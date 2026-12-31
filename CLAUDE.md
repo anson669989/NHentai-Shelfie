@@ -70,7 +70,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 
 20. **CSV 更新資料夾**（`commitCsvImport` 的 `update`）：只整本取代 `kind = 'user'` 的關聯，其他欄位、未讀、典藏、沒列到的書都不可動；寫入前一定先存還原檔 `backup/folders-undo.json`（`Directory.Data`，只留一份），存不了就不更新；不套用 `#setting`。資料夾欄整格不存在不可當成空白
 
-21. **合集**存在自己的表，不是資料夾：介面與服務層以鍵 `'c:<id>'` 表示（`filter.js` 的 `collectionKey`／`collectionIdOf`），資料夾是整數 id，兩者可放在同一個陣列傳給 `addBooksToFolders`、`folder_filter` 等。不影響「未分類」，CSV 更新資料夾與快速分享、新增頁都不碰合集。建議（`collectionSuggest.js`）**絕不自動建立**
+21. **合集**存在自己的表，不是資料夾：介面與服務層以鍵 `'c:<id>'` 表示（`filter.js` 的 `collectionKey`／`collectionIdOf`），資料夾是整數 id，兩者可放在同一個陣列傳給 `addBooksToFolders`、`folder_filter` 等。不影響「未分類」，CSV 更新資料夾不碰合集。所有能選資料夾的地方（含新增頁 `last_folders`、直接收藏 `share_auto_folders`）都能選、能新增合集：id 一律經 `folderKey` 整理，不可直接 `Number()`；資料夾＋合集一起查用 `library.listPlaces`／`getBookPlaces`。選單裡的合集可摺疊，所有選單共用設定 `collections_open`（預設 `'0'` 摺疊，在 `DialogHost` 處理）。建議（`collectionSuggest.js`）**絕不自動建立**
 
 ## 加入流程：「先存、後查」
 
@@ -98,16 +98,12 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 
 ### 任務文件
 
-- 目前的任務：`docs/tasks/2026-12-update.md`（三項：CSV 整理、書籍展示頁與隨機、合集；一次只做一項，每項都要通過文件第 3 節的排版檢查）。前一批：`docs/tasks/archive/2026-11-update.md`（v0.4.0）、`docs/tasks/2026-11-background-download.md`（背景下載，併入 v0.4.0）。舊任務（001–007）在 `docs/tasks/archive/`，**只供參考，不要執行**
+- 目前沒有進行中的任務。`docs/tasks/archive/` 是已完成的（最近一批：`2026-12-update.md`，CSV 整理、書籍展示頁與隨機、合集，v0.5.1–v0.5.4），**只供參考，不要執行**
+- 新任務的排版檢查沿用 `docs/tasks/archive/2026-12-update.md` 第 3 節；檢查腳本在 `tests/preview/`（`audit.js`、`check-book-page.js`、`check-collections.js`）
 
 ### 待實機驗收
 
-- `docs/tasks/2026-11-update.md`（v0.4.0）：系統資料夾（未讀、典藏）、管理資料夾與分隔線、⋮ 單本選單改版（重新載入、即時儲存分類）、鍵盤不遮住備註、快速分享（直接收藏）、標籤翻譯（中文＋日文）、CSV v2、schema v4／v5。清單在該文件第 5 節；手機測完沒問題才推 `v0.4.0` 標籤發佈
-- `docs/tasks/2026-11-background-download.md`（併入 v0.4.0）：背景下載開關與通知權限、前景服務與通知、背景計時（⚠ 背景時網頁計時器是否被放慢）、直接收藏在背景時不連網、匯入提醒。清單在該文件第 5 節
-- 2026-11-15 追加（沒有任務文件，併入 v0.4.0）：使用說明移到設定頁最上方並改成條列式（點主題展開）、標籤／資料夾的「篩選方式」（排除／包含任一／全部符合）、設定「附註原文」（`tag_show_original`）。只用電腦瀏覽器看過 360 px 寬的排版，尚未在手機上測
-- `docs/tasks/archive/007-search-notes-privacy.md`、`006-ui-batch.md`：已隨 v0.3.0 發佈
-- `docs/tasks/archive/005-batch.md`：封面下載修正（先建資料夾）、白話錯誤訊息、清除封面快取、新圖示
-- `docs/tasks/archive/002-folder-dropdown.md`：資料夾下拉選單已實作，驗收清單尚未勾選
+- `docs/tasks/2026-11-background-download.md`（v0.4.0 起已在程式裡）：清單在該文件第 5 節，尚未勾選
 
 ### 標籤翻譯的資料來源
 
@@ -124,6 +120,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - 搜尋與篩選：`標籤` 且 `資料夾` 且 `文字`（英／日標題、備註、ID）；標籤與資料夾各有「篩選方式」（`exclude` 排除／`any` 包含任一／`all` 全部符合；標籤預設 `all`、資料夾預設 `any`）。只保留資料夾篩選與它的篩選方式（設定 `folder_filter`、`folder_filter_mode`），文字、標籤與標籤的篩選方式每次開 App 回到預設；「清除全部篩選」會把兩個篩選方式都還原成預設。資料夾篩選方式為「排除」時沒有「目前資料夾」（不顯示「從此資料夾移除」）。新書的標籤在 meta 工作者寫書名的同一個交易寫入；舊資料由 `library.backfillTags` 從 book_raw 本地分批回填（`tags_backfilled`）
 - 書籍展示頁（2026-12，取代已取消的 M4）：點封面與「最近加入」進展示頁（設定 `cover_tap`，可改成直接開網頁）；7 種標籤都顯示，`FILTER_TAG_TYPES` 五種可點（App 內暫時篩選）與長按（官網搜尋，附帶語言 `tag_search_lang`），原作與語言只顯示、也不翻譯
 - 點標籤進來的是**暫時篩選**：不寫入 `folder_filter`／`folder_filter_mode`，返回時恢復原本的篩選與捲動位置；使用者一改條件就變成正式篩選（`nav.js` 的 `keepTagView`）
+- 合集（2026-12）：見規則 21；從建議頁加入現有合集時依集數插入（`insertByEpisode`），手動加入接在最後；「不要」記的是書（`b:<ID>`），有新的一集才再建議
 - 未做：Cloudflare 備援 3（手動指定封面）、FLAG_SECURE、App 開啟鎖
 - 背景佇列預設只在前景執行；背景下載（選用，前景服務＋通知）見規則 17 與 `docs/DEVELOPMENT.md`「背景下載」一節
 - 已做（2026-11 更新）：未讀與典藏（系統資料夾）、管理資料夾與分隔線、⋮ 選單改版、快速分享、標籤翻譯（中文＋日文）、CSV v2（含資料夾順序、分隔線、未讀／典藏、分享設定；舊 CSV 仍可匯入）

@@ -26,6 +26,7 @@ const zhTW = {
   'sep.delete': '刪除分隔線',
   'collection.title': "合集",
   'collection.new': "新增合集",
+  'collection.picked': "已選 {n} 個",
   'collection.namePlaceholder': "合集名稱（1–30 字）",
   'collection.edit': "調整集數",
   'collection.editHint': "按住「≡」拖曳調整集數，點一下可移出合集。",
@@ -374,7 +375,8 @@ const zhTW = {
 - 在「設定」頁面的「資料夾」按「清除空資料夾」，會先列出名單再刪除。
 ## 合集怎麼用？
 - 把同一套的書放在一起，依集數排列；列在資料夾選單的最下方。
-- 從「⋮」→「分類」加入，或長按封面多選後按「分類」；最下方可以新增合集。
+- 合集預設摺疊，點「合集」標題可以展開或收起，所有資料夾選單會一起改變。
+- 能選資料夾的地方都能選合集，也能按「＋ 新增合集」。
 - 在資料夾選單按合集右邊的「⋯」→「調整集數」，可以拖曳順序或移出。
 - 只放在合集裡、沒有資料夾的書，仍算「未分類」。
 ## 想自動找出同一套的書？
@@ -502,6 +504,7 @@ const zhCN = {
   'sep.delete': '删除分隔线',
   'collection.title': "合集",
   'collection.new': "新建合集",
+  'collection.picked': "已选 {n} 个",
   'collection.namePlaceholder': "合集名称（1–30 字）",
   'collection.edit': "调整集数",
   'collection.editHint': "按住“≡”拖动调整集数，点一下可移出合集。",
@@ -850,7 +853,8 @@ const zhCN = {
 - 在“设置”页面的“文件夹”点“清除空文件夹”，会先列出名单再删除。
 ## 合集怎么用？
 - 把同一套的本子放在一起，按集数排列；列在文件夹菜单的最下方。
-- 从“⋮”→“分类”加入，或长按封面多选后点“分类”；最下方可以新建合集。
+- 合集默认折叠，点“合集”标题可以展开或收起，所有文件夹菜单会一起改变。
+- 能选文件夹的地方都能选合集，也能点“＋ 新建合集”。
 - 在文件夹菜单点合集右边的“⋯”→“调整集数”，可以拖动顺序或移出。
 - 只放在合集里、没有文件夹的本子，仍算“未分类”。
 ## 想自动找出同一套的本子？
@@ -978,6 +982,7 @@ const en = {
   'sep.delete': 'Delete divider',
   'collection.title': "Collections",
   'collection.new': "New collection",
+  'collection.picked': "{n} selected",
   'collection.namePlaceholder': "Collection name (1–30 characters)",
   'collection.edit': "Reorder volumes",
   'collection.editHint': "Hold \"≡\" and drag to reorder. Tap an item to remove it from the collection.",
@@ -1326,7 +1331,8 @@ const en = {
 - Under Folders on the Settings page, tap Clear empty folders; the list is shown before anything is deleted.
 ## How do collections work?
 - They keep a series together in volume order, and are listed at the bottom of the folder menu.
-- Add items from "⋮" → Folders, or long-press covers to multi-select and tap Folders; you can create a collection at the bottom.
+- They are folded by default. Tap the Collections heading to show or hide them; every folder menu changes together.
+- Wherever you can pick a folder you can also pick a collection, or tap "＋ New collection".
 - In the folder menu, tap "⋯" next to a collection → Reorder volumes to drag items or remove them.
 - Items that are only in a collection still count as Uncategorized.
 ## Can the app find series for me?
@@ -1454,6 +1460,7 @@ const ja = {
   'sep.delete': '区切り線を削除',
   'collection.title': "シリーズ",
   'collection.new': "シリーズを追加",
+  'collection.picked': "{n} 件選択中",
   'collection.namePlaceholder': "シリーズ名（1～30 文字）",
   'collection.edit': "巻の順番を変更",
   'collection.editHint': "「≡」を押さえたままドラッグで並べ替え。タップするとシリーズから外せます。",
@@ -1802,7 +1809,8 @@ const ja = {
 - 「設定」ページの「フォルダ」で「空のフォルダを削除」を押すと、一覧を確認してから削除できます。
 ## シリーズの使い方
 - 同じシリーズの作品をまとめ、巻の順番に並べます。フォルダメニューの一番下に表示されます。
-- 「⋮」のフォルダ選択、または表紙を長押しして複数選択してから追加します。一番下でシリーズを新規作成できます。
+- 初期状態では折りたたまれています。見出しの「シリーズ」を押すと開閉でき、すべてのフォルダメニューに反映されます。
+- フォルダを選べる場所ではシリーズも選べ、「＋ シリーズを追加」で新規作成もできます。
 - フォルダメニューでシリーズ右側の「⋯」→「巻の順番を変更」を選ぶと、ドラッグで並べ替えたり外したりできます。
 - シリーズだけに入っていてフォルダに入っていない作品は「未分類」のままです。
 ## 同じシリーズを自動で探すには？

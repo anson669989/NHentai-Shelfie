@@ -6,7 +6,7 @@
 //   #folder,<名稱>,<sort_mode>,,            ← 使用者資料夾與分隔線，依畫面順序
 //   #separator,<名稱>,,,
 //   #collection,<名稱>,<ID|ID|…>,,           ← 合集，ID 依集數順序；只在完整備份
-//   #setting,share_mode,quick,,              ← 只有 share_mode／share_auto_system／share_auto_folders
+//   #setting,share_mode,quick,,              ← 只有 share_mode／share_auto_system／share_auto_folders／share_auto_collections
 //   177013,收藏|巨乳,備註,2026-11-06T10:55:00+08:00,unread|fav
 // - system 欄：系統資料夾的固定英文代號（unread、fav）以 | 相接；folders 欄只放使用者資料夾名稱。
 // - 不認得的 #xxx 列安靜略過（不算進「跳過 N 筆」）；舊版 App 會把中繼列當成「ID 無效」跳過，書照常匯入。
@@ -105,7 +105,7 @@ export function buildOrganizeCsv(rows, layout = []) {
  * @param {{
  *   layout?: {type:'folder'|'separator', name:string, sortMode?:string}[],
  *   collections?: {name:string, books:number[]}[],
- *   settings?: {share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[]},
+ *   settings?: {share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[], share_auto_collections?:string[]},
  * }} [meta] layout：使用者資料夾與分隔線（依畫面順序）；settings：要備份的設定（沒給的鍵不輸出）
  * @returns {string} 含 BOM 的 CSV 文字
  */
@@ -121,6 +121,9 @@ export function buildCsv(rows, meta = {}) {
   }
   if (Array.isArray(st.share_auto_folders)) {
     lines.push(metaLine(['#setting', 'share_auto_folders', cell(st.share_auto_folders.join('|'))]))
+  }
+  if (st.share_auto_collections?.length) {
+    lines.push(metaLine(['#setting', 'share_auto_collections', cell(st.share_auto_collections.join('|'))]))
   }
   for (const r of rows) {
     lines.push(
@@ -218,6 +221,8 @@ function readMetaRow(r, meta) {
       meta.settings.share_auto_system = parseSystemList(b)
     } else if (key === 'share_auto_folders') {
       meta.settings.share_auto_folders = parseFolderList(b)
+    } else if (key === 'share_auto_collections') {
+      meta.settings.share_auto_collections = parseFolderList(b)
     }
   }
 }
@@ -258,7 +263,7 @@ function parseBookFolders(value, isUserFolder) {
  *   skipped: {line:number, reason:string, raw?:string}[],
  *   headerOk: boolean,
  *   meta: {version:number, layout:{type:'folder'|'separator', name:string, sortMode?:string}[],
- *          settings:{share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[]}},
+ *          settings:{share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[], share_auto_collections?:string[]}},
  * }} meta.version 為 0 代表沒有 #nh-shelfie 列（舊版 CSV）
  */
 export function validateCsv(text, existingIds = new Set(), userFolders = []) {

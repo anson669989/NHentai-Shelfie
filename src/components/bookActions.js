@@ -4,9 +4,8 @@ import {
   createFolder,
   listFolderItems,
   listCollections,
-  getBookCollections,
+  getBookPlaces,
   getBook,
-  getBookFolders,
   getBookTitles,
   addBooksToFolders,
   removeBooksFromFolder,
@@ -90,14 +89,13 @@ export async function pickFoldersDialog(title, items, preselected = []) {
 }
 
 /**
- * 「改了就存」的資料夾多選選單（單本分類、新增頁選資料夾共用）：
- * 列含未讀、典藏與分隔線（buildFolderRows），點一列立刻呼叫 toggle、選單不關；
- * 最下方「＋ 新增資料夾」建立後呼叫 onCreated，再重開選單。點空白處、返回鍵或「完成」關閉。
+ * 「改了就存」的資料夾多選選單（單本分類、新增頁選資料夾、直接收藏的自動加入共用）：
+ * 列含未讀、典藏與分隔線與合集（id 為 'c:ID'；buildFolderRows），點一列立刻呼叫 toggle、選單不關；
+ * 最下方「＋ 新增資料夾」「＋ 新增合集」建立後呼叫 onCreated，再重開選單。點空白處、返回鍵或「完成」關閉。
  * @param {string} title
- * withCollections：下方多列出合集與「新增合集」（id 為 'c:ID'）；快速分享與新增頁不列合集。
- * @param {{getSelected:()=>Promise<any[]>|any[], toggle:(id:any)=>Promise<any[]>|any[], onCreated:(id:any)=>any, withCollections?:boolean}} opts
+ * @param {{getSelected:()=>Promise<any[]>|any[], toggle:(id:any)=>Promise<any[]>|any[], onCreated:(id:any)=>any}} opts
  */
-export async function liveFolderSheet(title, { getSelected, toggle, onCreated, withCollections = false }) {
+export async function liveFolderSheet(title, { getSelected, toggle, onCreated }) {
   const scroll = { top: 0 } // 新增資料夾後重開時停在原本的位置
   for (;;) {
     let items
@@ -105,7 +103,7 @@ export async function liveFolderSheet(title, { getSelected, toggle, onCreated, w
     let selected
     try {
       items = await listFolderItems()
-      collections = withCollections ? await listCollections() : []
+      collections = await listCollections()
       selected = await getSelected()
     } catch (err) {
       toast(errText(err))
@@ -117,7 +115,7 @@ export async function liveFolderSheet(title, { getSelected, toggle, onCreated, w
         ...buildFolderRows(items, t, { collections }),
         { divider: true },
         { label: '＋ ' + t('folder.new'), value: '__new' },
-        ...(withCollections ? [{ label: '＋ ' + t('collection.new'), value: '__col' }] : []),
+        { label: '＋ ' + t('collection.new'), value: '__col' },
       ],
       { tall: true, multi: { selected, toggle }, scroll },
     )
@@ -133,9 +131,8 @@ export async function liveFolderSheet(title, { getSelected, toggle, onCreated, w
 
 /** ⋮ →「分類」：勾選或取消立刻寫入資料庫（以資料庫為準回傳勾選結果；失敗時錯誤往外丟、勾選不變） */
 export async function openClassifySheet(bookId) {
-  const current = async () => [...(await getBookFolders(bookId)), ...(await getBookCollections(bookId))].map((f) => f.id)
+  const current = async () => (await getBookPlaces(bookId)).map((f) => f.id)
   await liveFolderSheet(t('book.classify'), {
-    withCollections: true,
     getSelected: current,
     toggle: async (folderId) => {
       if ((await current()).includes(folderId)) await removeBooksFromFolder([bookId], folderId)

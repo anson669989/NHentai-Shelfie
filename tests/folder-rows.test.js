@@ -25,6 +25,7 @@ describe('bookFolderLabels（未分類 → 未讀 → 典藏 → 使用者資料
   })
   it('只有未讀：未分類＋未讀', () => {
     expect(bookFolderLabels([unread], t)).toEqual(['未分類', '未讀'])
+    expect(bookFolderLabels([{ kind: 'collection', name: 'X' }, unread], (k, v) => (v ? k + v.name : t(k)))).toEqual(['未分類', '未讀', 'collection.namedX'])
   })
   it('未讀＋使用者資料夾：不算未分類', () => {
     expect(bookFolderLabels([{ kind: 'user', name: '收藏' }, unread], t)).toEqual(['未讀', '收藏'])

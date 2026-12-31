@@ -15,22 +15,23 @@ export function folderLabel(folder, t) {
 
 /**
  * 一本書所在資料夾的顯示文字（新增頁「最近加入」、已收藏提示…）。
- * 順序：未分類（沒有任何使用者資料夾時）→ 未讀 → 典藏 → 使用者資料夾（維持輸入順序）。
+ * 順序：未分類（沒有任何使用者資料夾時）→ 未讀 → 典藏 → 使用者資料夾 → 合集（維持輸入順序；合集不影響未分類）。
  * @param {{kind?:string, name:string}[]} folders
  * @returns {string[]}
  */
 export function bookFolderLabels(folders, t) {
   const list = Array.isArray(folders) ? folders : []
   const kindOf = (f) => f?.kind || 'user'
-  const user = list.filter((f) => !SYSTEM_LABEL[kindOf(f)])
+  const user = list.filter((f) => !SYSTEM_LABEL[kindOf(f)] && kindOf(f) !== 'collection')
   const out = []
   if (!user.length) out.push(t('folder.uncat'))
   for (const kind of ['unread', 'fav']) if (list.some((f) => kindOf(f) === kind)) out.push(systemName(kind, t))
   for (const f of user) out.push(String(f.name ?? ''))
+  for (const f of list) if (kindOf(f) === 'collection') out.push(t('collection.named', { name: f.name }))
   return out
 }
 
-/** 選單裡固定的「合集」標題（不可拖曳、改名、刪除） */
+/** 選單裡固定的「合集」標題（不可拖曳、改名、刪除）；DialogHost 顯示成可摺疊的標題，狀態是設定 collections_open */
 export const collectionHeader = (t) => ({ separator: true, collections: true, label: t('collection.title') })
 
 /** 書名太長時留頭尾、省略中間：集數通常寫在最後。寬度以半形字計，全形算 2 */

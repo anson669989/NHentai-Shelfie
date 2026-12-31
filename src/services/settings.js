@@ -38,6 +38,7 @@ export const DEFAULTS = Object.freeze({
   mama_hide_note: '0', // 隱藏備註
   folder_filter: '["all"]', // 收藏頁資料夾篩選（多選）：["all"] 或 "uncat"／資料夾 id 的陣列；文字與標籤篩選不保留
   folder_filter_mode: 'any', // 資料夾篩選方式：exclude（排除）| any（包含任一）| all（全部符合）；標籤的篩選方式不保留
+  collections_open: '0', // 1 = 資料夾選單裡的「合集」展開；所有選單共用，預設摺疊
   tags_backfilled: '0', // 1 = 舊資料的標籤已從 book_raw 回填完成（schema v3）
   sys_seeded: '0', // 1 = 已做過一次性預設：把「未讀」加進 last_folders（schema v4）
   share_mode: 'open', // 從瀏覽器分享時：open（開 App 選資料夾）| quick（不開 App 直接收藏）

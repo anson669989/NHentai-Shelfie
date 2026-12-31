@@ -136,6 +136,7 @@ import { viewOptions } from './viewOptions.js'
 import { folderLabel, buildFolderRows } from './folderRows.js'
 import { nav, registerLibrary, keepTagView, drawRandom } from './nav.js'
 import { pickRandomId } from './randomBook.js'
+import { promptNewCollection } from './collectionManager.js'
 import { openFolderManager, openItemMenu } from './folderManager.js'
 
 const props = defineProps({ active: Boolean })
@@ -479,6 +480,7 @@ async function folderPicker(scroll) {
       ...buildFolderRows(items, t, { counts: counts.value, sortable: true, collections }),
       { divider: true },
       { label: '＋ ' + t('folder.new'), value: '__new' },
+      { label: '＋ ' + t('collection.new'), value: '__col' },
       { label: '⚙ ' + t('folder.manage'), value: '__manage' },
     ],
     {
@@ -500,7 +502,8 @@ async function folderPicker(scroll) {
       },
     },
   )
-  if (action === '__new') return newFolder()
+  if (action === '__new') return showNew(promptNewFolder)
+  if (action === '__col') return showNew(promptNewCollection)
   if (action === '__manage') {
     await openFolderManager()
     await reload().catch((e) => toast(errText(e)))
@@ -520,8 +523,9 @@ async function changeSort(mode) {
   await reload()
 }
 
-async function newFolder() {
-  const added = await promptNewFolder()
+/** 新增資料夾或合集後切換過去 */
+async function showNew(prompt) {
+  const added = await prompt()
   if (added) await setFolderFilter([added.id])
 }
 

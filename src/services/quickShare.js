@@ -1,5 +1,6 @@
 // 快速分享（直接收藏）的純函式：無 I/O。收件匣由原生端（QuickShareStore）保管，JS 在前景時處理。
 import { hostOf } from './parse.js'
+import { folderKey } from './filter.js'
 
 export const MAX_GALLERY_ID = 9_999_999
 
@@ -9,13 +10,13 @@ export function isValidId(id) {
 }
 
 /**
- * 解出「直接收藏」要自動加入的資料夾 id。
+ * 解出「直接收藏」要自動加入的資料夾 id 與合集鍵 'c:ID'。
  * - ''（還沒設定）、壞掉的 JSON、不是陣列 → [unreadId]
  * - 合法 JSON 陣列 → 只留存在於 folders 的 id（去重、保持順序）；'[]' 代表使用者明確選了「都不加」
  * @param {string} setting settings.share_auto_folders
- * @param {Array<{id:number}>} folders 目前存在的資料夾（含未讀、典藏）
+ * @param {Array<{id:number|string}>} folders 目前存在的資料夾（含未讀、典藏）與合集
  * @param {number|null} unreadId
- * @returns {number[]}
+ * @returns {(number|string)[]}
  */
 export function resolveAutoFolders(setting, folders, unreadId) {
   const fallback = Number.isInteger(unreadId) ? [unreadId] : []
@@ -30,8 +31,8 @@ export function resolveAutoFolders(setting, folders, unreadId) {
   const exist = new Set((folders || []).map((f) => f.id))
   const out = []
   for (const v of arr) {
-    const n = Number(v)
-    if (Number.isInteger(n) && exist.has(n) && !out.includes(n)) out.push(n)
+    const key = folderKey(v)
+    if (exist.has(key) && !out.includes(key)) out.push(key)
   }
   return out
 }

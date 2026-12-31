@@ -14,6 +14,12 @@ export function collectionIdOf(key) {
   const m = typeof key === 'string' ? key.match(/^c:([1-9]\d{0,14})$/) : null
   return m ? Number(m[1]) : null
 }
+/** 資料夾 id 或合集鍵整理成一致的型別：數字字串 → 整數、'c:ID' 原樣、其他 → null */
+export function folderKey(v) {
+  if (collectionIdOf(v)) return v
+  const n = v === null || v === '' ? NaN : Number(v)
+  return Number.isInteger(n) ? n : null
+}
 /** 整理成合法的篩選值（不含 'all'）；不合法為 null */
 function filterKey(v) {
   if (v === UNCAT || collectionIdOf(v)) return v

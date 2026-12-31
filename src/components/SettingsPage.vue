@@ -374,7 +374,7 @@ import {
   fetchLogSummary,
   verifyChallenge,
   resetVerification,
-  listFolders,
+  listPlaces,
   getSystemFolderIds,
   setShareMode,
   setShareAutoFolders,
@@ -497,7 +497,7 @@ const shareFolderIds = ref([])
 const allFolders = ref([])
 /** 目前生效的自動加入資料夾 id（設定為空字串＝還沒設定＝只有「未讀」） */
 async function currentShareIds() {
-  allFolders.value = await listFolders()
+  allFolders.value = await listPlaces()
   const { unread } = await getSystemFolderIds()
   return resolveAutoFolders(settings.share_auto_folders, allFolders.value, unread)
 }

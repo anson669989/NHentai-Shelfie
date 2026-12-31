@@ -94,7 +94,21 @@
             />
           </label>
           <template v-for="(a, i) in d.actions" :key="i">
-            <hr v-if="a.divider" class="sheet-divider" />
+            <template v-if="!collectionsOpen && isCollection(a)" />
+            <hr v-else-if="a.divider" class="sheet-divider" />
+            <!-- 「合集」標題：點了展開或摺疊（所有資料夾選單共用同一個狀態） -->
+            <button
+              v-else-if="a.collections"
+              type="button"
+              class="sheet-item sheet-fold"
+              :class="{ open: collectionsOpen }"
+              :aria-expanded="collectionsOpen"
+              @click="toggleCollections"
+            >
+              <span class="sheet-label">{{ a.label }} ({{ d.actions.filter(isCollection).length }})</span>
+              <span v-if="pickedCollections(d)" class="sheet-fold-picked">{{ t('collection.picked', { n: pickedCollections(d) }) }}</span>
+              <span class="help-caret" aria-hidden="true">›</span>
+            </button>
             <!-- 使用者建立的分隔線（不可點、不可勾選） -->
             <div v-else-if="a.separator && !a.more" class="sheet-sep">
               <span v-if="a.label" class="sheet-sep-label">{{ a.label }}</span>
@@ -163,7 +177,20 @@
         <h3 class="sheet-title">{{ d.title }}</h3>
         <div class="checklist">
           <template v-for="(it, i) in d.items" :key="i">
-            <hr v-if="it.divider" class="sheet-divider" />
+            <template v-if="!collectionsOpen && isCollection(it)" />
+            <hr v-else-if="it.divider" class="sheet-divider" />
+            <button
+              v-else-if="it.collections"
+              type="button"
+              class="sheet-item sheet-fold"
+              :class="{ open: collectionsOpen }"
+              :aria-expanded="collectionsOpen"
+              @click="toggleCollections"
+            >
+              <span class="sheet-label">{{ it.label }} ({{ d.items.filter(isCollection).length }})</span>
+              <span v-if="pickedCollections(d)" class="sheet-fold-picked">{{ t('collection.picked', { n: pickedCollections(d) }) }}</span>
+              <span class="help-caret" aria-hidden="true">›</span>
+            </button>
             <div v-else-if="it.separator" class="sheet-sep">
               <span v-if="it.label" class="sheet-sep-label">{{ it.label }}</span>
             </div>
@@ -192,14 +219,22 @@
 </template>
 
 <script setup>
-import { nextTick } from 'vue'
+import { computed, nextTick } from 'vue'
 import { ui, closeDialog, cancelDialog, toast } from '../ui.js'
 import { t, errText } from '../i18n.js'
 import { singleLine } from '../services/parse.js'
 import { collectionIdOf } from '../services/filter.js'
+import { settings, setSetting } from '../services/settings.js'
 import { collectionHeader } from './folderRows.js'
 import { startDragSort, moveItem } from './dragSort.js'
 import ModePicker from './ModePicker.vue'
+
+// ---- 資料夾選單裡的「合集」：預設摺疊；摺疊時標題右邊顯示已選幾個，免得勾了卻看不到 ----
+const isCollection = (row) => !!collectionIdOf(row.value)
+const collectionsOpen = computed(() => settings.collections_open === '1')
+const pickedCollections = (d) => (d.multi?.selected || d.selected || []).filter(collectionIdOf).length
+const toggleCollections = () =>
+  setSetting('collections_open', collectionsOpen.value ? '0' : '1').catch((err) => toast(errText(err)))
 
 /** 動作選單裡可拖曳的列（a.drag）：按住 ≡ 拖曳，放開後先改畫面，再交給 d.onReorder 寫入；失敗就還原 */
 function onDragStart(e, d) {

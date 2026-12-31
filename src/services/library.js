@@ -16,7 +16,7 @@ import {
   parseSearchFieldsRaw,
   FILTER_TAG_TYPES,
 } from './parse.js'
-import { buildFilterWhere, UNCAT_SQL, collectionIdOf, collectionKey } from './filter.js'
+import { buildFilterWhere, UNCAT_SQL, collectionIdOf, collectionKey, folderKey } from './filter.js'
 import { insertByEpisode, suggestCollections } from './collectionSuggest.js'
 import { mergeFolderItems, isSystemKind, planReorder, parseItemKey } from './folderOrder.js'
 import { planAdd } from './addPlan.js'
@@ -471,10 +471,14 @@ export async function listRecentBooks(limit = 20) {
   )
   return rows.map(({ folder_names, ...b }) => ({ ...b, folders: splitFolderItems(folder_names) }))
 }
-/** 子查詢：一本書（別名 b）所在的資料夾，給 splitFolderItems 拆開 */
+/** 子查詢：一本書（別名 b）所在的資料夾，之後接合集（kind 為 'collection'），給 splitFolderItems 拆開 */
 const FOLDER_ITEMS_SQL = `(SELECT group_concat(item, char(31)) FROM (
-  SELECT f.kind || char(30) || f.name AS item FROM book_folders bf JOIN folders f ON f.id = bf.folder_id
-  WHERE bf.gallery_id = b.gallery_id ORDER BY f.sort_order, f.id))`
+  SELECT f.kind || char(30) || f.name AS item, 0 AS part, f.sort_order AS pos, f.id AS id
+  FROM book_folders bf JOIN folders f ON f.id = bf.folder_id WHERE bf.gallery_id = b.gallery_id
+  UNION ALL
+  SELECT 'collection' || char(30) || c.name, 1, c.sort_order, c.id
+  FROM collection_books cb JOIN collections c ON c.id = cb.collection_id WHERE cb.gallery_id = b.gallery_id
+  ORDER BY part, pos, id))`
 const FOLDER_SEP = String.fromCharCode(31)
 const KIND_SEP = String.fromCharCode(30)
 function splitFolderItems(s) {
@@ -548,7 +552,7 @@ function checkId(id) {
 export async function quickAdd(id, folderIds = []) {
   id = checkId(id)
   const existing = await getBook(id)
-  const existingFolders = existing ? await getBookFolders(id) : []
+  const existingFolders = existing ? await getBookPlaces(id) : []
   const originalFolders = existingFolders.map((f) => ({ kind: f.kind, name: f.name }))
   // 「未讀」只對新書生效：已收藏（可能已讀過、被移出未讀）的書不會被放回未讀
   const { unread } = await getSystemFolderIds()
@@ -986,6 +990,16 @@ export async function listCollections() {
      FROM collections c ORDER BY c.sort_order, c.id`,
   )
   return rows.map((r) => ({ id: collectionKey(r.id), name: r.name, kind: 'collection', sort_mode: 'position', n: r.n }))
+}
+
+/** 可以放書的地方：資料夾（含未讀、典藏）＋合集，都有 id、name、kind */
+export async function listPlaces() {
+  return [...(await listFolders()), ...(await listCollections())]
+}
+/** 一本書所在的資料夾與合集：[{id, name, kind}] */
+export async function getBookPlaces(id) {
+  const collections = await getBookCollections(id)
+  return [...(await getBookFolders(id)), ...collections.map((c) => ({ id: c.id, name: c.name, kind: 'collection' }))]
 }
 
 /** 合集裡的書，依集數：[{gallery_id, title, title_ja}] */
@@ -1610,9 +1624,9 @@ export async function setShareMode(mode) {
   await pushQuickShareConfig()
 }
 
-/** 設定「直接收藏時自動加入」：資料夾 id 陣列（可為空＝都不加） */
+/** 設定「直接收藏時自動加入」：資料夾 id 與合集鍵的陣列（可為空＝都不加） */
 export async function setShareAutoFolders(ids) {
-  await setSetting('share_auto_folders', JSON.stringify([...new Set(ids.map(Number).filter(Number.isInteger))]))
+  await setSetting('share_auto_folders', JSON.stringify([...new Set(ids.map(folderKey).filter((v) => v !== null))]))
 }
 
 let draining = null
@@ -1635,7 +1649,7 @@ async function doDrain() {
   const { add, ack } = planQuickShareDrain(items, have)
   if (add.length) {
     const { unread } = await getSystemFolderIds()
-    const folderIds = resolveAutoFolders(settings.share_auto_folders, await listFolders(), unread)
+    const folderIds = resolveAutoFolders(settings.share_auto_folders, await listPlaces(), unread)
     const stmts = []
     for (const it of add) {
       stmts.push(
@@ -1748,12 +1762,13 @@ async function csvMeta() {
   }))
   // 自動加入的資料夾還沒設定過（空字串）時不輸出：匯入端也維持「未設定＝只有未讀」
   if (settings.share_auto_folders !== '') {
-    const folders = items.filter((x) => x.type === 'folder')
+    const folders = await listPlaces()
     const { unread } = await getSystemFolderIds()
     const ids = resolveAutoFolders(settings.share_auto_folders, folders, unread)
     const picked = folders.filter((f) => ids.includes(f.id))
     meta.settings.share_auto_system = picked.filter((f) => isSystemKind(f.kind)).map((f) => f.kind)
-    meta.settings.share_auto_folders = picked.filter((f) => !isSystemKind(f.kind)).map((f) => f.name)
+    meta.settings.share_auto_folders = picked.filter((f) => f.kind === 'user').map((f) => f.name)
+    meta.settings.share_auto_collections = picked.filter((f) => f.kind === 'collection').map((f) => f.name)
   }
   return meta
 }
@@ -2084,23 +2099,25 @@ export async function undoFolderUpdate() {
 
 /**
  * 還原快速分享的兩項設定（CSV 的 #setting 列）：直接覆蓋本機。
- * share_auto_system（unread／fav）與 share_auto_folders（使用者資料夾名稱）換成 id；找不到的名稱略過。
- * 兩者都沒出現（CSV 匯出時還沒設定過）→ 不動本機的自動加入設定。
+ * share_auto_system（unread／fav）、share_auto_folders（使用者資料夾名稱）、share_auto_collections（合集名稱）換成 id；找不到的略過。
+ * 都沒出現（CSV 匯出時還沒設定過）→ 不動本機的自動加入設定。
  */
 async function importShareSettings(st) {
   if (!st || typeof st !== 'object') return
   const values = {}
   if (st.share_mode === 'open' || st.share_mode === 'quick') values.share_mode = st.share_mode
-  if (Array.isArray(st.share_auto_system) || Array.isArray(st.share_auto_folders)) {
-    const folders = await listFolders()
+  if ([st.share_auto_system, st.share_auto_folders, st.share_auto_collections].some(Array.isArray)) {
+    const folders = await listPlaces()
     const ids = []
     for (const kind of st.share_auto_system || []) {
       const f = folders.find((x) => x.kind === kind && isSystemKind(kind))
       if (f && !ids.includes(f.id)) ids.push(f.id)
     }
-    for (const name of st.share_auto_folders || []) {
-      const f = folders.find((x) => x.kind === 'user' && x.name === name)
-      if (f && !ids.includes(f.id)) ids.push(f.id)
+    for (const [kind, names] of [['user', st.share_auto_folders], ['collection', st.share_auto_collections]]) {
+      for (const name of names || []) {
+        const f = folders.find((x) => x.kind === kind && x.name === name)
+        if (f && !ids.includes(f.id)) ids.push(f.id)
+      }
     }
     values.share_auto_folders = JSON.stringify(ids)
   }

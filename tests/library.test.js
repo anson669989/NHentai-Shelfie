@@ -455,6 +455,26 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
       expect(await lib.getBook(1)).toBeTruthy()
     })
 
+    it('新增頁與直接收藏可以選合集；最近加入會列出；完整備份還原直接收藏的合集', async () => {
+      const c = await lib.createCollection('A', [1])
+      expect(await lib.quickAdd(9, [c])).toMatchObject({ kind: 'new' })
+      expect(await lib.quickAdd(9, [c])).toMatchObject({ kind: 'already', originalFolders: [{ kind: 'collection', name: 'A' }] })
+      expect(await lib.quickAdd(2, [c])).toMatchObject({ kind: 'addFolders' })
+      expect(await list([c], 'position')).toEqual([1, 9, 2])
+      expect((await lib.listRecentBooks()).find((b) => b.gallery_id === 9).folders).toEqual([{ kind: 'collection', name: 'A' }])
+      await lib.setShareAutoFolders([c, c])
+      expect(lib.settings.share_auto_folders).toBe(JSON.stringify([c]))
+      await idle()
+      await lib.exportCsv()
+      const csv = [...h.files].find(([k]) => /export\/nh-shelfie-\d/.test(k))[1]
+      expect(csv).toContain('#setting,share_auto_collections,A')
+      h.db = new sqlite.DatabaseSync(':memory:')
+      await boot()
+      const res = await lib.previewCsvImport(new File([csv], 'x.csv'))
+      await lib.commitCsvImport(res.ok, res.meta)
+      expect(lib.settings.share_auto_folders).toBe(JSON.stringify([(await lib.listCollections())[0].id]))
+    })
+
     it('三種篩選方式，可和資料夾混用', async () => {
       const f = await lib.createFolder('F')
       const a = await lib.createCollection('A', [1, 2])

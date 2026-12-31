@@ -62,6 +62,7 @@ describe('resolveAutoFolders', () => {
   })
   it('只留存在的 id、去重、保持順序', () => {
     expect(resolveAutoFolders('[5,2,2,99,"1"]', folders, 1)).toEqual([5, 2, 1])
+    expect(resolveAutoFolders('["c:5",5,"c:9"]', [...folders, { id: 'c:5' }], 1)).toEqual(['c:5', 5]) // 合集；已刪除的略過
   })
   it('壞掉的 JSON、非陣列都當成未設定', () => {
     expect(resolveAutoFolders('{oops', folders, 1)).toEqual([1])

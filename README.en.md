@@ -26,14 +26,23 @@
 - **Add from your browser**: tap "Share" on a gallery page and pick NH Shelfie. The ID is filled in for you
 - **Save instantly**: switch sharing to "Save instantly" and you never leave the browser — you just see "Saved"
 
+### 📖 Browse & discover
+- **Details page**: tap a cover to see the full title, page count, note and all tags, and add or remove folders
+- **Explore by tag**: tap a tag to list your saved books with it; long-press to search the website, optionally limited to one language
+- **Collections**: keep a series together in volume order and jump to the previous or next volume; they fold away in menus so folders stay easy to reach
+- **Find series automatically**: suggestions based on title and artist — compare covers, delete duplicates, and confirm before anything is created
+- **Random pick**: can't decide? Draw one from the books currently listed
+
 ### 📁 Organize & search
 - **Folders**: put one book in several folders
 - **Unread & Favorites**: new books land in Unread automatically — remove them when you're done; keep the ones you love in ⭐ Favorites
 - **Manage folders & dividers**: drag to reorder, rename, and group folders with dividers
 - **Search**: find books by title, note, or ID
-- **Tag filters**: filter by nhentai tag, artist, or group
+- **Tag filters**: filter by nhentai tag, artist, group, character, or category
 - **Tag translation**: the tag filter can show Chinese or Japanese names (following the app language); search by either the original or the translation
 - **Multi-select**: long-press a cover to sort, remove, or delete several books at once
+- **Re-sort with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind
+- **Clear empty folders**: see the list first, then delete them in one go
 - **Notes**: add a note to any book and optionally show it under the cover
 
 ### 🔒 Privacy
@@ -43,11 +52,7 @@
 ### 🛠️ More
 - **Four languages**: 繁體中文, 简体中文, English, 日本語
 - **Choose how links open**: external browser or in-app browser
-- **Details page**: tap a cover to see the full title, page count, note and tags; tap a tag to list your saved items with it, long-press to search the website
-- **Collections**: keep a series together in volume order, with suggestions based on title and artist
-- **Random pick**: draw one from the items currently listed
-- **Sort folders with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind; empty folders can be cleared in one go
-- **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites and sharing settings come along too)
+- **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections and sharing settings come along too)
 - **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
 
 
@@ -66,7 +71,8 @@
 1. **Download and install**: open "Download the latest APK" above on your phone, download `nh-shelfie.apk` and tap it to install.
 2. **Add your first item**: in the Add tab, enter an ID (e.g. `228922` or `#228922`) and tap Add. Or tap Share on a browser page and choose NH Shelfie; set Settings → Sharing to "Save instantly" to save without leaving the browser.
 3. **Sort it**: pick folders before adding (your last choice is remembered). Later, tap "⋮" on a cover → Folders, or long-press covers to select several and sort them at once.
-4. **Find things**: on the Library tab, type a tag / artist / group in the first row and tick it; type a title, note or ID in the second row; the folder filter lets you tick several folders. Both filters have a "Mode": Exclude, Any or All. "Clear all" at the top-right of each drop-down unticks everything in one tap.
+4. **Open it**: tap a cover for the details page, then tap Open web page. To skip the details page, set "Tapping a cover" to Web page in Settings.
+5. **Find things**: on the Library tab, type a tag, artist, group, character or category in the first row and tick it; type a title, note or ID in the second row; the folder filter lets you tick several folders. Both filters have a "Mode": Exclude, Any or All. "Clear all" at the top-right of each drop-down unticks everything in one tap.
 
 ## ❓ FAQ
 
@@ -91,7 +97,22 @@ Your list, folders and covers are stored in the app's private storage on this ph
 <details>
 <summary><b>How do I move to a new phone?</b></summary>
 
-Old phone: Settings → Data → Export CSV, then save it to cloud storage or send it to yourself. New phone: install the app, then Settings → Data → Import CSV. Folders (including their order and dividers), Unread / Favorites and sharing settings are restored, and titles and covers are downloaded again automatically.
+Old phone: Settings → Data → Export CSV, then save it to cloud storage or send it to yourself. New phone: install the app, then Settings → Data → Import CSV. Folders (including their order and dividers), Unread / Favorites, collections and sharing settings are restored, and titles and covers are downloaded again automatically.
+</details>
+
+<details>
+<summary><b>Can I have an AI or another tool re-sort my folders?</b></summary>
+
+1. First make a full backup: Settings → Data → Export CSV.
+2. Tap "Export CSV for organizing" and give the file to your tool. It is effectively your collection list, so be careful who you share it with.
+3. Ask it to edit only the `folders` column: separate several folders with `|`, leave it blank for Uncategorized. Keep `gallery_id` and the rows starting with `#` as they are.
+4. Tap Import CSV and choose to update folders of saved books. Books not in the file stay as they are, and you can undo the update.
+</details>
+
+<details>
+<summary><b>How accurate is "Find possible collections"?</b></summary>
+
+It only looks at titles and artists, so it makes mistakes and misses sequels with very different titles. Nothing is created until you confirm. Several versions of one volume are grouped so you can compare covers and delete the extras. Add anything it missed from "⋮" → Folders.
 </details>
 
 <details>
@@ -110,10 +131,12 @@ To keep going while you use your phone, turn on **Background download** in Setti
 
 All data lives only on your phone. The app collects and uploads nothing, has no ads or analytics, and needs no login.
 
-The app connects to only two places, and never sends your collection to either:
+On its own, the app connects to only two places, and never sends your collection to either:
 
 1. **nhentai**: to fetch public titles, tags and covers.
 2. **GitHub**: only when "Tag translation" is on, to download a public translation data file at most once a day (Chinese data for a Chinese app language, Japanese data for Japanese; nothing for English).
+
+When you tap Open web page or long-press a tag to search, your browser opens a page on nhentai.
 
 ## 🙏 Credits & licenses
 

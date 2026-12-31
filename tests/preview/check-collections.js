@@ -8,6 +8,7 @@ import { openClassifySheet, pickFoldersDialog } from '/src/components/bookAction
 import { openCollectionMenu } from '/src/components/collectionManager.js'
 import { buildFolderRows } from '/src/components/folderRows.js'
 import * as lib from '/src/services/library.js'
+import { query } from '/src/services/db.js'
 import { t } from '/src/i18n.js'
 import { runBackHandler, closeTopDialog, ui } from '/src/ui.js'
 
@@ -24,6 +25,7 @@ async function until(f) {
 const closeAll = async () => {
   while (closeTopDialog()) await wait(30)
 }
+const sqlSetting = async () => (await query("SELECT value FROM settings WHERE key = 'collections_open'"))[0]?.value
 const firstCollection = async () => (await lib.listCollections())[0]
 
 export async function layout() {
@@ -44,15 +46,24 @@ export async function layout() {
         await wait(40)
         check(q('.sheet') ? '.sheet' : '.dialog', name)
       }
-      await sheet(() => q('.folder-select').click(), '資料夾篩選')
-      await closeAll()
-      await sheet(() => openFolderManager(), '管理資料夾')
-      await closeAll()
-      await sheet(() => openClassifySheet(1200), '分類')
-      await closeAll()
-      const rows = buildFolderRows(await lib.listFolderItems(), t, { collections: await lib.listCollections() })
-      await sheet(() => pickFoldersDialog(t('select.classify'), rows), '批次分類')
-      await closeAll()
+      for (const fold of ['0', '1']) {
+        settings.collections_open = fold // 合集摺疊／展開
+        await sheet(() => q('.folder-select').click(), '資料夾篩選' + fold)
+        await closeAll()
+        await sheet(() => openFolderManager(), '管理資料夾' + fold)
+        await closeAll()
+        await sheet(() => openClassifySheet(1200), '分類' + fold)
+        await closeAll()
+        const rows = buildFolderRows(await lib.listFolderItems(), t, { collections: await lib.listCollections() })
+        await sheet(() => pickFoldersDialog(t('select.classify'), rows), '批次分類' + fold)
+        await closeAll()
+        goTab('add')
+        await until(() => q('.folder-pick .select-like')?.offsetParent)
+        await sheet(() => q('.folder-pick .select-like').click(), '新增頁資料夾' + fold)
+        await closeAll()
+        goTab('folders')
+        await wait(40)
+      }
       const c = await firstCollection()
       await sheet(() => openCollectionMenu(c), '合集選單')
       q('.sheet .sheet-item').click()
@@ -73,7 +84,7 @@ export async function layout() {
       goTab('folders')
     }
   }
-  Object.assign(settings, { language: 'zh-TW', dark_mode: 'light' })
+  Object.assign(settings, { language: 'zh-TW', dark_mode: 'light', collections_open: '0' })
   return { size: `${innerWidth}x${innerHeight}`, checks, count: problems.length, problems: problems.slice(0, 10) }
 }
 
@@ -84,6 +95,49 @@ export async function flow() {
   await until(() => q('.cover-cell'))
   const cover = (i) => qa('.cover-cell .cover-id')[i].textContent.trim()
   const row = (text) => qa('.sheet .sheet-item').find((e) => e.textContent.includes(text))
+  // 0. 合集預設摺疊；在一個選單展開，其他選單跟著展開；摺疊時顯示已選幾個
+  settings.collections_open = '0'
+  q('.folder-select').click()
+  await until(() => q('.sheet-fold'))
+  expect(!row('合集二'), '合集沒有預設摺疊')
+  expect(row('新增合集'), '資料夾頁不能新增合集')
+  q('.sheet-fold').click()
+  await until(() => row('合集二'))
+  await closeAll()
+  openClassifySheet(1)
+  await until(() => q('.sheet-fold'))
+  expect(row('合集二'), '其他選單沒有跟著展開')
+  q('.sheet-fold').click()
+  await until(() => !row('合集二'))
+  expect(q('.sheet-fold-picked'), '摺疊時沒有顯示已選的合集')
+  await closeAll()
+  expect((await sqlSetting()) === '0', '摺疊狀態沒有存起來')
+  // 新增頁：建立合集後自動勾選，加入的書進到合集
+  goTab('add')
+  await until(() => q('.folder-pick .select-like')?.offsetParent)
+  q('.folder-pick .select-like').click()
+  await until(() => row('新增合集'))
+  row('新增合集').click()
+  await until(() => q('.dialog input'))
+  q('.dialog input').value = '測試合集'
+  q('.dialog input').dispatchEvent(new Event('input'))
+  q('.dialog .btn.primary').click()
+  await until(() => q('.sheet-fold-picked'))
+  await closeAll()
+  expect(q('.folder-select-name').textContent.includes('測試合集') || qa('.folder-select-name').some((e) => e.textContent.includes('測試合集')), '新增頁沒有顯示選到的合集')
+  q('.id-input').value = '777001'
+  q('.id-input').dispatchEvent(new Event('input'))
+  await wait(60)
+  q('.id-row .btn.primary').click()
+  await until(() => q('.recent-row')?.textContent.includes('777001'))
+  expect(q('.recent-row').textContent.includes('測試合集'), '最近加入沒有顯示合集')
+  const made0 = (await lib.listCollections()).at(-1)
+  expect(made0.name === '測試合集' && made0.n === 1, '新增頁加入的書沒有進合集')
+  await lib.deleteBooks([777001])
+  await lib.deleteCollection(made0.id)
+  goTab('folders')
+  await wait(100)
+  settings.collections_open = '1'
   // 1. 只選「合集二」：依集數、排序停用
   q('.folder-select').click()
   await until(() => row('合集二'))

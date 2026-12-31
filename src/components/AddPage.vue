@@ -79,9 +79,9 @@ import QueueBanner from './QueueBanner.vue'
 import BookRow from './BookRow.vue'
 import {
   getBook,
-  getBookFolders,
+  getBookPlaces,
   quickAdd,
-  listFolders,
+  listPlaces,
   listRecentBooks,
   dataVersion,
   sharedInput,
@@ -100,19 +100,19 @@ const inputEl = ref(null)
 const raw = ref('')
 const saving = ref(false)
 const dup = ref(null)
-const folders = ref([])
+const folders = ref([]) // 資料夾＋合集
 const selected = ref([])
 const recent = shallowRef([])
 
 /** 顯示備註與媽媽模式（最近加入） */
 const view = computed(() => viewOptions(settings, 'add'))
 const parsedId = computed(() => parseGalleryId(raw.value))
-/** 資料夾顯示文字：未分類（沒有使用者資料夾時）→ 未讀 → 典藏 → 使用者資料夾 */
+/** 資料夾顯示文字：未分類（沒有使用者資料夾時）→ 未讀 → 典藏 → 使用者資料夾 → 合集 */
 const folderNames = (list) => bookFolderLabels(list, t).join('、')
 const selectedNames = computed(() => folderNames(folders.value.filter((f) => selected.value.includes(f.id))))
 
 async function loadFolders() {
-  folders.value = await listFolders()
+  folders.value = await listPlaces()
   let last = []
   try {
     last = JSON.parse(settings.last_folders || '[]')
@@ -160,7 +160,7 @@ async function checkDuplicate() {
   }
   const book = await getBook(id)
   if (parsedId.value !== id) return
-  dup.value = book ? { book, folders: await getBookFolders(id) } : null
+  dup.value = book ? { book, folders: await getBookPlaces(id) } : null
 }
 
 function onPaste() {
@@ -189,7 +189,7 @@ async function pickFolders() {
     toggle: (id) =>
       applySelected(selected.value.includes(id) ? selected.value.filter((v) => v !== id) : [...selected.value, id]),
     onCreated: async (id) => {
-      folders.value = await listFolders()
+      folders.value = await listPlaces()
       if (!selected.value.includes(id)) await applySelected([...selected.value, id]) // 建立後自動勾選
     },
   })
@@ -198,7 +198,7 @@ async function pickFolders() {
 /** 灰色重新載入鈕：資料夾回到預設＝只有「未讀」（沒有自建資料夾所以也是「未分類」） */
 async function resetFolders() {
   try {
-    if (!folders.value.length) folders.value = await listFolders()
+    if (!folders.value.length) folders.value = await listPlaces()
     const unread = folders.value.find((f) => f.kind === 'unread')
     await applySelected(unread ? [unread.id] : [])
   } catch (err) {

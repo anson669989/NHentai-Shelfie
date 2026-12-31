@@ -93,7 +93,8 @@ export async function flow() {
   const bookTop = q('.book-body').scrollTop
   const tagBtn = () => q('.book-sec button.chip:not(.add)')
   tagBtn().click()
-  await until(() => !q('.book-page') && count() !== all)
+  const num = (x) => x.replace(/\D/g, '')
+  await until(() => !q('.book-page') && num(count()) !== num(all)) // 文字會先變成「找到」，數字要等查詢完成
   const tagCount = count()
   expect(settings.folder_filter === savedFilter, '暫時篩選寫進了設定')
   await wait(60)

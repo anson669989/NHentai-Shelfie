@@ -80,3 +80,11 @@ describe('planAdd：按「加入」只做本機判斷', () => {
     expect(planAdd(null, [3, 3])).toEqual({ kind: 'new', folderIds: [3] })
   })
 })
+
+describe('planAdd：合集鍵 c:ID', () => {
+  it('新書照原樣帶入；已收藏的只補還沒加入的合集', () => {
+    expect(planAdd(null, ['c:2', 1, 'c:2', 'c:x'])).toEqual({ kind: 'new', folderIds: ['c:2', 1] })
+    expect(planAdd({ folderIds: [1, 'c:2'] }, [1, 'c:2'])).toEqual({ kind: 'already' })
+    expect(planAdd({ folderIds: [2] }, [2, 'c:2'])).toMatchObject({ kind: 'addFolders', toAdd: ['c:2'] })
+  })
+})
