@@ -10,28 +10,37 @@ import {
   removeBooksFromFolder,
   deleteBooks,
   refreshBook,
-  openUrlFor,
   openBookPage,
   setNote,
 } from '../services/library.js'
 import { normalizeNote } from '../services/parse.js'
+import { E } from '../services/errors.js'
+import { settings } from '../services/settings.js'
 import { t, errText } from '../i18n.js'
 import { actionSheet, confirmDialog, promptDialog, checklistDialog, toast } from '../ui.js'
 import { folderLabel, buildFolderRows } from './folderRows.js'
+import { openBookView } from './nav.js'
 
-/** 依設定「開啟網頁方式」開該本網頁；開不起來就複製連結並提示 */
-export async function openBook(book) {
-  let url
+/** 點封面／最近加入：依設定進展示頁（預設）或直接開網頁 */
+export function tapBook(book, from) {
+  if (settings.cover_tap === 'web') openBook(book)
+  else openBookView(book.gallery_id, { from })
+}
+
+/** 依設定「開啟網頁方式」開該本網頁 */
+export const openBook = (book) => openOrCopy(() => openBookPage(book.gallery_id))
+
+/** 開網頁；瀏覽器開不起來就複製連結並提示（網址不合法時只顯示錯誤） */
+export async function openOrCopy(open) {
   try {
-    url = openUrlFor(book.gallery_id)
-    await openBookPage(book.gallery_id)
+    await open()
   } catch (err) {
-    if (!url) {
+    if (!err?.url || err.code === E.ENDPOINT_INVALID) {
       toast(errText(err))
       return
     }
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(err.url)
     } catch {
       /* ignore */
     }
@@ -111,7 +120,7 @@ export async function liveFolderSheet(title, { getSelected, toggle, onCreated })
 }
 
 /** ⋮ →「分類」：勾選或取消立刻寫入資料庫（以資料庫為準回傳勾選結果；失敗時錯誤往外丟、勾選不變） */
-async function openClassifySheet(bookId) {
+export async function openClassifySheet(bookId) {
   const current = async () => (await getBookFolders(bookId)).map((f) => f.id)
   await liveFolderSheet(t('book.classify'), {
     getSelected: current,

@@ -94,9 +94,10 @@ watch(query, () => {
   shown.value = PAGE
   if (listEl.value) listEl.value.scrollTop = 0
 })
-/** 收合時輸入框顯示的「已選 N 個」；篩選方式不是預設（全部符合）時在前面標出來，例如「排除：已選 2 個」 */
+/** 收合時輸入框顯示「已選 N 個」（只選一個就顯示名稱）；篩選方式不是預設（全部符合）時在前面標出來，例如「排除：已選 2 個」 */
 const selectedText = computed(() => {
-  const text = t('filter.tagsSelected', { n: props.modelValue.length })
+  const one = props.modelValue.length === 1 && props.options.find((o) => o.id === props.modelValue[0])
+  const text = one ? one.label || one.name : t('filter.tagsSelected', { n: props.modelValue.length })
   return props.mode === DEFAULT_TAG_MODE ? text : t('filter.modePrefix', { mode: t('filter.mode.' + props.mode), text })
 })
 

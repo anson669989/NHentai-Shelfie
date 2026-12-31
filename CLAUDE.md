@@ -22,6 +22,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 
 - `src/components/*.vue`：介面層，只呼叫服務層，不直接碰 DB、檔案、網路
 - `src/components/bookActions.js`：「⋮」單本選單（含備註）與開網頁，資料夾頁與新增頁「最近加入」共用，不要各複製一份；`viewOptions.js`（純函式）算顯示備註／媽媽模式
+- `src/components/BookPage.vue`：書籍展示頁，蓋在原分頁上（底下的分頁**不可卸載**，捲動位置才會保留）；`nav.js`：目前分頁與「展示頁／標籤結果」的堆疊，返回一次退一層，切換分頁一律用 `goTab`；`randomBook.js`（純函式）：隨機抽書
 - `src/components/TagFilter.vue`：收藏頁標籤／作者／社團篩選（可打字＋勾選清單、右上角「全部清除」，顯示 `label || name`＝有翻譯就顯示翻譯；設定 `tag_show_original` 開啟時翻譯旁以灰色小字附註原文）；資料夾篩選用 `actionSheet` 的 `multi` 模式（勾選不關選單、標題列右邊「全部清除」）
 - `src/components/ModePicker.vue`：「篩選方式」小按鈕＋下拉選單（排除／包含任一／全部符合），標籤清單（`TagFilter`）與資料夾篩選選單（`actionSheet` 的 `multi.mode`）共用，不要各寫一份
 - `src/components/ToggleSwitch.vue`：設定頁的開關（`:checked`／`:disabled`／`@change` 直接傳給裡面的 checkbox）
@@ -32,7 +33,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - `src/services/nhSource.js`：**唯一**對 nhentai 發請求與解析的地方；站方改版只改這裡；也是唯一 import `nh-webfetch` 的地方（含接收分享的 `takeSharedText`／`onShareReceived`、快速分享的 `setQuickShareConfig`／`peekQuickShares`／`ackQuickShares`／`onQuickShareReceived`、鍵盤高度 `onKeyboardOverlap`）。使用 **API v2**（`/api/v2/galleries/{id}`、`/api/v2/cdn`，規格摘要見 `docs/tasks/archive/004-api-v2.md` 第 5 節）；舊 `/api/gallery/{id}` 已停用
 - `src/services/tagDbSource.js`：**唯一**對 GitHub 發請求的地方（標籤翻譯資料下載，中文 `'zh'`／日文 `'ja'` 兩份），不經 nhSource 的隊伍
 - `plugins/nh-webfetch/`：本地 Capacitor 外掛（Java），獨立隱藏 WebView 過 Cloudflare 後抓 API、驗證畫面、清 cookie；**nh-webfetch 也負責接收分享**：分享入口是外掛 manifest 宣告的無畫面 `ShareReceiverActivity`（ACTION_SEND，依設定轉給 MainActivity 或直接收藏），快速分享的設定與收件匣存在 `QuickShareStore`（SharedPreferences `nh_quick_share`）；另有 `openExternal`（以系統瀏覽器開網頁，Java 端再檢查 https＋nhentai 網域；JS 由 nhSource 的 `openInBrowser` 呼叫，依設定 `open_mode` 選外部瀏覽器或 Custom Tab）與鍵盤高度事件 `keyboardOverlap`（給 `src/viewport.js`）；**背景下載**：前景服務 `SyncService`（`dataSync`＋進度通知＋有逾時的 WakeLock，通知不放書名／封面／ID、鎖定畫面不顯示）、通知權限（`getNotificationPermission`／`requestNotificationPermission`）、`startBgSync`／`updateBgSync`／`stopBgSync`／`clearBgSyncNotice`、事件 `bgSyncStopped`（`user`／`timeout`／`failed`），以及原生計時 `delay`（App 在背景時節流等待用，由 nhSource 的 `sleep` 依 `pickSleep` 選用）；`cap sync` 自動納入，不需改 android/
-- `src/services/parse.js`、`csv.js`、`errors.js`、`settingsMigration.js`、`addPlan.js`、`filter.js`、`folderOrder.js`、`quickShare.js`、`tagTranslation.js`、`bgSync.js`：純函式，無 I/O，必須有單元測試（`bgSync.js`＝背景下載服務的啟停判斷 `planBgSync`、預估分鐘數 `estimateSyncMinutes`、通知文字 `fillCount`、計時方式 `pickSleep`；`filter.js`＝搜尋／篩選：資料夾多選規則、篩選方式 `FILTER_MODES`、標籤選項排序、參數化 WHERE 組裝；`folderOrder.js`＝資料夾與分隔線的合併與重排；`quickShare.js`＝快速分享的自動加入資料夾與收件匣處理；`tagTranslation.js`＝翻譯資料解析、版本判斷、批次 INSERT 語句、語言 → 資料表對照）
+- `src/services/parse.js`、`csv.js`、`errors.js`、`settingsMigration.js`、`addPlan.js`、`filter.js`、`folderOrder.js`、`quickShare.js`、`tagTranslation.js`、`bgSync.js`、`tagSearch.js`：純函式，無 I/O，必須有單元測試（`bgSync.js`＝背景下載服務的啟停判斷 `planBgSync`、預估分鐘數 `estimateSyncMinutes`、通知文字 `fillCount`、計時方式 `pickSleep`；`filter.js`＝搜尋／篩選：資料夾多選規則、篩選方式 `FILTER_MODES`、標籤選項排序、參數化 WHERE 組裝；`folderOrder.js`＝資料夾與分隔線的合併與重排；`quickShare.js`＝快速分享的自動加入資料夾與收件匣處理；`tagTranslation.js`＝翻譯資料解析、版本判斷、批次 INSERT 語句、語言 → 資料表對照）
 - `src/services/zhConvert.js`：簡 → 繁（opencc-js `cn → twp`），**動態 import**，只在更新中文翻譯時載入
 - `src/services/db.js`：連線與 schema 遷移
 - `src/locales.js`：所有介面字串（繁中 zh-TW / 简中 zh-CN / English / 日本語）四份同步，純資料（`tests/locales.test.js` 檢查四語鍵一致）；`src/i18n.js` 只放 `t()`、`errText()` 與語言偵測
@@ -45,7 +46,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 2. **不留半套資料**（「先存、後查」）：新書＋資料夾關聯一個交易寫入（`fetch_status = meta_pending`，沒有 book_raw 是正常狀態）；詳情與 book_raw 一個交易寫入；封面先存檔再更新資料庫，失敗或書已被刪就刪檔
 3. **SQL 一律參數化**，不拼字串；列表查詢不可 SELECT book_raw（單本讀取可以，例如 ⋮ 選單的完整標題）
 4. **外部文字一律純文字渲染**：禁用 v-html；CSP 在 index.html，改圖片來源要同步改 CSP
-5. **只准 HTTPS 與白名單網域**；組網址只用整數 ID 套範本（`fillTemplate`）。例外一是封面：網址＝`/api/v2/cdn` 回傳且通過 `normalizeCdnServer` 的伺服器（https、`*.nhentai.net`）＋通過 `parseCoverPath` 正則的 `cover.path`，只能經 `buildCdnUrl` 組成；path 原樣使用，不可猜副檔名（站方會封鎖）。例外二是 GitHub 的標籤翻譯資料：只准**兩個寫死的網址開頭**——`https://github.com/EhTagTranslation/Database/releases/latest/download/`（中文）與 `https://github.com/EhPanda-Team/ehpanda-tag-database/releases/latest/download/`（日文），只能經 `tagDbSource.js`（`assertTagDbUrl` 檢查）；不可用 `fetch()`、不可放寬 CSP；轉址只跟隨 `github.com` 與 `*.githubusercontent.com`
+5. **只准 HTTPS 與白名單網域**；組網址只用整數 ID 套範本（`fillTemplate`）。例外一是封面：網址＝`/api/v2/cdn` 回傳且通過 `normalizeCdnServer` 的伺服器（https、`*.nhentai.net`）＋通過 `parseCoverPath` 正則的 `cover.path`，只能經 `buildCdnUrl` 組成；path 原樣使用，不可猜副檔名（站方會封鎖）。例外二是 GitHub 的標籤翻譯資料：只准**兩個寫死的網址開頭**——`https://github.com/EhTagTranslation/Database/releases/latest/download/`（中文）與 `https://github.com/EhPanda-Team/ehpanda-tag-database/releases/latest/download/`（日文），只能經 `tagDbSource.js`（`assertTagDbUrl` 檢查）；不可用 `fetch()`、不可放寬 CSP；轉址只跟隨 `github.com` 與 `*.githubusercontent.com`例外三是標籤的官網搜尋：網址只能由 nhSource 的 `tagSearchUrl` 組成（主機與路徑寫死；類型與語言是 `tagSearch.js` 寫死的值；名稱去掉引號後編碼），只用來開瀏覽器，App 自己不請求
 6. **所有站方請求經 nhSource 的兩條節流隊伍**（`makeLane`），不可繞過：
    - **API 隊伍**（`schedule()`＝`apiLane.run`）：詳情、`/api/v2/cdn`、驗證畫面；同時 1 個、間隔 ≥ 3 秒（v2 詳情匿名上限 20 次／分鐘）
    - **圖片隊伍**（`imgLane.run`）：t1–t4 封面；同時 1 個、間隔 ≥ 1 秒（`/api/v2/docs` 對 CDN 沒有明文次數，只說持續高速會被暫時封鎖、429 當退避訊號，所以採保守 1 秒）
@@ -57,7 +58,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 10. Cloudflare challenge 特徵字串在 `parse.js` 的 `CHALLENGE_MARKERS` 與 `NhWebFetchPlugin.java` 各一份，改一邊要同步另一邊；分享文字取 ID 的規則（直接收藏用）也一樣，在 `parse.js` 的 `extractNhGalleryId` 與 `QuickShareStore.java` 的 `extractId` 各一份，要同步
 11. 底部導覽與對話框要保留 safe-area insets（Android 15 edge-to-edge）
 12. **寫檔前先建立上層資料夾**：`Filesystem.downloadFile` 不會自己建立（`recursive` 無效，會丟 ENOENT）；下載用 nhSource 的 `ensureParentDir`。檔案錯誤一律歸 `WRITE_FAILED`／`STORAGE_FULL`，不可歸成 `OFFLINE`（`classifyDownloadError`）
-13. **返回鍵順序**：關對話框 → `pushBackHandler` 註冊的處理（例如退出多選模式）→ 回資料夾頁 → 連按兩次離開
+13. **返回鍵順序**：關對話框 → `pushBackHandler` 註冊的處理（退出多選模式；展示頁／標籤結果退一層）→ 回資料夾頁 → 連按兩次離開
 14. **系統資料夾**（未讀 `kind = 'unread'`、典藏 `kind = 'fav'`）在資料庫的 `name`（`::nhs-unread::`、`::nhs-fav::`）只是佔位字串，**任何畫面都不可直接顯示**，一律經 `folderLabel`；改名／刪除／排序的 SQL 都要帶 `AND kind = 'user'`。「未分類」＝沒有加入任何 `kind = 'user'` 的資料夾。分隔線在 `folder_separators`，和使用者資料夾共用 `sort_order`，以項目鍵 `f:<id>`／`s:<id>` 識別
 15. **標籤翻譯有兩份資料**：中文 `tag_translations(type, name, zh_cn, zh_tw)`（設定鍵 `tagtr_*`）、日文 `tag_translations_ja(type, name, ja)`（設定鍵 `tagtr_ja_*`）；各自「整批取代」（DELETE＋分批 INSERT＋四個設定鍵在同一個交易），只更新**目前介面語言**那一份（英文不下載），解析結果少於 `MIN_TAGDB_ROWS` 筆就不寫入。查詢用的表名與欄位名只能來自 `tagTranslation.js` 的 `translationSource` 寫死對照表，不可把語言字串拼進 SQL；每句 INSERT 參數不可超過 999 個
 16. **原生端不可碰 SQLite**：快速分享在 `ShareReceiverActivity` 只寫 SharedPreferences 收件匣，真正寫進資料庫一律由 JS 的 `library.drainQuickShares` 做；這個 Activity 必須在 `finally` 裡 `finish()`（`Theme.NoDisplay` 的限制），不可做網路或耗時工作。背景下載的 `SyncService` 也一樣：只保活與顯示通知，不做網路、不碰資料庫，抓資料仍是 JS 的佇列
@@ -118,7 +119,8 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - 已做（006）：先存後查＋兩條節流隊伍、多選、⋮ 選單、分享加入、简体中文；schema v2＝`books.queue_seq` 與新的 `fetch_status` 值（舊 `pending` 自動轉換）
 - 已做（007）：開啟網頁方式（`open_mode`）、⋮ 選單備註、顯示備註、媽媽模式、最近加入改版、資料夾拖曳排序、收藏頁搜尋與篩選；schema v3＝`tags`／`book_tags`／`books.title_en`
 - 搜尋與篩選：`標籤` 且 `資料夾` 且 `文字`（英／日標題、備註、ID）；標籤與資料夾各有「篩選方式」（`exclude` 排除／`any` 包含任一／`all` 全部符合；標籤預設 `all`、資料夾預設 `any`）。只保留資料夾篩選與它的篩選方式（設定 `folder_filter`、`folder_filter_mode`），文字、標籤與標籤的篩選方式每次開 App 回到預設；「清除全部篩選」會把兩個篩選方式都還原成預設。資料夾篩選方式為「排除」時沒有「目前資料夾」（不顯示「從此資料夾移除」）。新書的標籤在 meta 工作者寫書名的同一個交易寫入；舊資料由 `library.backfillTags` 從 book_raw 本地分批回填（`tags_backfilled`）
-- 已取消：M4 詳情頁與標籤顯示（點封面一律開網頁，備註在 ⋮ 選單編輯；標籤只做搜尋與篩選）
+- 書籍展示頁（2026-12，取代已取消的 M4）：點封面與「最近加入」進展示頁（設定 `cover_tap`，可改成直接開網頁）；7 種標籤都顯示，`FILTER_TAG_TYPES` 五種可點（App 內暫時篩選）與長按（官網搜尋，附帶語言 `tag_search_lang`），原作與語言只顯示、也不翻譯
+- 點標籤進來的是**暫時篩選**：不寫入 `folder_filter`／`folder_filter_mode`，返回時恢復原本的篩選與捲動位置；使用者一改條件就變成正式篩選（`nav.js` 的 `keepTagView`）
 - 未做：Cloudflare 備援 3（手動指定封面）、FLAG_SECURE、App 開啟鎖
 - 背景佇列預設只在前景執行；背景下載（選用，前景服務＋通知）見規則 17 與 `docs/DEVELOPMENT.md`「背景下載」一節
 - 已做（2026-11 更新）：未讀與典藏（系統資料夾）、管理資料夾與分隔線、⋮ 選單改版、快速分享、標籤翻譯（中文＋日文）、CSV v2（含資料夾順序、分隔線、未讀／典藏、分享設定；舊 CSV 仍可匯入）

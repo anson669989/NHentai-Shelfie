@@ -53,14 +53,14 @@
       <div class="add-inner">
         <h3 class="recent-title">{{ t('add.recent') }}</h3>
         <p v-if="!recent.length" class="add-empty muted">{{ t('add.hint') }}</p>
-        <!-- 點整條開網頁；長按開「⋮」單本選單（與資料夾頁同一個） -->
+        <!-- 點整條進展示頁（或依設定開網頁）；長按開「⋮」單本選單（與資料夾頁同一個） -->
         <ul v-else class="recent-list">
           <li
             v-for="b in recent"
             :key="b.gallery_id"
             v-longpress="() => openBookMenu(b)"
             class="recent-row"
-            @click="openBook(b)"
+            @click="tapBook(b, 'add')"
           >
             <!-- 媽媽模式：有封面的書只放淺灰方塊，不載入圖片 -->
             <div v-if="view.hideCover && b.cover_path" class="recent-ph mama" />
@@ -105,7 +105,7 @@ import { settings, setSetting } from '../services/settings.js'
 import { t, errText } from '../i18n.js'
 import { toast } from '../ui.js'
 import { statusKey, isLoadingStatus } from './bookStatus.js'
-import { openBook, openBookMenu, liveFolderSheet } from './bookActions.js'
+import { tapBook, openBookMenu, liveFolderSheet } from './bookActions.js'
 import { viewOptions } from './viewOptions.js'
 import { bookFolderLabels } from './folderRows.js'
 

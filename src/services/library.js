@@ -45,6 +45,7 @@ import {
   setFetchLogger,
   setSettingWriter,
   galleryPageUrl,
+  tagSearchUrl,
   showChallenge,
   clearSession,
   getLastDetailTrace,
@@ -701,6 +702,28 @@ export async function getBookTitles(id) {
 }
 
 /**
+ * 書籍展示頁的內容：書、所在資料夾（含系統資料夾）、全部 7 種標籤、頁數；找不到這本回傳 null。
+ * 標籤的 label 和 listTagOptions 相同（翻譯開啟且有翻譯時才有值；翻譯只有標籤、作者、社團三類）。
+ */
+export async function getBookDetail(id, lang) {
+  id = Number(id)
+  const src = settings.tag_translate === '1' ? translationSource(lang) : null
+  const [books, folders, tags, meta] = await Promise.all([
+    query(`SELECT ${LIST_COLS}, b.title_en, b.title_ja FROM books b WHERE b.gallery_id = ?`, [id]),
+    getBookFolders(id),
+    query(
+      `SELECT t.id, t.type, t.name, ${src ? `tr.${src.column}` : 'NULL'} AS label
+       FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
+       ${src ? `LEFT JOIN ${src.table} tr ON tr.type = t.type AND tr.name = t.name` : ''}
+       WHERE bt.gallery_id = ? ORDER BY t.name`,
+      [id],
+    ),
+    localMeta(id),
+  ])
+  return books[0] ? { book: books[0], folders, tags, numPages: meta?.numPages ?? null } : null
+}
+
+/**
  * ⋮ 右上角「重新載入」：重新向網站查詢這本（更新書名、原始資料、標籤），再重新下載封面。
  * 只把狀態改回 meta_pending 排進背景佇列（不等網路）；舊封面保留到新封面下載成功為止（replaceCover）。
  */
@@ -714,13 +737,18 @@ export async function refreshBook(id) {
   runQueue()
 }
 
-export function openUrlFor(id) {
-  return galleryPageUrl(id)
-}
-
 /** 依設定「開啟網頁方式」開啟該本網頁；開不起來時丟錯，介面改成複製連結 */
-export async function openBookPage(id) {
-  await openInBrowser(galleryPageUrl(id), settings.open_mode === 'custom_tab' ? 'custom_tab' : 'external')
+export const openBookPage = (id) => openPage(galleryPageUrl(id))
+/** 到官網搜尋標籤；language 為空字串＝不附帶語言 */
+export const openTagSearch = (type, name, language) => openPage(tagSearchUrl(type, name, language))
+
+/** 開網頁；開不起來時丟出的錯誤帶 url，介面改成複製連結 */
+async function openPage(url) {
+  try {
+    await openInBrowser(url, settings.open_mode === 'custom_tab' ? 'custom_tab' : 'external')
+  } catch (err) {
+    throw Object.assign(toAppError(err), { url })
+  }
 }
 
 // ================= 資料夾 =================

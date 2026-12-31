@@ -22,6 +22,7 @@ import {
 } from './parse.js'
 import { settings, DEFAULT_ENDPOINTS } from './settings.js'
 import { pickSleep } from './bgSync.js'
+import { tagSearchQuery } from './tagSearch.js'
 
 const DETAIL_TIMEOUT = 10_000
 const WEBVIEW_TIMEOUT = 20_000 // 不含原生端等待 challenge 自動通過的 15 秒
@@ -164,6 +165,17 @@ function assertAllowed(url) {
 
 export function galleryPageUrl(id) {
   const url = fillTemplate(endpoint('endpoint_page'), { id: Math.trunc(Number(id)) })
+  assertAllowed(url)
+  return url
+}
+
+const SEARCH_URL = 'https://nhentai.net/search/'
+/**
+ * 標籤的官網搜尋網址（只用來開瀏覽器，App 自己不請求）。
+ * 主機與路徑寫死；關鍵字只能由 tagSearchQuery 產生（類型與語言是寫死的值），經 URLSearchParams 編碼。
+ */
+export function tagSearchUrl(type, name, language) {
+  const url = `${SEARCH_URL}?${new URLSearchParams({ q: tagSearchQuery(type, name, language) })}`
   assertAllowed(url)
   return url
 }
@@ -815,7 +827,7 @@ export const onBgSyncStopped = (cb) =>
 /**
  * 以外部瀏覽器（預設）或 App 內瀏覽器（Custom Tab）開啟網址。
  * 外部瀏覽器跑在自己的工作堆疊，從網頁「分享」回 App 時不會被 singleTask 的 MainActivity 清掉。
- * url 必須是 galleryPageUrl() 組出的網址；這裡再檢查一次 https 與白名單（外掛 Java 端也會檢查）。
+ * url 必須是 galleryPageUrl() 或 tagSearchUrl() 組出的網址；這裡再檢查一次 https 與白名單（外掛 Java 端也會檢查）。
  * 開不起來時丟出錯誤，由介面改成複製連結。
  * @param {string} url
  * @param {'external'|'custom_tab'} mode

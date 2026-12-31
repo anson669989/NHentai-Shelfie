@@ -473,3 +473,44 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; d
   padding: 0 6px 0 12px; font-size: 13px; color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .filter-result .btn { font-size: 13px; padding-top: 6px; padding-bottom: 6px; }
+.filter-count { flex: 1; min-width: 0; }
+.filter-result .random-btn { padding: 5px 10px; margin: 5px 0; }
+
+/* ---------- 書籍展示頁（BookPage.vue）：蓋在分頁上 ---------- */
+.book-page { background: var(--bg); z-index: 5; }
+.book-head { display: flex; align-items: center; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); }
+.book-head-id { flex: 1; min-width: 0; margin: 0; font-size: 16px; text-align: center; }
+.book-head-btn { width: 48px; height: 48px; flex-shrink: 0; border: 0; background: none; font-size: 22px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.book-head-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.book-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.book-inner { display: flex; flex-direction: column; gap: 16px; max-width: 720px; margin: 0 auto; padding: 14px 14px 28px; }
+.book-top { display: flex; gap: 14px; align-items: flex-start; }
+.book-cover { width: 40%; max-width: 200px; aspect-ratio: 2 / 3; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.book-cover img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.book-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.book-title { margin: 0; font-size: 17px; line-height: 1.45; }
+.book-subtitle { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.book-status { margin: 8px 0 0; font-size: 13px; color: var(--error); }
+.book-pages { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.book-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.book-actions .btn { flex: 1 1 auto; }
+.book-sec h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.book-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.book-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; max-width: 100%; min-height: 36px; padding: 6px 12px; border-radius: 18px;
+  border: 1px solid var(--border); background: var(--surface); font-size: 14px; line-height: 1.4; text-align: left;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.chip-text { min-width: 0; overflow-wrap: anywhere; }
+button.chip:active { background: var(--surface-2); }
+.chip.plain { background: none; border-style: dashed; color: var(--muted); }
+.chip.folder { padding: 0 0 0 12px; }
+.chip.add { color: var(--primary); }
+.chip-x { width: 36px; height: 34px; flex-shrink: 0; border: 0; background: none; color: var(--muted); font-size: 13px; }
+@media (max-width: 359px) {
+  .book-top { flex-direction: column; }
+  .book-cover { width: 60%; align-self: center; }
+  .book-info { width: 100%; }
+}

@@ -13,5 +13,7 @@ export function viewOptions(settings, scope) {
     hideNote: mama && settings.mama_hide_note === '1',
     // 最近加入：媽媽模式套用到新增頁時，自動隱藏每本書所在的資料夾
     hideFolders: mama && scope === 'add',
+    // 書籍展示頁：媽媽模式時標籤先收合，按一下才顯示
+    collapseTags: mama,
   }
 }

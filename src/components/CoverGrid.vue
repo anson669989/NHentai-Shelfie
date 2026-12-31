@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { coverSrc } from '../services/library.js'
 import { t } from '../i18n.js'
 import { statusKey, isLoadingStatus } from './bookStatus.js'
@@ -128,8 +128,11 @@ function onScroll() {
 let ro = null
 onMounted(() => {
   ro = new ResizeObserver(() => {
-    width.value = scroller.value?.clientWidth || 0
-    viewH.value = scroller.value?.clientHeight || 0
+    // 分頁被切走（display: none）時寬高是 0：保留原本的尺寸，切回來捲動位置才不會跑掉
+    if (!scroller.value?.clientWidth) return
+    width.value = scroller.value.clientWidth
+    viewH.value = scroller.value.clientHeight
+    nextTick(applyWanted)
   })
   ro.observe(scroller.value)
 })
@@ -143,9 +146,25 @@ watch(
   },
 )
 
+/** 要恢復的捲動位置；看不到或還沒量到寬度時先記著，等 ResizeObserver 通知後再捲 */
+let wanted = null
+function applyWanted() {
+  if (wanted == null || !width.value || !scroller.value?.clientHeight) return
+  scroller.value.scrollTop = wanted
+  scrollTop.value = scroller.value.scrollTop
+  wanted = null
+}
+
 defineExpose({
   scrollToTop() {
+    wanted = null
     if (scroller.value) scroller.value.scrollTop = 0
+  },
+  // 看得到時直接讀實際位置（捲動事件可能還沒送到）；被切走時用最後記得的
+  getScroll: () => wanted ?? (scroller.value?.clientHeight ? scroller.value.scrollTop : scrollTop.value),
+  restoreScroll(top) {
+    wanted = top
+    nextTick(applyWanted)
   },
 })
 </script>

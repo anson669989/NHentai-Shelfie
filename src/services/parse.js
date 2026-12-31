@@ -146,6 +146,7 @@ export function parseGallery(json, rawFormat = 'api-v1') {
     : []
 
   const galleryId = Number.parseInt(json.id, 10)
+  const pages = Number(json.num_pages)
   return {
     galleryId: Number.isSafeInteger(galleryId) ? galleryId : null,
     mediaId,
@@ -155,6 +156,7 @@ export function parseGallery(json, rawFormat = 'api-v1') {
     titleJa,
     titleEn,
     tags,
+    numPages: Number.isSafeInteger(pages) && pages > 0 ? pages : null,
   }
 }
 
@@ -333,9 +335,9 @@ export function normalizeRecentLimit(v) {
   return RECENT_LIMITS.includes(n) ? n : 20
 }
 
-/** 存進 tags 表的標籤類型（全部 7 種，日後擴充不必再遷移）；介面篩選只用 FILTER_TAG_TYPES */
+/** 存進 tags 表的標籤類型（全部 7 種，日後擴充不必再遷移）；介面篩選只用 FILTER_TAG_TYPES（原作與語言只在展示頁顯示） */
 export const TAG_TYPES = Object.freeze(['tag', 'artist', 'group', 'parody', 'character', 'language', 'category'])
-export const FILTER_TAG_TYPES = Object.freeze(['tag', 'artist', 'group'])
+export const FILTER_TAG_TYPES = Object.freeze(['tag', 'artist', 'group', 'character', 'category'])
 
 /**
  * 從詳情回應取出搜尋用欄位（api-v1 與 api-v2 結構相同：title.{english,japanese,pretty}、tags[{type,name}]）。

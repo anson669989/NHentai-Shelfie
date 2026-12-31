@@ -13,8 +13,10 @@
       <div class="filter-row">
         <TagFilter
           ref="tagFilter"
-          v-model="tagIds"
-          v-model:mode="tagMode"
+          :model-value="tagIds"
+          :mode="tagMode"
+          @update:model-value="setTags"
+          @update:mode="setTagMode"
           :options="tagOptions"
           :show-original="settings.tag_show_original === '1'"
         />
@@ -33,9 +35,10 @@
             autocomplete="off"
             :aria-label="t('filter.textPlaceholder')"
             :placeholder="t('filter.textPlaceholder')"
+            @input="onTextInput"
             @keydown.enter.prevent="$event.target.blur()"
           />
-          <button v-if="textInput" class="input-clear" type="button" :aria-label="t('filter.clear')" @click="clearText">
+          <button v-if="textInput" class="input-clear" type="button" :aria-label="t('filter.clear')" @click="clearText(), onTextInput()">
             ✕
           </button>
         </div>
@@ -47,9 +50,11 @@
       </div>
     </header>
 
-    <div v-if="!selecting && filtering" class="filter-result">
-      <span>{{ t('filter.found', { n: books.length }) }}</span>
-      <button class="btn text" @click="clearAllFilters">{{ t('filter.clearAll') }}</button>
+    <!-- 本數、清除篩選與隨機：固定一列，不浮在封面上 -->
+    <div v-if="!selecting" class="filter-result">
+      <span class="filter-count">{{ t(filtering ? 'filter.found' : 'filter.total', { n: books.length }) }}</span>
+      <button v-if="filtering" class="btn text" @click="clearAllFilters">{{ t('filter.clearAll') }}</button>
+      <button class="btn random-btn" :disabled="!books.length" @click="drawRandom">🎲 {{ t('random.pick') }}</button>
     </div>
 
     <QueueBanner />
@@ -69,7 +74,7 @@
       :selecting="selecting"
       :selected-ids="selected"
       v-bind="view"
-      @open="openBook"
+      @open="(b) => tapBook(b, 'library')"
       @longpress="startSelect"
       @toggle="toggle"
       @menu="bookMenu"
@@ -91,7 +96,7 @@
 </template>
 
 <script setup>
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import CoverGrid from './CoverGrid.vue'
 import QueueBanner from './QueueBanner.vue'
 import TagFilter from './TagFilter.vue'
@@ -124,9 +129,11 @@ import {
 } from '../services/filter.js'
 import { t, errText, currentLang } from '../i18n.js'
 import { actionSheet, confirmDialog, toast, pushBackHandler } from '../ui.js'
-import { openBook, openBookMenu, pickFoldersDialog, promptNewFolder } from './bookActions.js'
+import { tapBook, openBookMenu, pickFoldersDialog, promptNewFolder } from './bookActions.js'
 import { viewOptions } from './viewOptions.js'
 import { folderLabel, buildFolderRows } from './folderRows.js'
+import { nav, registerLibrary, keepTagView, drawRandom } from './nav.js'
+import { pickRandomId } from './randomBook.js'
 import { openFolderManager, openFolderItemMenu, findItem } from './folderManager.js'
 
 const props = defineProps({ active: Boolean })
@@ -229,7 +236,8 @@ async function reload() {
     await setFolderFilter(ff, false)
     grid.value?.scrollToTop?.()
   }
-  if (tagIds.value.length) {
+  // 標籤已經沒有書了 → 從篩選拿掉（從展示頁點進來的暫時篩選保留，顯示 0 本，不要變成全部）
+  if (tagIds.value.length && !inTagView()) {
     const known = new Set(options.map((o) => o.id))
     if (tagIds.value.some((id) => !known.has(id))) tagIds.value = tagIds.value.filter((id) => known.has(id))
   }
@@ -245,47 +253,100 @@ async function applyFilter() {
     toast(errText(e))
   }
 }
-watch(tagIds, applyFilter)
-watch(tagMode, () => {
-  if (tagIds.value.length) applyFilter() // 沒勾標籤時換篩選方式不影響結果
-})
-watch(searchText, applyFilter)
-let textTimer = null
-watch(textInput, (v) => {
-  clearTimeout(textTimer)
-  textTimer = setTimeout(() => (searchText.value = normalizeSearchText(v)), 300)
-})
+// ---- 使用者改篩選條件。從展示頁點標籤進來的是暫時篩選，一改就變成正式的（nav.js 的 keepTagView） ----
+const inTagView = () => nav.stack.some((l) => l.type === 'tag')
+async function userChanged() {
+  if (keepTagView()) await saveFolderFilter() // 暫時篩選期間設定裡仍是舊的，這裡才寫入目前的
+}
+/** 只有資料夾篩選與它的篩選方式在重開 App 後保留 */
+async function saveFolderFilter() {
+  await setSetting('folder_filter', JSON.stringify(folderFilter.value))
+  await setSetting('folder_filter_mode', folderMode.value)
+}
 
+async function setTags(ids) {
+  tagIds.value = ids
+  await userChanged()
+  await applyFilter()
+}
+async function setTagMode(mode) {
+  tagMode.value = mode
+  await userChanged()
+  if (tagIds.value.length) await applyFilter() // 沒勾標籤時換篩選方式不影響結果
+}
+
+let textTimer = null
+function onTextInput() {
+  clearTimeout(textTimer)
+  textTimer = setTimeout(async () => {
+    const text = normalizeSearchText(textInput.value)
+    if (text === searchText.value) return
+    searchText.value = text
+    await userChanged()
+    await applyFilter()
+  }, textInput.value ? 300 : 0)
+}
 function clearText() {
   clearTimeout(textTimer)
   textInput.value = ''
-  searchText.value = ''
 }
 
 async function setFolderFilter(value, apply = true) {
   folderFilter.value = normalizeFolderFilter(value)
-  await setSetting('folder_filter', JSON.stringify(folderFilter.value)) // 只有資料夾篩選在重開 App 後保留
+  keepTagView()
+  await saveFolderFilter()
   if (apply) await applyFilter()
 }
 
 /** 換資料夾的篩選方式（記在設定）；回傳實際套用的值給選單顯示 */
 async function setFolderMode(mode) {
   folderMode.value = normalizeFilterMode(mode, DEFAULT_FOLDER_MODE)
-  await setSetting('folder_filter_mode', folderMode.value)
+  keepTagView()
+  await saveFolderFilter()
   if (!isAllFolders(folderFilter.value)) await applyFilter() // 「全部」時換篩選方式不影響結果
   return folderMode.value
 }
 
+/** 一次換掉所有篩選條件（不寫設定）並重新查詢 */
+async function applyState(s) {
+  clearTimeout(textTimer)
+  tagFilter.value?.hide()
+  exitSelect()
+  folderFilter.value = normalizeFolderFilter(s.folders, folders.value.map((f) => f.id)) // 期間被刪除的資料夾拿掉
+  folderMode.value = s.folderMode
+  tagIds.value = s.tagIds
+  tagMode.value = s.tagMode
+  textInput.value = searchText.value = s.text
+  try {
+    await loadBooks()
+    await nextTick() // 從「沒有結果」變成有書時，封面牆要等重畫才存在
+    grid.value?.restoreScroll?.(s.scroll)
+  } catch (e) {
+    toast(errText(e))
+  }
+}
+const NO_FILTER = { folders: ['all'], folderMode: DEFAULT_FOLDER_MODE, tagIds: [], tagMode: DEFAULT_TAG_MODE, text: '', scroll: 0 }
+let lastRandom = null
+registerLibrary({
+  snapshot: () => ({
+    folders: folderFilter.value,
+    folderMode: folderMode.value,
+    tagIds: tagIds.value,
+    tagMode: tagMode.value,
+    text: normalizeSearchText(textInput.value),
+    scroll: grid.value?.getScroll?.() || 0,
+  }),
+  showTag: (id) => applyState({ ...NO_FILTER, tagIds: [id] }),
+  restore: applyState,
+  pickRandom: () => (lastRandom = pickRandomId(books.value, lastRandom)),
+})
+
 /** 「清除全部篩選」：勾選、文字都清掉，兩個篩選方式也回到預設 */
 async function clearAllFilters() {
-  tagFilter.value?.hide()
-  tagIds.value = []
-  tagMode.value = DEFAULT_TAG_MODE
-  clearText()
+  keepTagView()
   try {
-    folderMode.value = DEFAULT_FOLDER_MODE
-    await setSetting('folder_filter_mode', DEFAULT_FOLDER_MODE)
-    await setFolderFilter(['all'])
+    await applyState(NO_FILTER)
+    await saveFolderFilter()
   } catch (e) {
     toast(errText(e))
   }

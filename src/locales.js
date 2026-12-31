@@ -27,7 +27,7 @@ const zhTW = {
   'settings.folders': '資料夾',
   'settings.tagTranslate': '標籤翻譯',
   'settings.tagTranslateSwitch': '標籤篩選顯示翻譯',
-  'settings.tagTranslateHint': '只影響「資料夾」頁面的標籤篩選；沒有翻譯的標籤顯示原文。翻譯有中文與日文，依介面語言顯示（英文介面顯示原文）。開啟後每天最多從 GitHub 下載一次目前語言的翻譯資料（中文約 1.3 MB、日文約 1.6 MB）。',
+  'settings.tagTranslateHint': '影響標籤篩選與書籍展示頁；沒有翻譯的標籤顯示原文。翻譯有中文與日文，依介面語言顯示（英文介面顯示原文）。開啟後每天最多從 GitHub 下載一次目前語言的翻譯資料（中文約 1.3 MB、日文約 1.6 MB）。',
   'settings.tagTrStatus': '翻譯資料：{count} 筆，{date} 更新',
   'settings.tagTrNone': '尚未下載翻譯資料',
   'settings.tagTrUpdating': '更新中…',
@@ -47,13 +47,29 @@ const zhTW = {
   'share.failed': '收藏失敗，請開啟 App 再試',
   'share.drained': '已加入剛才分享的 {n} 本',
   'filter.tagFilter': '標籤篩選',
-  'filter.tagPlaceholder': '標籤／作者／社團',
+  'filter.tagPlaceholder': "標籤／作者／角色…",
   'filter.textPlaceholder': '作品名稱／備註／ID',
   'filter.tagsSelected': '已選 {n} 個',
   'filter.clear': '全部清除',
   'filter.done': '完成',
   'filter.clearAll': '清除全部篩選',
   'filter.found': '找到 {n} 本',
+  'filter.total': "共 {n} 本",
+  'random.pick': "隨機",
+  'random.again': "再抽一本",
+  'detail.back': "返回",
+  'detail.pages': "{n} 頁",
+  'detail.openWeb': "開啟網頁",
+  'detail.addFolder': "加入資料夾",
+  'detail.showTags': "顯示標籤",
+  'detail.tagHint': "點標籤看 App 內的書；長按到官網搜尋。",
+  'detail.searchConfirm': "到官網搜尋？\n\n{type}：{name}\n附帶語言：{lang}",
+  'detail.searchGo': "搜尋",
+  'searchLang.app': "跟隨 App 語言（{lang}）",
+  'searchLang.none': "不附帶",
+  'searchLang.japanese': "日文",
+  'searchLang.chinese': "中文",
+  'searchLang.english': "英文",
   'filter.noOption': '沒有符合的選項',
   'filter.noTags': '還沒有標籤（書補完資料後才會出現）',
   'filter.noResult': '沒有符合條件的書',
@@ -62,6 +78,10 @@ const zhTW = {
   'tagType.tag': '標籤',
   'tagType.artist': '作者',
   'tagType.group': '社團',
+  'tagType.character': "角色",
+  'tagType.parody': "原作",
+  'tagType.category': "分類",
+  'tagType.language': "語言",
   'sort.added_desc': '加入時間（新→舊）',
   'sort.added_asc': '加入時間（舊→新）',
   'sort.id_desc': 'ID（大→小）',
@@ -256,6 +276,12 @@ const zhTW = {
   'settings.openMode.external': "外部瀏覽器",
   'settings.openMode.custom_tab': "App 內瀏覽器",
   'settings.openModeHint': "用外部瀏覽器時，從網頁「分享」回 App 後原本的網頁還在；App 內瀏覽器會在分享時被關掉。",
+  'settings.coverTap': "點封面時",
+  'settings.coverTap.detail': "展示頁",
+  'settings.coverTap.web': "直接開網頁",
+  'settings.coverTapHint': "「資料夾」頁面的封面和「最近加入」都適用。展示頁可以看標籤、整理資料夾，也能開網頁。",
+  'settings.searchLang': "官網搜尋附帶語言",
+  'settings.searchLangHint': "在展示頁長按標籤，會到官網搜尋那個標籤；這裡決定是否只找某種語言的書。",
   'settings.mama': "媽媽模式",
   'settings.mamaHint': "旁人看到螢幕時不尷尬。點「⋮」打開的選單照常顯示。",
   'settings.mamaDetail': "詳細設定",
@@ -317,7 +343,7 @@ const zhTW = {
 
 # 🔍 搜尋與篩選
 ## 怎麼找書？
-- 「資料夾」頁面上方第一列：打字找標籤、作者或社團，勾選後就會篩選。
+- 「資料夾」頁面上方第一列：打字找標籤、作者、社團、角色或分類，勾選後就會篩選。
 - 第二列：打書名、備註或 ID 搜尋；右邊是資料夾篩選，可以一次勾好幾個。
 ## 「篩選方式」是什麼？
 - 排除：所選的一個都沒有。
@@ -346,9 +372,17 @@ const zhTW = {
 - 下方可以一次分類、從此資料夾移除或刪除。
 - 按返回鍵退出多選。
 
-# 🌐 開啟網頁
+# 🌐 展示頁與開啟網頁
 ## 怎麼看書的網頁？
-- 點封面或「最近加入」的橫條，會開啟該本的網頁。
+- 點封面或「最近加入」的橫條進入展示頁，再按「開啟網頁」。
+- 想跳過展示頁，在「設定」頁面的「點封面時」選「直接開網頁」。
+## 展示頁可以做什麼？
+- 看完整書名、頁數、備註和所有標籤，也能加入或移出資料夾。
+- 點標籤：只列出你收藏中有這個標籤的書；按返回鍵會回到展示頁，再按一次回到原本的位置。
+- 長按標籤：到官網搜尋。要附帶哪種語言，在「設定」頁面的「官網搜尋附帶語言」選。
+- 原作與語言只供查看，點了沒有動作。
+## 不知道看哪本？
+- 按「資料夾」頁面的「隨機」，會從目前列出的書裡抽一本。
 ## 用哪個瀏覽器開？
 - 在「設定」頁面的「開啟網頁」可以選外部瀏覽器（預設）或 App 內瀏覽器。
 
@@ -428,7 +462,7 @@ const zhCN = {
   'settings.folders': '文件夹',
   'settings.tagTranslate': '标签翻译',
   'settings.tagTranslateSwitch': '标签筛选显示翻译',
-  'settings.tagTranslateHint': '只影响“文件夹”页面的标签筛选；没有翻译的标签显示原文。翻译有中文和日文，按界面语言显示（英文界面显示原文）。开启后每天最多从 GitHub 下载一次当前语言的翻译数据（中文约 1.3 MB，日文约 1.6 MB）。',
+  'settings.tagTranslateHint': '影响标签筛选与详情页；没有翻译的标签显示原文。翻译有中文和日文，按界面语言显示（英文界面显示原文）。开启后每天最多从 GitHub 下载一次当前语言的翻译数据（中文约 1.3 MB，日文约 1.6 MB）。',
   'settings.tagTrStatus': '翻译数据：{count} 条，{date} 更新',
   'settings.tagTrNone': '尚未下载翻译数据',
   'settings.tagTrUpdating': '更新中…',
@@ -448,13 +482,29 @@ const zhCN = {
   'share.failed': '收藏失败，请打开 App 再试',
   'share.drained': '已添加刚才分享的 {n} 本',
   'filter.tagFilter': '标签筛选',
-  'filter.tagPlaceholder': '标签／作者／社团',
+  'filter.tagPlaceholder': "标签／作者／角色…",
   'filter.textPlaceholder': '作品名称／备注／ID',
   'filter.tagsSelected': '已选 {n} 个',
   'filter.clear': '全部清除',
   'filter.done': '完成',
   'filter.clearAll': '清除全部筛选',
   'filter.found': '找到 {n} 本',
+  'filter.total': "共 {n} 本",
+  'random.pick': "随机",
+  'random.again': "再抽一本",
+  'detail.back': "返回",
+  'detail.pages': "{n} 页",
+  'detail.openWeb': "打开网页",
+  'detail.addFolder': "加入文件夹",
+  'detail.showTags': "显示标签",
+  'detail.tagHint': "点标签看 App 内的本子；长按到官网搜索。",
+  'detail.searchConfirm': "到官网搜索？\n\n{type}：{name}\n附带语言：{lang}",
+  'detail.searchGo': "搜索",
+  'searchLang.app': "跟随 App 语言（{lang}）",
+  'searchLang.none': "不附带",
+  'searchLang.japanese': "日文",
+  'searchLang.chinese': "中文",
+  'searchLang.english': "英文",
   'filter.noOption': '没有符合的选项',
   'filter.noTags': '还没有标签（本子补完资料后才会出现）',
   'filter.noResult': '没有符合条件的本子',
@@ -463,6 +513,10 @@ const zhCN = {
   'tagType.tag': '标签',
   'tagType.artist': '作者',
   'tagType.group': '社团',
+  'tagType.character': "角色",
+  'tagType.parody': "原作",
+  'tagType.category': "分类",
+  'tagType.language': "语言",
   'sort.added_desc': '添加时间（新→旧）',
   'sort.added_asc': '添加时间（旧→新）',
   'sort.id_desc': 'ID（大→小）',
@@ -657,6 +711,12 @@ const zhCN = {
   'settings.openMode.external': "外部浏览器",
   'settings.openMode.custom_tab': "App 内浏览器",
   'settings.openModeHint': "用外部浏览器时，从网页“分享”回 App 后原来的网页还在；App 内浏览器会在分享时被关掉。",
+  'settings.coverTap': "点封面时",
+  'settings.coverTap.detail': "详情页",
+  'settings.coverTap.web': "直接打开网页",
+  'settings.coverTapHint': "“文件夹”页面的封面和“最近添加”都适用。详情页可以看标签、整理文件夹，也能打开网页。",
+  'settings.searchLang': "官网搜索附带语言",
+  'settings.searchLangHint': "在详情页长按标签，会到官网搜索该标签；这里决定是否只找某种语言的本子。",
   'settings.mama': "妈妈模式",
   'settings.mamaHint': "旁人看到屏幕时不尴尬。点“⋮”打开的菜单照常显示。",
   'settings.mamaDetail': "详细设置",
@@ -718,7 +778,7 @@ const zhCN = {
 
 # 🔍 搜索与筛选
 ## 怎么找本子？
-- “文件夹”页面顶部第一行：输入文字查找标签、作者或社团，勾选后即可筛选。
+- “文件夹”页面顶部第一行：输入文字查找标签、作者、社团、角色或分类，勾选后即可筛选。
 - 第二行：输入标题、备注或 ID 搜索；右边是文件夹筛选，可以一次勾选多个。
 ## “筛选方式”是什么？
 - 排除：所选的一个都没有。
@@ -747,9 +807,17 @@ const zhCN = {
 - 底部可以批量分类、从此文件夹移除或删除。
 - 按返回键退出多选。
 
-# 🌐 打开网页
+# 🌐 详情页与打开网页
 ## 怎么看本子的网页？
-- 点封面或“最近添加”的横条，会打开对应的网页。
+- 点封面或“最近添加”的横条进入详情页，再点“打开网页”。
+- 想跳过详情页，在“设置”页面的“点封面时”选“直接打开网页”。
+## 详情页可以做什么？
+- 看完整标题、页数、备注和所有标签，也能加入或移出文件夹。
+- 点标签：只列出你收藏中有这个标签的本子；按返回键会回到详情页，再按一次回到原来的位置。
+- 长按标签：到官网搜索。要附带哪种语言，在“设置”页面的“官网搜索附带语言”选。
+- 原作与语言只供查看，点了没有动作。
+## 不知道看哪本？
+- 点“文件夹”页面的“随机”，会从当前列出的本子里抽一本。
 ## 用哪个浏览器打开？
 - 在“设置”页面的“打开网页”可以选外部浏览器（默认）或 App 内浏览器。
 
@@ -829,7 +897,7 @@ const en = {
   'settings.folders': 'Folders',
   'settings.tagTranslate': 'Tag translation',
   'settings.tagTranslateSwitch': 'Show translated names in the tag filter',
-  'settings.tagTranslateHint': 'Only affects the tag filter on the Folders page; tags without a translation stay as they are. Chinese and Japanese translations are available and follow the app language (English shows the original tags). When on, translation data for the current language (about 1.3 MB for Chinese, 1.6 MB for Japanese) is downloaded from GitHub at most once a day.',
+  'settings.tagTranslateHint': 'Affects the tag filter and the details page; tags without a translation stay as they are. Chinese and Japanese translations are available and follow the app language (English shows the original tags). When on, translation data for the current language (about 1.3 MB for Chinese, 1.6 MB for Japanese) is downloaded from GitHub at most once a day.',
   'settings.tagTrStatus': 'Translation data: {count} entries, updated {date}',
   'settings.tagTrNone': 'Translation data not downloaded yet',
   'settings.tagTrUpdating': 'Updating…',
@@ -849,13 +917,29 @@ const en = {
   'share.failed': "Couldn't save. Open the app and try again",
   'share.drained': 'Added {n} shared item(s)',
   'filter.tagFilter': 'Tag filter',
-  'filter.tagPlaceholder': 'Tag / artist / group',
+  'filter.tagPlaceholder': "Tag, artist…",
   'filter.textPlaceholder': 'Title / note / ID',
   'filter.tagsSelected': '{n} selected',
   'filter.clear': 'Clear all',
   'filter.done': 'Done',
   'filter.clearAll': 'Clear all filters',
   'filter.found': '{n} found',
+  'filter.total': "{n} items",
+  'random.pick': "Random",
+  'random.again': "Another one",
+  'detail.back': "Back",
+  'detail.pages': "{n} pages",
+  'detail.openWeb': "Open web page",
+  'detail.addFolder': "Add to folder",
+  'detail.showTags': "Show tags",
+  'detail.tagHint': "Tap a tag to see your saved items; long-press to search the website.",
+  'detail.searchConfirm': "Search the website?\n\n{type}: {name}\nLanguage: {lang}",
+  'detail.searchGo': "Search",
+  'searchLang.app': "App language ({lang})",
+  'searchLang.none': "None",
+  'searchLang.japanese': "Japanese",
+  'searchLang.chinese': "Chinese",
+  'searchLang.english': "English",
   'filter.noOption': 'No matching options',
   'filter.noTags': 'No tags yet (they appear after book info is fetched)',
   'filter.noResult': 'No books match these filters',
@@ -864,6 +948,10 @@ const en = {
   'tagType.tag': 'Tag',
   'tagType.artist': 'Artist',
   'tagType.group': 'Group',
+  'tagType.character': "Character",
+  'tagType.parody': "Parody",
+  'tagType.category': "Category",
+  'tagType.language': "Language",
   'sort.added_desc': 'Added (newest)',
   'sort.added_asc': 'Added (oldest)',
   'sort.id_desc': 'ID (high→low)',
@@ -1058,6 +1146,12 @@ const en = {
   'settings.openMode.external': "External browser",
   'settings.openMode.custom_tab': "In-app browser",
   'settings.openModeHint': "With the external browser, the page stays open after you share it back to the app; the in-app browser closes when you share.",
+  'settings.coverTap': "Tapping a cover",
+  'settings.coverTap.detail': "Details page",
+  'settings.coverTap.web': "Web page",
+  'settings.coverTapHint': "Applies to covers on the Folders page and to \"Recently added\". The details page shows tags and folders, and can open the web page.",
+  'settings.searchLang': "Language for website search",
+  'settings.searchLangHint': "Long-pressing a tag on the details page searches for it on the website; choose whether to limit results to one language.",
   'settings.mama': "Privacy mode",
   'settings.mamaHint': "Nothing awkward if someone glances at your screen. The \"⋮\" menu still shows everything.",
   'settings.mamaDetail': "Details",
@@ -1119,7 +1213,7 @@ const en = {
 
 # 🔍 Search and filters
 ## How do I find an item?
-- First row of the Folders page: type to find a tag, artist or group, then tick it to filter.
+- First row of the Folders page: type to find a tag, artist, group, character or category, then tick it to filter.
 - Second row: search by title, note or ID; the folder filter on the right lets you tick several folders.
 ## What is "Mode"?
 - Exclude: has none of the selected.
@@ -1148,9 +1242,17 @@ const en = {
 - Use the bottom bar to add to folders, remove from this folder or delete.
 - Press Back to leave multi-select.
 
-# 🌐 Opening pages
+# 🌐 Details page and web pages
 ## How do I view an item's web page?
-- Tap a cover or a row in "Recently added" to open its web page.
+- Tap a cover or a row in "Recently added" to open its details page, then tap Open web page.
+- To skip the details page, set "Tapping a cover" to Web page on the Settings page.
+## What can I do on the details page?
+- See the full title, page count, note and all tags, and add or remove folders.
+- Tap a tag to list your saved items with that tag. Press Back to return to the details page, and again to return to where you were.
+- Long-press a tag to search for it on the website. Choose the language under "Language for website search" on the Settings page.
+- Parody and language are shown for reference only.
+## Can't decide what to read?
+- Tap Random on the Folders page to pick one from the items currently listed.
 ## Which browser is used?
 - Under Opening pages on the Settings page, choose the external browser (default) or the in-app browser.
 
@@ -1230,7 +1332,7 @@ const ja = {
   'settings.folders': 'フォルダ',
   'settings.tagTranslate': 'タグ翻訳',
   'settings.tagTranslateSwitch': 'タグの絞り込みに翻訳名を表示',
-  'settings.tagTranslateHint': '「フォルダ」ページのタグ絞り込みだけに影響します。翻訳のないタグは原文のまま表示されます。翻訳は中国語と日本語があり、アプリの言語に合わせて表示されます（英語では原文のまま）。オンにすると、現在の言語の翻訳データ（中国語は約 1.3 MB、日本語は約 1.6 MB）を GitHub から 1 日 1 回まで取得します。',
+  'settings.tagTranslateHint': 'タグの絞り込みと詳細ページに影響します。翻訳のないタグは原文のまま表示されます。翻訳は中国語と日本語があり、アプリの言語に合わせて表示されます（英語では原文のまま）。オンにすると、現在の言語の翻訳データ（中国語は約 1.3 MB、日本語は約 1.6 MB）を GitHub から 1 日 1 回まで取得します。',
   'settings.tagTrStatus': '翻訳データ：{count} 件、{date} 更新',
   'settings.tagTrNone': '翻訳データは未取得です',
   'settings.tagTrUpdating': '更新中…',
@@ -1250,13 +1352,29 @@ const ja = {
   'share.failed': '保存できませんでした。アプリを開いてもう一度お試しください',
   'share.drained': '共有された {n} 件を追加しました',
   'filter.tagFilter': 'タグ絞り込み',
-  'filter.tagPlaceholder': 'タグ／作者／サークル',
+  'filter.tagPlaceholder': "タグ／作者…",
   'filter.textPlaceholder': 'タイトル／メモ／ID',
   'filter.tagsSelected': '{n} 件選択中',
   'filter.clear': 'すべて解除',
   'filter.done': '完了',
   'filter.clearAll': '絞り込みをすべて解除',
   'filter.found': '{n} 冊見つかりました',
+  'filter.total': "全 {n} 冊",
+  'random.pick': "ランダム",
+  'random.again': "もう 1 冊",
+  'detail.back': "戻る",
+  'detail.pages': "{n} ページ",
+  'detail.openWeb': "ウェブページを開く",
+  'detail.addFolder': "フォルダに追加",
+  'detail.showTags': "タグを表示",
+  'detail.tagHint': "タップでアプリ内の作品を表示、長押しで公式サイトを検索します。",
+  'detail.searchConfirm': "公式サイトで検索しますか？\n\n{type}：{name}\n追加する言語：{lang}",
+  'detail.searchGo': "検索",
+  'searchLang.app': "アプリの言語（{lang}）",
+  'searchLang.none': "なし",
+  'searchLang.japanese': "日本語",
+  'searchLang.chinese': "中国語",
+  'searchLang.english': "英語",
   'filter.noOption': '一致する候補がありません',
   'filter.noTags': 'タグはまだありません（作品情報の取得後に表示されます）',
   'filter.noResult': '条件に一致する作品がありません',
@@ -1265,6 +1383,10 @@ const ja = {
   'tagType.tag': 'タグ',
   'tagType.artist': '作者',
   'tagType.group': 'サークル',
+  'tagType.character': "キャラクター",
+  'tagType.parody': "原作",
+  'tagType.category': "カテゴリー",
+  'tagType.language': "言語",
   'sort.added_desc': '追加日（新しい順）',
   'sort.added_asc': '追加日（古い順）',
   'sort.id_desc': 'ID（大きい順）',
@@ -1459,6 +1581,12 @@ const ja = {
   'settings.openMode.external': "外部ブラウザ",
   'settings.openMode.custom_tab': "アプリ内ブラウザ",
   'settings.openModeHint': "外部ブラウザなら、ページから「共有」でアプリに戻っても元のページが残ります。アプリ内ブラウザは共有時に閉じられます。",
+  'settings.coverTap': "表紙をタップしたとき",
+  'settings.coverTap.detail': "詳細ページ",
+  'settings.coverTap.web': "ウェブページ",
+  'settings.coverTapHint': "「フォルダ」ページの表紙と「最近追加」の両方に適用されます。詳細ページではタグの確認、フォルダの整理、ウェブページを開くことができます。",
+  'settings.searchLang': "公式サイト検索に加える言語",
+  'settings.searchLangHint': "詳細ページでタグを長押しすると公式サイトで検索します。結果を特定の言語だけに絞るかを選べます。",
   'settings.mama': "ママモード",
   'settings.mamaHint': "画面を見られても気まずくならないように隠します。「⋮」メニューは通常どおり表示されます。",
   'settings.mamaDetail': "詳細設定",
@@ -1520,7 +1648,7 @@ const ja = {
 
 # 🔍 検索と絞り込み
 ## 作品を探すには？
-- 「フォルダ」ページ上部の 1 行目：文字を入力してタグ・作者・サークルを探し、チェックすると絞り込まれます。
+- 「フォルダ」ページ上部の 1 行目：文字を入力してタグ・作者・サークル・キャラクター・カテゴリーを探し、チェックすると絞り込まれます。
 - 2 行目：タイトル・メモ・ID で検索します。右側はフォルダの絞り込みで、複数チェックできます。
 ## 「条件」とは？
 - 除外：選んだものを 1 つも含まない。
@@ -1549,9 +1677,17 @@ const ja = {
 - 下のバーでまとめてフォルダ追加・このフォルダから外す・削除ができます。
 - 戻るボタンで終了します。
 
-# 🌐 ページを開く
+# 🌐 詳細ページとウェブページ
 ## 作品のウェブページを見るには？
-- 表紙または「最近追加」の行をタップすると、その作品のウェブページを開きます。
+- 表紙または「最近追加」の行をタップすると詳細ページが開きます。そこで「ウェブページを開く」を押します。
+- 詳細ページを省くには、「設定」ページの「表紙をタップしたとき」で「ウェブページ」を選びます。
+## 詳細ページでできることは？
+- 完全なタイトル、ページ数、メモ、すべてのタグを確認でき、フォルダの追加や解除もできます。
+- タグをタップ：保存済みの作品のうち、そのタグが付いたものだけを表示します。戻るキーで詳細ページへ、もう一度押すと元の位置へ戻ります。
+- タグを長押し：公式サイトで検索します。加える言語は「設定」ページの「公式サイト検索に加える言語」で選べます。
+- 原作と言語は表示だけで、タップしても何も起きません。
+## どれを読むか迷ったら？
+- 「フォルダ」ページの「ランダム」を押すと、表示中の作品から 1 冊選びます。
 ## どのブラウザで開く？
 - 「設定」ページの「ページを開く」で外部ブラウザ（既定）かアプリ内ブラウザを選べます。
 

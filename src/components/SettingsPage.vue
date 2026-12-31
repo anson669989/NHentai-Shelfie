@@ -92,6 +92,31 @@
           </div>
           <span class="muted small">{{ t('settings.openModeHint') }}</span>
         </div>
+        <!-- 點封面／最近加入：進展示頁或直接開網頁 -->
+        <div class="row col">
+          <span>{{ t('settings.coverTap') }}</span>
+          <div class="segmented">
+            <button
+              v-for="m in ['detail', 'web']"
+              :key="m"
+              :class="{ on: (settings.cover_tap === 'web' ? 'web' : 'detail') === m }"
+              @click="setSetting('cover_tap', m)"
+            >
+              {{ t('settings.coverTap.' + m) }}
+            </button>
+          </div>
+          <span class="muted small">{{ t('settings.coverTapHint') }}</span>
+        </div>
+        <!-- 長按標籤到官網搜尋時附帶的語言 -->
+        <div class="row col">
+          <span>{{ t('settings.searchLang') }}</span>
+          <select class="select" :value="settings.tag_search_lang" @change="setSetting('tag_search_lang', $event.target.value)">
+            <option v-for="l in SEARCH_LANGS" :key="l" :value="l">
+              {{ l === 'app' ? t('searchLang.app', { lang: t('searchLang.' + searchLanguage('app', currentLang)) }) : t('searchLang.' + l) }}
+            </option>
+          </select>
+          <span class="muted small">{{ t('settings.searchLangHint') }}</span>
+        </div>
       </div>
 
       <!-- 分享：從瀏覽器分享時，開 App 選資料夾，或不離開瀏覽器直接收藏 -->
@@ -323,6 +348,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { App as CapApp } from '@capacitor/app'
+import { SEARCH_LANGS, searchLanguage } from '../services/tagSearch.js'
 import { settings, setSetting, resetEndpoints, DEFAULT_ENDPOINTS } from '../services/settings.js'
 import {
   exportCsv,

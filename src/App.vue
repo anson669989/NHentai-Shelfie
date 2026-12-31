@@ -5,20 +5,21 @@
     </div>
     <template v-else-if="ready">
       <main class="pages">
-        <FoldersPage v-show="tab === 'folders'" :active="tab === 'folders'" />
-        <AddPage v-show="tab === 'add'" :active="tab === 'add'" />
-        <SettingsPage v-show="tab === 'settings'" :active="tab === 'settings'" />
+        <FoldersPage v-show="nav.tab === 'folders'" :active="nav.tab === 'folders'" :inert="!!currentBook" />
+        <AddPage v-show="nav.tab === 'add'" :active="nav.tab === 'add'" :inert="!!currentBook" />
+        <SettingsPage v-show="nav.tab === 'settings'" :active="nav.tab === 'settings'" />
+        <BookPage v-if="currentBook" :key="currentBook.key" :layer="currentBook" />
       </main>
       <nav class="bottom-nav">
-        <button :class="{ on: tab === 'folders' }" @click="tab = 'folders'">
+        <button :class="{ on: nav.tab === 'folders' }" @click="goTab('folders')">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" /></svg>
           <span>{{ t('nav.folders') }}</span>
         </button>
-        <button class="center" :class="{ on: tab === 'add' }" @click="tab = 'add'">
+        <button class="center" :class="{ on: nav.tab === 'add' }" @click="goTab('add')">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           <span>{{ t('nav.add') }}</span>
         </button>
-        <button :class="{ on: tab === 'settings' }" @click="tab = 'settings'">
+        <button :class="{ on: nav.tab === 'settings' }" @click="goTab('settings')">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
           <span>{{ t('nav.settings') }}</span>
         </button>
@@ -34,6 +35,8 @@ import { App as CapApp } from '@capacitor/app'
 import FoldersPage from './components/FoldersPage.vue'
 import AddPage from './components/AddPage.vue'
 import SettingsPage from './components/SettingsPage.vue'
+import BookPage from './components/BookPage.vue'
+import { nav, currentBook, goTab } from './components/nav.js'
 import DialogHost from './components/DialogHost.vue'
 import {
   initLibrary,
@@ -54,7 +57,6 @@ import { settings } from './services/settings.js'
 import { t, currentLang } from './i18n.js'
 import { closeTopDialog, runBackHandler, toast } from './ui.js'
 
-const tab = ref('folders')
 const ready = ref(false)
 const initError = ref('')
 
@@ -89,9 +91,9 @@ onMounted(async () => {
   listeners.push(
     await CapApp.addListener('backButton', () => {
       if (closeTopDialog()) return
-      if (runBackHandler()) return // 例如：退出多選模式
-      if (tab.value !== 'folders') {
-        tab.value = 'folders'
+      if (runBackHandler()) return // 例如：退出多選模式、展示頁與標籤結果退一層（nav.js）
+      if (nav.tab !== 'folders') {
+        goTab('folders')
         return
       }
       if (Date.now() - lastBack < 2000) {
@@ -184,7 +186,7 @@ watch(currentLang, (lang) => {
   setTagLang(lang) // 開關開著時，依新語言檢查一次（沒有資料就下載，有資料照 24 小時規則）
 })
 watch(sharedInput, (v) => {
-  if (v) tab.value = 'add'
+  if (v) goTab('add')
 })
 
 onBeforeUnmount(() => {

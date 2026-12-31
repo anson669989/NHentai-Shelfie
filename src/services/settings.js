@@ -26,6 +26,8 @@ export const DEFAULTS = Object.freeze({
   settings_rev: '0', // 一次性設定遷移的版本（見 migrateSettings）
   dev_mode: '0', // 1 = 顯示開發者選項（關於 → 版本 連點 7 次切換）
   open_mode: 'external', // 開網頁方式：external（系統瀏覽器）| custom_tab（App 內瀏覽器）
+  cover_tap: 'detail', // 點封面：detail（App 內的書籍展示頁）| web（直接開網頁）
+  tag_search_lang: 'app', // 長按標籤到官網搜尋時附帶的語言：app（跟隨 App 語言）| none | japanese | chinese | english
   show_note: '0', // 1 = 封面下方顯示備註
   recent_limit: '20', // 新增頁「最近加入」筆數：10 | 20 | 30 | 40 | 50
   mama_mode: '0', // 媽媽模式總開關（只能在設定頁切換）

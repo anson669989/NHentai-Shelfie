@@ -402,6 +402,33 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
     expect(covers()).toEqual([`DATA:${(await lib.getBook(1)).cover_path}`])
   })
 
+  it('書籍展示頁的資料：7 種標籤、翻譯、頁數、資料夾；篩選清單不含原作與語言', async () => {
+    const types = ['tag', 'artist', 'group', 'character', 'parody', 'category', 'language']
+    h.details.set(1, { ...detail(1), num_pages: 24, tags: types.map((type) => ({ type, name: `x ${type}` })) })
+    h.db.exec("INSERT INTO tag_translations VALUES ('tag','x tag','標cn','標tw')")
+    const f = await lib.createFolder('F')
+    await lib.quickAdd(1, [f])
+    await idle()
+    const d = await lib.getBookDetail(1, 'zh-TW')
+    expect(d.book).toMatchObject({ gallery_id: 1, title_en: '[EN] Book 1', title_ja: '本 1', fetch_status: 'ok' })
+    expect(d.numPages).toBe(24)
+    expect(d.folders.map((x) => x.name)).toEqual(['F'])
+    expect(d.tags.map((x) => x.type).sort()).toEqual([...types].sort())
+    expect(d.tags.every((x) => x.label === null)).toBe(true)
+    await lib.setSetting('tag_translate', '1')
+    expect((await lib.getBookDetail(1, 'zh-TW')).tags.filter((x) => x.label)).toMatchObject([{ type: 'tag', label: '標tw' }])
+    const options = await lib.listTagOptions('en')
+    expect(options.map((o) => o.type).sort()).toEqual(['artist', 'category', 'character', 'group', 'tag'])
+    const character = options.find((o) => o.type === 'character')
+    expect((await lib.listBooks({ folders: ['all'], tagIds: [character.id] }, 'added_desc')).map((b) => b.gallery_id)).toEqual([1])
+  })
+
+  it('書籍展示頁：還沒抓到資料的書也能開，不存在的回傳 null', async () => {
+    await lib.quickAdd(9)
+    expect(await lib.getBookDetail(9, 'en')).toMatchObject({ book: { gallery_id: 9 }, tags: [], numPages: null })
+    expect(await lib.getBookDetail(10, 'en')).toBe(null)
+  })
+
   it('標籤選項有快取：標籤沒變動時不重查，換語言或變動後重查', async () => {
     h.details.set(1, detail(1, ['a']))
     await lib.quickAdd(1)
