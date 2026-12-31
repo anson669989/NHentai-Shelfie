@@ -12,7 +12,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 ## 指令
 
 - `npm install`：安裝依賴（首次後請 commit package-lock.json）
-- `npm test`：Vitest 單元測試（改 parse.js / csv.js / addPlan.js / filter.js / folderOrder.js / quickShare.js / tagTranslation.js / tagDbSource.js / bgSync.js / locales.js / 解析邏輯後必跑）
+- `npm test`：Vitest 單元測試＋服務層整合測試（`tests/library.test.js`：用 Node 內建 SQLite 跑真的 schema 與 SQL，Node 22.13 以上才會執行；改 library.js／db.js 後必跑）（改 parse.js / csv.js / addPlan.js / filter.js / folderOrder.js / quickShare.js / tagTranslation.js / tagDbSource.js / bgSync.js / locales.js / 解析邏輯後必跑）
 - `npm run build`：建置網頁到 dist/
 - `npm run android:prepare`：build → 產生 android/ → 套用 patch → cap sync
 - 驗證 APK：推到 GitHub 由 Actions 建置（`.github/workflows/build-apk.yml`），本機不一定有 Android SDK
@@ -23,6 +23,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - `src/components/bookActions.js`：「⋮」單本選單（含備註）與開網頁，資料夾頁與新增頁「最近加入」共用，不要各複製一份；`viewOptions.js`（純函式）算顯示備註／媽媽模式
 - `src/components/TagFilter.vue`：收藏頁標籤／作者／社團篩選（可打字＋勾選清單、右上角「全部清除」，顯示 `label || name`＝有翻譯就顯示翻譯；設定 `tag_show_original` 開啟時翻譯旁以灰色小字附註原文）；資料夾篩選用 `actionSheet` 的 `multi` 模式（勾選不關選單、標題列右邊「全部清除」）
 - `src/components/ModePicker.vue`：「篩選方式」小按鈕＋下拉選單（排除／包含任一／全部符合），標籤清單（`TagFilter`）與資料夾篩選選單（`actionSheet` 的 `multi.mode`）共用，不要各寫一份
+- `src/components/ToggleSwitch.vue`：設定頁的開關（`:checked`／`:disabled`／`@change` 直接傳給裡面的 checkbox）
 - `src/components/helpText.js`（純函式，有單元測試）：把 `locales.js` 的 `help`（純文字：`# 主題`、`## 粗體小標`、`- 條列`）解析成主題 → 小標 → 條列，由 `ui.js` 的 `helpDialog` 顯示（設定頁最上方的「使用說明」）；改說明內容只改 `locales.js` 四種語言。寫法規則（`tests/help-text.test.js` 會檢查）：每個主題的內容都要先有 `##` 小標（一個問題或一句簡單的功能描述）、底下才是 `-` 條列，不可只有條列；四種語言的主題數、小標數、每個小標的條數要一致；提到 App 的頁面一律寫成「新增」頁面／「資料夾」頁面／「設定」頁面（不寫「分頁」，也不寫「設定 → 分享」這種箭頭寫法）
 - `src/components/folderRows.js`（純函式）：資料夾顯示名稱 `folderLabel`、書的資料夾文字 `bookFolderLabels`、所有資料夾清單的列 `buildFolderRows`（含系統資料夾、分隔線、拖曳／⋯）；**所有列出資料夾的地方都用它**
 - `src/components/folderManager.js`：「管理資料夾」畫面（`openFolderManager`）與資料夾／分隔線的改名、刪除選單（`openFolderItemMenu`），設定頁與收藏頁資料夾篩選共用，不要各寫一份
@@ -61,17 +62,20 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 16. **原生端不可碰 SQLite**：快速分享在 `ShareReceiverActivity` 只寫 SharedPreferences 收件匣，真正寫進資料庫一律由 JS 的 `library.drainQuickShares` 做；這個 Activity 必須在 `finally` 裡 `finish()`（`Theme.NoDisplay` 的限制），不可做網路或耗時工作。背景下載的 `SyncService` 也一樣：只保活與顯示通知，不做網路、不碰資料庫，抓資料仍是 JS 的佇列
 17. **背景下載**（設定 `bg_sync`，預設 `'0'`、不列入 CSV 備份）：佇列預設只在前景執行；`bg_sync` 開啟（且有通知權限）且前景服務正在跑時，背景也繼續。**前景服務只能在 App 於前景時啟動**（Android 12 起背景啟動會丟例外）；啟停一律經 `library.syncBgService`（判斷在 `bgSync.js` 的 `planBgSync`），不可在別處直接呼叫 nhSource 的 `startBgSync`。App 在背景且服務沒在跑時不可啟動佇列（`runQueue`）或連網，只能做本機動作（例：`drainQuickShares` 寫資料庫）；要叫醒工作者用 `nudgeQueue`（服務在跑才動作）
 
+18. **標籤選項有快取**（`library.listTagOptions`，彙總整張 `book_tags`，最重的查詢）：任何寫入或刪除 `book_tags`／翻譯表的程式，交易成功後、`bump()` 之前要呼叫 `tagsChanged()`，否則收藏頁的標籤清單不會更新
+19. **啟動時清孤兒封面不擋啟動**（`orphanCleanup`）：會把檔案搬進 `covers/` 的工作要先 `await orphanCleanup`（目前只有 `coverLoop`），否則剛搬進來、還沒寫進資料庫的封面會被誤刪
+
 ## 加入流程：「先存、後查」
 
 - 按「加入」（`library.quickAdd`）**完全不發網路請求**：檢查 ID 格式 → 查本機 → `planAdd()` 決定 `already`（已在所選資料夾，提示）／`addFolders`（已收藏，只補資料夾，不重抓；已收藏的書不會被重新加進「未讀」＝`planAdd` 的 `newOnly`）／`new`（寫入 `meta_pending`）。三種情況都清空輸入框。書是否存在於網站一律由背景佇列判斷
 - 背景佇列就是 `books.fetch_status` ＋ `queue_seq`（加入毫秒，排隊順序），存在資料庫，App 重開後繼續；預設只在前景執行，回到前景或網路恢復自動續跑；開啟背景下載且服務在跑時背景也繼續（規則 17）
-- 狀態：`meta_pending`（待補資料）→ `cover_pending`（有書名、待抓封面）→ `ok`；失敗：`not_found`（404，⋮ 可「修改 ID」）、`meta_failed`（格式不符）、`no_cover`（封面失敗）。任何狀態的書都可在 ⋮ 選單右上角的重新載入（`refreshBook`）重新查詢＋重抓封面（舊封面保留到新封面成功）
+- 狀態：`meta_pending`（待補資料）→ `cover_pending`（有書名、待抓封面）→ `ok`；失敗：`not_found`（404）、`meta_failed`（格式不符）、`no_cover`（封面失敗）。任何狀態的書都可在 ⋮ 選單右上角的重新載入（`refreshBook`）重新查詢＋重抓封面（舊封面保留到新封面成功）
 - 網路失敗（離線／逾時／被擋）留在佇列 30 秒後自動重試；需要驗證時暫停並在提示列顯示「進行驗證」；寫檔／空間／資料庫錯誤停下並顯示
 - 新書預設進「未讀」（`last_folders` 首次啟動時加入未讀，`sys_seeded`）；已收藏的書不會被重新加進未讀
 - 從瀏覽器分享（設定 `share_mode`）：
   - `open`（預設）：`ShareReceiverActivity` 轉給 MainActivity → 外掛 `captureShare` → 新增頁填入 ID（`extractGalleryId` 取第一個）、預選上次的資料夾，按「加入」
   - `quick`（直接收藏）：`ShareReceiverActivity` 用 `extractId` 取 ID（只認 nhentai 網址）→ 比對 JS 推過去的「已收藏 ID 快照」與收件匣 → 寫進收件匣並 Toast「成功收藏／重複收藏／非 nhentai 書籍」，畫面留在瀏覽器。App 啟動、回到前景或收到 `quickShareReceived` 時，`drainQuickShares` 先 peek → 還沒收藏的以「先存、後查」寫入（資料夾＝`share_auto_folders`，空字串＝只有未讀；加入時間＝分享當下）→ 寫完才 ack；已收藏的書完全不動
-  - 快照與提示文字由 `pushQuickShareConfig` 整份重推：啟動、新增／刪除書、改 ID、CSV 匯入、處理收件匣後、切換分享模式或語言時；CSV 匯出前也會先處理收件匣
+  - 快照與提示文字由 `pushQuickShareConfig` 整份重推：啟動、新增／刪除書、CSV 匯入、處理收件匣後、切換分享模式或語言時；CSV 匯出前也會先處理收件匣
 
 ## 已知限制與待辦
 

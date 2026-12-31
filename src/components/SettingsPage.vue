@@ -58,10 +58,7 @@
         </div>
         <div class="row">
           <span>{{ t('settings.showNote') }}</span>
-          <label class="switch">
-            <input type="checkbox" :checked="on('show_note')" @change="flip('show_note', $event)" />
-            <span class="switch-track" />
-          </label>
+          <ToggleSwitch :checked="on('show_note')" @change="flip('show_note', $event)" />
         </div>
         <div class="row col">
           <span>{{ t('settings.recentLimit') }}</span>
@@ -140,10 +137,7 @@
             <span>{{ t('settings.tagTranslateSwitch') }}</span>
             <span class="muted small">{{ t('settings.tagTranslateHint') }}</span>
           </div>
-          <label class="switch">
-            <input type="checkbox" :checked="on('tag_translate')" @change="flipTagTranslate($event)" />
-            <span class="switch-track" />
-          </label>
+          <ToggleSwitch :checked="on('tag_translate')" @change="flipTagTranslate($event)" />
         </div>
         <!-- 附註原文：翻譯名稱旁以灰色小字顯示原文；沒開「顯示翻譯」時沒有作用，所以變淡、不能切換 -->
         <div class="row" :class="{ off: !on('tag_translate') }">
@@ -151,15 +145,7 @@
             <span>{{ t('settings.tagShowOriginal') }}</span>
             <span class="muted small">{{ t('settings.tagShowOriginalHint') }}</span>
           </div>
-          <label class="switch">
-            <input
-              type="checkbox"
-              :checked="on('tag_show_original')"
-              :disabled="!on('tag_translate')"
-              @change="flip('tag_show_original', $event)"
-            />
-            <span class="switch-track" />
-          </label>
+          <ToggleSwitch :checked="on('tag_show_original')" :disabled="!on('tag_translate')" @change="flip('tag_show_original', $event)" />
         </div>
         <div class="row col">
           <span v-if="!tagTrDataset" class="muted small">{{ t('settings.tagTrNoLang') }}</span>
@@ -184,10 +170,7 @@
             <span>{{ t('settings.mama') }}</span>
             <span class="muted small">{{ t('settings.mamaHint') }}</span>
           </div>
-          <label class="switch">
-            <input type="checkbox" :checked="on('mama_mode')" @change="flip('mama_mode', $event)" />
-            <span class="switch-track" />
-          </label>
+          <ToggleSwitch :checked="on('mama_mode')" @change="flip('mama_mode', $event)" />
         </div>
         <!-- 詳細設定：預設收合，點了才展開（減少佔用畫面） -->
         <button class="row detail-toggle" type="button" :aria-expanded="mamaDetailOpen" @click="mamaDetailOpen = !mamaDetailOpen">
@@ -198,18 +181,12 @@
           <div class="group-title">{{ t('settings.mamaScope') }}</div>
           <div v-for="k in ['library', 'add']" :key="k" class="row sub">
             <span>{{ t('settings.mamaScope.' + k) }}</span>
-            <label class="switch">
-              <input type="checkbox" :checked="on('mama_scope_' + k)" @change="flip('mama_scope_' + k, $event)" />
-              <span class="switch-track" />
-            </label>
+            <ToggleSwitch :checked="on('mama_scope_' + k)" @change="flip('mama_scope_' + k, $event)" />
           </div>
           <div class="group-title">{{ t('settings.mamaHide') }}</div>
           <div v-for="k in ['cover', 'title', 'note']" :key="k" class="row sub">
             <span>{{ t('settings.mamaHide.' + k) }}</span>
-            <label class="switch">
-              <input type="checkbox" :checked="on('mama_hide_' + k)" @change="flip('mama_hide_' + k, $event)" />
-              <span class="switch-track" />
-            </label>
+            <ToggleSwitch :checked="on('mama_hide_' + k)" @change="flip('mama_hide_' + k, $event)" />
           </div>
         </fieldset>
       </div>
@@ -244,10 +221,7 @@
             <span class="muted small">{{ t('settings.bgSyncHint') }}</span>
             <span v-if="bgSyncNoPerm" class="field-error">{{ t('settings.bgSyncNoPerm') }}</span>
           </div>
-          <label class="switch">
-            <input type="checkbox" :checked="on('bg_sync')" :disabled="bgSyncBusy" @change="flipBgSync($event)" />
-            <span class="switch-track" />
-          </label>
+          <ToggleSwitch :checked="on('bg_sync')" :disabled="bgSyncBusy" @change="flipBgSync($event)" />
         </div>
         <div v-if="pendingCount > 0 || queueRunning" class="row">
           <span>{{ t('settings.pending', { n: pendingCount }) }}</span>
@@ -370,6 +344,7 @@ import { tagDataset, tagtrKeys } from '../services/tagTranslation.js'
 import { hasLayoutMeta } from '../services/csv.js'
 import { bookFolderLabels } from './folderRows.js'
 import { liveFolderSheet } from './bookActions.js'
+import ToggleSwitch from './ToggleSwitch.vue'
 import { validateEndpointTemplate, RECENT_LIMITS, normalizeRecentLimit } from '../services/parse.js'
 import { AppError, E, toAppError } from '../services/errors.js'
 import { t, errText, LANGUAGES, currentLang } from '../i18n.js'
@@ -511,7 +486,13 @@ async function pickShareFolders() {
     onCreated: async (id) => applyShareIds([...(await currentShareIds()), id]),
   })
 }
-watch(() => [props.active, dataVersion.value, settings.share_auto_folders], refreshShareIds, { immediate: true })
+watch(
+  () => [props.active, dataVersion.value, settings.share_auto_folders],
+  ([active]) => {
+    if (active) refreshShareIds() // 不在設定頁時不查（背景佇列每補一本，dataVersion 都會變）
+  },
+  { immediate: true },
+)
 
 watch(
   () => props.active,

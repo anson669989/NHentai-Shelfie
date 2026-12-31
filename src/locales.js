@@ -13,7 +13,6 @@ const zhTW = {
   'folder.namePlaceholder': '資料夾名稱（1–30 字）',
   'folder.rename': '改名',
   'folder.delete': '刪除資料夾',
-  'folder.pick': '選擇資料夾',
   'folder.more': '更多動作',
   'folder.dragHandle': '按住拖曳調整順序',
   'folder.deleteConfirm': '刪除資料夾「{name}」？\n裡面的書不會被刪除，沒有其他資料夾的書會回到「未分類」。',
@@ -195,7 +194,6 @@ const zhTW = {
   'book.coverFailed': "封面失敗",
   'book.copyId': "複製 ID",
   'book.idCopied': "已複製 #{id}",
-  'book.changeId': "修改 ID",
   'book.classify': "分類（選擇資料夾）",
   'book.requeued': '已排入背景更新標籤與封面',
   'book.refresh': '重新載入（更新標籤與封面）',
@@ -308,7 +306,6 @@ const zhTW = {
 - 從目前的資料夾移除，或把這本書刪除。
 ## 封面或資料有問題？
 - 選單右上角的灰色重新載入圖示會重新查詢這本書，更新標籤與封面。
-- 找不到的書可以在這裡「修改 ID」。
 
 # ☑️ 多選
 ## 一次處理很多本
@@ -379,7 +376,6 @@ const zhCN = {
   'folder.namePlaceholder': '文件夹名称（1–30 字）',
   'folder.rename': '重命名',
   'folder.delete': '删除文件夹',
-  'folder.pick': '选择文件夹',
   'folder.more': '更多操作',
   'folder.dragHandle': '按住拖动调整顺序',
   'folder.deleteConfirm': '删除文件夹“{name}”？\n里面的本子不会被删除，不在其他文件夹的本子会回到“未分类”。',
@@ -561,7 +557,6 @@ const zhCN = {
   'book.coverFailed': '封面获取失败',
   'book.copyId': '复制 ID',
   'book.idCopied': '已复制 #{id}',
-  'book.changeId': '修改 ID',
   'book.classify': '分类（选择文件夹）',
   'book.requeued': '已加入后台更新标签和封面',
   'book.refresh': '重新加载（更新标签和封面）',
@@ -674,7 +669,6 @@ const zhCN = {
 - 从当前文件夹移除，或把这本删除。
 ## 封面或数据有问题？
 - 菜单右上角的灰色重新加载图标会重新查询这本，更新标签和封面。
-- 找不到的本子可以在这里“修改 ID”。
 
 # ☑️ 多选
 ## 一次处理很多本
@@ -745,7 +739,6 @@ const en = {
   'folder.namePlaceholder': 'Folder name (1–30 chars)',
   'folder.rename': 'Rename',
   'folder.delete': 'Delete folder',
-  'folder.pick': 'Choose folder',
   'folder.more': 'More actions',
   'folder.dragHandle': 'Hold and drag to reorder',
   'folder.deleteConfirm': 'Delete folder "{name}"?\nBooks are kept; books without any folder go to "Uncategorized".',
@@ -927,7 +920,6 @@ const en = {
   'book.coverFailed': "Cover failed",
   'book.copyId': "Copy ID",
   'book.idCopied': "Copied #{id}",
-  'book.changeId': "Change ID",
   'book.classify': "Folders…",
   'book.requeued': 'Queued to update tags and cover',
   'book.refresh': 'Reload (update tags and cover)',
@@ -1040,7 +1032,6 @@ const en = {
 - Remove the item from the current folder, or delete it.
 ## Something wrong with the cover or info?
 - The grey reload icon at the top right of the menu looks the item up again and updates its tags and cover.
-- For items that were not found, you can "Change ID" here.
 
 # ☑️ Multi-select
 ## Handle many items at once
@@ -1111,7 +1102,6 @@ const ja = {
   'folder.namePlaceholder': 'フォルダ名（1〜30文字）',
   'folder.rename': '名前を変更',
   'folder.delete': 'フォルダを削除',
-  'folder.pick': 'フォルダを選択',
   'folder.more': 'その他の操作',
   'folder.dragHandle': '押さえてドラッグで並べ替え',
   'folder.deleteConfirm': 'フォルダ「{name}」を削除しますか？\n本は削除されず、どのフォルダにもない本は「未分類」に戻ります。',
@@ -1293,7 +1283,6 @@ const ja = {
   'book.coverFailed': "表紙取得失敗",
   'book.copyId': "ID をコピー",
   'book.idCopied': "#{id} をコピーしました",
-  'book.changeId': "ID を修正",
   'book.classify': "フォルダを選択",
   'book.requeued': 'タグと表紙をバックグラウンドで更新します',
   'book.refresh': '再読み込み（タグと表紙を更新）',
@@ -1406,7 +1395,6 @@ const ja = {
 - 今のフォルダから外す、または作品を削除する。
 ## 表紙や情報がおかしいときは？
 - メニュー右上の灰色の再読み込みアイコンで作品を再取得し、タグと表紙を更新します。
-- 見つからなかった作品はここで「ID を修正」できます。
 
 # ☑️ 複数選択
 ## まとめて操作する

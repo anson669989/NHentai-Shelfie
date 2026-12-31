@@ -1,6 +1,6 @@
 <template>
   <div class="dialog-layer">
-    <div v-for="d in ui.dialogs" :key="d.id" class="backdrop" @click.self="cancel(d)">
+    <div v-for="d in ui.dialogs" :key="d.id" class="backdrop" @click.self="cancelDialog(d)">
       <!-- 確認 / 提示 -->
       <div v-if="d.kind === 'confirm' || d.kind === 'alert'" class="dialog">
         <h3 v-if="d.title">{{ d.title }}</h3>
@@ -189,7 +189,7 @@
 
 <script setup>
 import { nextTick } from 'vue'
-import { ui, closeDialog, toast } from '../ui.js'
+import { ui, closeDialog, cancelDialog, toast } from '../ui.js'
 import { t, errText } from '../i18n.js'
 import { singleLine } from '../services/parse.js'
 import { startDragSort, moveItem } from './dragSort.js'
@@ -275,10 +275,6 @@ function onNotePaste(e, d) {
   nextTick(() => {
     el.selectionStart = el.selectionEnd = start + ins.length
   })
-}
-
-function cancel(d) {
-  closeDialog(d, d.kind === 'prompt' || d.kind === 'checklist' ? null : false)
 }
 
 async function submitPrompt(d) {

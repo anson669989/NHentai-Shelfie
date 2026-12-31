@@ -96,6 +96,13 @@ export function hostOf(tpl) {
   }
 }
 
+/** 取原生 HTTP 回應的標頭（不分大小寫）；沒有時回傳空字串。name 用小寫 */
+export function headerOf(res, name) {
+  const h = res?.headers || {}
+  const key = Object.keys(h).find((k) => k.toLowerCase() === name)
+  return key ? String(h[key]) : ''
+}
+
 const EXT_BY_TYPE = { j: 'jpg', p: 'png', w: 'webp', jpg: 'jpg', jpeg: 'jpg', png: 'png', webp: 'webp' }
 
 export const RAW_FORMATS = Object.freeze(['api-v1', 'api-v2'])

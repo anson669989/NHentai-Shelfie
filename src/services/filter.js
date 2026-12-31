@@ -149,9 +149,20 @@ export function hasActiveFilter({ folders = [ALL], tagIds = [], text = '' } = {}
   return !isAllFolders(normalizeFolderFilter(folders)) || tagIds.length > 0 || !!normalizeSearchText(text)
 }
 
+// 排好序的選項，依原陣列記住：打字、勾選時不必每次重排（選項可能有好幾千個）
+const sortedCache = new WeakMap()
+function sortedOptions(options) {
+  let out = sortedCache.get(options)
+  if (!out) {
+    out = [...options].sort((a, b) => b.n - a.n || String(a.label || a.name).localeCompare(String(b.label || b.name)))
+    sortedCache.set(options, out)
+  }
+  return out
+}
+
 /**
  * 標籤選項清單：打字即時篩選（不分大小寫、原文 name 或翻譯 label 任一包含關鍵字即可）；
- * 已勾選的排最上面（不受打字影響），其他依本數多到少、同本數依名稱。最多回傳 limit 筆。
+ * options 視為不可變（要改就給新陣列）。已勾選的排最上面（不受打字影響），其他依本數多到少、同本數依名稱。最多回傳 limit 筆。
  * @param {{id:number, type:string, name:string, label?:string|null, n:number}[]} options
  * @param {string} query
  * @param {Iterable<number>} selectedIds
@@ -162,13 +173,10 @@ export function filterTagOptions(options, query, selectedIds = [], limit = 200) 
   const q = normalizeSearchText(query).toLowerCase()
   const picked = []
   const rest = []
-  for (const o of options || []) {
+  for (const o of options ? sortedOptions(options) : []) {
     if (sel.has(o.id)) picked.push(o)
     else if (!q || String(o.name).toLowerCase().includes(q) || (o.label && String(o.label).toLowerCase().includes(q))) rest.push(o)
   }
-  const cmp = (a, b) => b.n - a.n || String(a.label || a.name).localeCompare(String(b.label || b.name))
-  picked.sort(cmp)
-  rest.sort(cmp)
   const all = [...picked, ...rest]
   return { items: all.slice(0, limit), more: Math.max(0, all.length - limit) }
 }

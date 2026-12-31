@@ -86,22 +86,29 @@ export function toTranslationRows(rows, cnToTw) {
 
 /**
  * 整批取代的交易語句：先 DELETE 全部，再每 chunk 筆組成一句多列 INSERT。
- * 每句參數數 = 4 × chunk，必須 ≤ 999（舊版 Android 的 SQLite 上限），預設 200 筆 = 800。
+ * 每句參數數 = 欄數 × chunk，必須 ≤ 999（舊版 Android 的 SQLite 上限）。table／cols 只能是寫死的名稱。
  */
-export function translationStatements(rows, chunk = 200) {
-  if (chunk * 4 > 999) throw new RangeError('chunk too large for SQLite variable limit')
-  const out = [{ statement: 'DELETE FROM tag_translations', values: [] }]
+function replaceAllStatements(table, cols, rows, chunk, valuesOf) {
+  if (chunk * cols.length > 999) throw new RangeError('chunk too large for SQLite variable limit')
+  const marks = `(${cols.map(() => '?').join(',')})`
+  const out = [{ statement: `DELETE FROM ${table}`, values: [] }]
   for (let i = 0; i < rows.length; i += chunk) {
     const part = rows.slice(i, i + chunk)
-    const values = []
-    for (const r of part) values.push(r.type, r.name, r.zh_cn, r.zh_tw)
     out.push({
-      statement: `INSERT OR REPLACE INTO tag_translations(type, name, zh_cn, zh_tw) VALUES ${part.map(() => '(?,?,?,?)').join(',')}`,
-      values,
+      statement: `INSERT OR REPLACE INTO ${table}(${cols.join(', ')}) VALUES ${part.map(() => marks).join(',')}`,
+      values: part.flatMap(valuesOf),
     })
   }
   return out
 }
+
+/** 中文翻譯（toTranslationRows 的列）；預設 200 筆 × 4 欄 = 800 個參數 */
+export const translationStatements = (rows, chunk = 200) =>
+  replaceAllStatements('tag_translations', ['type', 'name', 'zh_cn', 'zh_tw'], rows, chunk, (r) => [r.type, r.name, r.zh_cn, r.zh_tw])
+
+/** 日文翻譯（parseTagDb 的列，label 就是 ja）；預設 300 筆 × 3 欄 = 900 個參數 */
+export const jaTranslationStatements = (rows, chunk = 300) =>
+  replaceAllStatements('tag_translations_ja', ['type', 'name', 'ja'], rows, chunk, (r) => [r.type, r.name, r.label])
 
 /**
  * 該不該在背景檢查更新：開關開啟，且（資料表是空的 或 距上次成功檢查已滿 24 小時），
@@ -112,26 +119,6 @@ export function isUpdateDue({ enabled, now, checkedAt = 0, lastFailedAt = 0, has
   if (lastFailedAt && now - lastFailedAt < RETRY_AFTER_FAIL_MS) return false
   if (!hasData) return true
   return !checkedAt || now - checkedAt >= DAY_MS
-}
-
-/**
- * 日文翻譯的整批取代語句：先 DELETE 全部，再每 chunk 筆組成一句多列 INSERT（ja 放 parseTagDb 的 label）。
- * 每句參數數 = 3 × chunk，必須 ≤ 999，預設 300 筆 = 900。
- * @param {{type:string,name:string,label:string}[]} rows
- */
-export function jaTranslationStatements(rows, chunk = 300) {
-  if (chunk * 3 > 999) throw new RangeError('chunk too large for SQLite variable limit')
-  const out = [{ statement: 'DELETE FROM tag_translations_ja', values: [] }]
-  for (let i = 0; i < rows.length; i += chunk) {
-    const part = rows.slice(i, i + chunk)
-    const values = []
-    for (const r of part) values.push(r.type, r.name, r.label)
-    out.push({
-      statement: `INSERT OR REPLACE INTO tag_translations_ja(type, name, ja) VALUES ${part.map(() => '(?,?,?)').join(',')}`,
-      values,
-    })
-  }
-  return out
 }
 
 /**

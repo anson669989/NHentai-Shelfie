@@ -21,8 +21,12 @@ export function closeDialog(d, value) {
 export function closeTopDialog() {
   const d = ui.dialogs[ui.dialogs.length - 1]
   if (!d) return false
-  closeDialog(d, d.kind === 'checklist' ? null : d.kind === 'prompt' ? null : false)
+  cancelDialog(d)
   return true
+}
+/** 取消（返回鍵、點背景）：輸入框與多選清單回傳 null，其他回傳 false */
+export function cancelDialog(d) {
+  closeDialog(d, d.kind === 'prompt' || d.kind === 'checklist' ? null : false)
 }
 
 // 返回鍵處理堆疊（例如多選模式）：對話框之後、切換分頁之前處理

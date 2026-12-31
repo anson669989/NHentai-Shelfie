@@ -1,0 +1,307 @@
+// 服務層 library.js 的整合測試：用 Node 內建的 SQLite 跑真的 schema 與 SQL，網路與檔案系統以假的取代。
+// 涵蓋：先存後查 → 背景佇列 → 封面、標籤選項的快取、刪除、CSV 匯出再匯入、快速分享、啟動時清孤兒封面。
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+// 較舊的 Node 沒有 node:sqlite（22.13 起不需旗標）→ 整組略過
+let sqlite = null
+try {
+  sqlite = process.getBuiltinModule?.('node:sqlite') ?? null
+} catch {
+  sqlite = null
+}
+
+const h = vi.hoisted(() => ({
+  db: null,
+  sql: [], // 執行過的查詢
+  files: new Map(), // 'DATA:covers/1.jpg' → 內容
+  shared: '',
+  inbox: [],
+  acked: [],
+  shareConfig: null,
+  details: new Map(), // id → 詳情 JSON；沒有＝NOT_FOUND
+  readdirGate: null, // 讓 readdir 停在這裡（測啟動不被卡住）
+}))
+
+vi.mock('@capacitor-community/sqlite', () => {
+  const conn = {
+    open: async () => {},
+    execute: async (sql) => void h.db.exec(sql),
+    query: async (sql, values = []) => {
+      h.sql.push(sql)
+      return { values: h.db.prepare(sql).all(...values).map((r) => ({ ...r })) }
+    },
+    run: async (sql, values = []) => {
+      const r = h.db.prepare(sql).run(...values)
+      return { changes: { changes: Number(r.changes), lastId: Number(r.lastInsertRowid) } }
+    },
+    executeSet: async (set) => {
+      h.db.exec('BEGIN')
+      try {
+        for (const s of set) h.db.prepare(s.statement).run(...s.values)
+        h.db.exec('COMMIT')
+      } catch (e) {
+        h.db.exec('ROLLBACK')
+        throw e
+      }
+    },
+  }
+  return {
+    CapacitorSQLite: {},
+    SQLiteConnection: class {
+      checkConnectionsConsistency = async () => {}
+      isConnection = async () => ({ result: false })
+      createConnection = async () => conn
+    },
+  }
+})
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: { Cache: 'CACHE', Data: 'DATA' },
+  Encoding: { UTF8: 'utf8' },
+  Filesystem: {
+    mkdir: async () => {},
+    rmdir: async () => {},
+    getUri: async ({ directory }) => ({ uri: `file:///${directory}` }),
+    writeFile: async ({ path, directory, data }) => {
+      h.files.set(`${directory}:${path}`, data)
+      return { uri: `file:///${directory}/${path}` }
+    },
+    readdir: async ({ path, directory }) => {
+      const prefix = `${directory}:${path}/`
+      const files = [...h.files.keys()].filter((k) => k.startsWith(prefix)).map((k) => ({ name: k.slice(prefix.length), size: 1 }))
+      if (h.readdirGate) await h.readdirGate
+      return { files }
+    },
+    rename: async ({ from, to, directory, toDirectory }) => {
+      h.files.set(`${toDirectory}:${to}`, h.files.get(`${directory}:${from}`))
+      h.files.delete(`${directory}:${from}`)
+    },
+    deleteFile: async ({ path, directory }) => void h.files.delete(`${directory}:${path}`),
+  },
+}))
+vi.mock('@capacitor/share', () => ({ Share: { share: async () => {} } }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: () => 'web', isPluginAvailable: () => false, convertFileSrc: (u) => u.replace('file://', 'http://x') },
+  CapacitorHttp: {},
+}))
+vi.mock('@capacitor/app', () => ({ App: { getInfo: async () => ({ version: '1' }) } }))
+vi.mock('@capacitor/browser', () => ({ Browser: {} }))
+vi.mock('nh-webfetch', () => ({
+  NhWebFetch: {
+    setQuickShareConfig: async (c) => void (h.shareConfig = c),
+    peekQuickShares: async () => ({ items: h.inbox }),
+    ackQuickShares: async ({ ids }) => {
+      h.acked.push(...ids)
+      h.inbox = h.inbox.filter((x) => !ids.includes(x.id))
+    },
+  },
+}))
+vi.mock('../src/services/nhSource.js', async (importOriginal) => {
+  const real = await importOriginal()
+  const { parseGallery } = await import('../src/services/parse.js')
+  return {
+    ...real,
+    fetchDetail: async (id) => {
+      const json = h.details.get(id)
+      if (!json) {
+        // 每次重新 import：resetModules 後要用和 library 同一份 AppError 類別
+        const { AppError, E } = await import('../src/services/errors.js')
+        throw new AppError(E.NOT_FOUND)
+      }
+      return { meta: parseGallery(json, 'api-v2'), rawJson: JSON.stringify(json), rawFormat: 'api-v2' }
+    },
+    downloadCover: async (id, meta, path) => {
+      h.files.set(`CACHE:${path}`, 'img')
+      return { path, ext: 'jpg' }
+    },
+  }
+})
+
+const detail = (id, tags = []) => ({
+  id,
+  media_id: String(id * 10),
+  title: { pretty: `Book ${id}`, english: `[EN] Book ${id}`, japanese: `本 ${id}` },
+  cover: { path: `galleries/${id * 10}/cover.jpg` },
+  tags: tags.map((name) => ({ type: 'tag', name })),
+})
+
+let lib
+async function boot() {
+  vi.resetModules()
+  lib = await import('../src/services/library.js')
+  await lib.initLibrary()
+}
+/** 等背景佇列跑完 */
+async function idle() {
+  await vi.waitFor(() => {
+    if (lib.queueRunning.value || lib.pendingCount.value) throw new Error('busy')
+  })
+}
+const one = (sql, ...v) => h.db.prepare(sql).get(...v)
+const covers = () => [...h.files.keys()].filter((k) => k.startsWith('DATA:covers/') && !k.endsWith('.nomedia'))
+const names = async (lang = 'en') => (await lib.listTagOptions(lang)).map((o) => `${o.name}:${o.n}`).sort()
+
+describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
+  beforeEach(async () => {
+    h.db = new sqlite.DatabaseSync(':memory:')
+    Object.assign(h, { sql: [], files: new Map(), inbox: [], acked: [], shareConfig: null, details: new Map(), readdirGate: null })
+    await boot()
+  })
+  afterEach(() => idle()) // 佇列跑完才換下一個資料庫
+
+  it('加入 → 背景補書名、標籤與封面；重複加入與補資料夾', async () => {
+    h.details.set(1, detail(1, ['a', 'b']))
+    const f = await lib.createFolder('F')
+    expect((await lib.quickAdd(1, [f])).kind).toBe('new')
+    await idle()
+    const [b] = await lib.listBooks({ folders: ['all'] }, 'added_desc')
+    expect(b).toMatchObject({ gallery_id: 1, title: 'Book 1', fetch_status: 'ok', cover_rev: 1 })
+    expect(covers()).toEqual([`DATA:${b.cover_path}`])
+    expect(await names()).toEqual(['a:1', 'b:1'])
+    expect(await lib.quickAdd(1, [f])).toMatchObject({ kind: 'already', originalFolders: [{ kind: 'user', name: 'F' }] })
+    const g = await lib.createFolder('G')
+    expect((await lib.quickAdd(1, [g])).kind).toBe('addFolders')
+    expect(await lib.folderCounts()).toEqual({ all: 1, uncat: 0, byFolder: { [f]: 1, [g]: 1 } })
+    expect(h.shareConfig.ids).toBe('1')
+  })
+
+  it('找不到的書標成 not_found，備註與資料夾仍保留；重新載入後補上資料', async () => {
+    const f = await lib.createFolder('F')
+    await lib.quickAdd(5, [f])
+    await idle()
+    expect((await lib.getBook(5)).fetch_status).toBe('not_found')
+    await lib.setNote(5, ' n1\nn2 ')
+    h.details.set(5, detail(5))
+    await lib.refreshBook(5)
+    await idle()
+    expect(await lib.getBook(5)).toMatchObject({ title: 'Book 5', note: 'n1 n2', fetch_status: 'ok' })
+    expect((await lib.getBookFolders(5)).map((x) => x.id)).toEqual([f])
+    expect(await lib.getBookTitles(5)).toEqual({ pretty: 'Book 5', english: '[EN] Book 5', japanese: '本 5' })
+  })
+
+  it('標籤選項跟著資料變動更新（新增、刪除、重新載入、翻譯開關）', async () => {
+    h.details.set(1, detail(1, ['a', 'b'])).set(2, detail(2, ['b']))
+    await lib.quickAdd(1)
+    await lib.quickAdd(2)
+    await idle()
+    expect(await names()).toEqual(['a:1', 'b:2'])
+    h.details.set(2, detail(2, ['c']))
+    await lib.refreshBook(2)
+    await idle()
+    expect(await names()).toEqual(['a:1', 'b:1', 'c:1'])
+    await lib.deleteBooks([1])
+    expect(await names()).toEqual(['c:1'])
+    expect(covers()).toHaveLength(1)
+    h.db.exec("INSERT INTO tag_translations VALUES ('tag','c','丙cn','丙tw')")
+    expect((await lib.listTagOptions('zh-TW'))[0].label).toBeNull()
+    await lib.setSetting('tag_translate', '1')
+    expect((await lib.listTagOptions('zh-TW'))[0].label).toBe('丙tw')
+    expect((await lib.listTagOptions('zh-CN'))[0].label).toBe('丙cn')
+    expect((await lib.listTagOptions('en'))[0].label).toBeNull()
+  })
+
+  it('一次刪很多本（超過 SQLite 參數上限的本數）：封面檔與關聯都清掉', async () => {
+    const ids = Array.from({ length: 1200 }, (_, i) => i + 1)
+    h.db.exec('BEGIN')
+    for (const id of ids) {
+      h.db.prepare("INSERT INTO books(gallery_id, cover_path, fetch_status, added_at) VALUES (?, ?, 'ok', 1)").run(id, `covers/${id}.jpg`)
+      h.files.set(`DATA:covers/${id}.jpg`, 'x')
+    }
+    h.db.exec('COMMIT')
+    await lib.deleteBooks(ids.slice(0, 1100))
+    expect(one('SELECT COUNT(*) AS n FROM books').n).toBe(100)
+    expect(covers()).toHaveLength(100)
+  })
+
+  it('最近加入：順序、筆數與所在資料夾（依資料夾順序）', async () => {
+    const { unread, fav } = await lib.getSystemFolderIds()
+    const f = await lib.createFolder('F')
+    for (let i = 1; i <= 12; i++) await lib.quickAdd(i, i === 12 ? [f, fav, unread] : [])
+    const r = await lib.listRecentBooks(10)
+    expect(r.map((b) => b.gallery_id)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
+    expect(r[0].folders.map((x) => x.kind)).toEqual(['unread', 'fav', 'user'])
+    expect(r[0].folders[2].name).toBe('F')
+    expect(r[1].folders).toEqual([])
+  })
+
+  it('CSV 匯出再匯入到空的資料庫：書、備註、資料夾、分隔線與系統資料夾都還原', async () => {
+    const { unread } = await lib.getSystemFolderIds()
+    const f = await lib.createFolder('F')
+    await lib.createSeparator('S')
+    await lib.createFolder('G')
+    await lib.quickAdd(1, [f, unread])
+    await lib.setNote(1, 'note')
+    await idle()
+    await lib.exportCsv()
+    const csv = [...h.files].find(([k]) => k.startsWith('CACHE:export/'))[1]
+    h.db = new sqlite.DatabaseSync(':memory:')
+    await boot()
+    const res = await lib.previewCsvImport(new Blob([csv]))
+    expect(res.ok).toHaveLength(1)
+    await lib.commitCsvImport(res.ok, res.meta)
+    expect((await lib.listFolderItems()).map((x) => (x.kind && x.kind !== 'user' ? x.kind : x.name))).toEqual(['unread', 'fav', 'F', 'S', 'G'])
+    expect((await lib.getBook(1)).note).toBe('note')
+    expect((await lib.getBookFolders(1)).map((x) => x.kind)).toEqual(['unread', 'user'])
+  })
+
+  it('快速分享收件匣：新書寫入（保留分享時間），已收藏的不動，全部 ack', async () => {
+    await lib.quickAdd(1)
+    h.inbox = [{ id: 1, at: 5000 }, { id: 2, at: 7000 }]
+    expect(await lib.drainQuickShares()).toBe(1)
+    expect((await lib.getBook(2)).added_at).toBe(7)
+    expect((await lib.getBookFolders(2)).map((x) => x.kind)).toEqual(['unread'])
+    expect(h.acked).toEqual([1, 2])
+  })
+
+  it('資料夾：重複名稱擋下、重排、刪除只刪關聯', async () => {
+    const a = await lib.createFolder('A')
+    const b = await lib.createFolder('B')
+    await expect(lib.createFolder('A')).rejects.toMatchObject({ code: 'FOLDER_NAME_DUP' })
+    await lib.reorderFolderItems([`f:${b}`, `f:${a}`])
+    expect((await lib.listFolders()).map((x) => x.name).slice(2)).toEqual(['B', 'A'])
+    await lib.quickAdd(1, [a])
+    await lib.deleteFolder(a)
+    expect(await lib.getBook(1)).not.toBeNull()
+    expect((await lib.folderCounts()).uncat).toBe(1)
+  })
+
+  it('啟動時刪掉孤兒封面、保留有對應紀錄的', async () => {
+    h.details.set(1, detail(1))
+    await lib.quickAdd(1)
+    await idle()
+    const kept = covers()
+    h.files.set('DATA:covers/999.jpg', 'x')
+    await boot()
+    await vi.waitFor(() => expect(covers()).toEqual(kept))
+  })
+
+  it('清孤兒封面不擋啟動；清完之前不會搬進新封面（避免誤刪）', async () => {
+    h.details.set(1, detail(1))
+    h.files.set('DATA:covers/999.jpg', 'x')
+    let open
+    h.readdirGate = new Promise((r) => (open = r))
+    await boot() // readdir 還卡著，啟動照樣完成
+    await lib.quickAdd(1)
+    await vi.waitFor(async () => expect((await lib.getBook(1)).fetch_status).toBe('cover_pending'))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(covers()).toEqual(['DATA:covers/999.jpg'])
+    open()
+    await idle()
+    expect(covers()).toEqual([`DATA:${(await lib.getBook(1)).cover_path}`])
+  })
+
+  it('標籤選項有快取：標籤沒變動時不重查，換語言或變動後重查', async () => {
+    h.details.set(1, detail(1, ['a']))
+    await lib.quickAdd(1)
+    await idle()
+    const count = () => h.sql.filter((s) => s.includes('JOIN book_tags')).length
+    const first = await lib.listTagOptions('en')
+    const n = count()
+    await lib.setNote(1, 'x')
+    await lib.createFolder('F')
+    expect(await lib.listTagOptions('en')).toBe(first)
+    expect(count()).toBe(n)
+    await lib.setSetting('tag_translate', '1')
+    await lib.listTagOptions('ja')
+    expect(count()).toBe(n + 1)
+  })
+})

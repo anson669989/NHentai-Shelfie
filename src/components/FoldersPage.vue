@@ -91,7 +91,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import CoverGrid from './CoverGrid.vue'
 import QueueBanner from './QueueBanner.vue'
 import TagFilter from './TagFilter.vue'
@@ -102,7 +102,7 @@ import {
   listFolders,
   listFolderItems,
   folderCounts,
-  getSortMode,
+  sortModeOf,
   setSortMode,
   SORT_MODES,
   reorderFolderItems,
@@ -124,15 +124,15 @@ import {
 } from '../services/filter.js'
 import { t, errText, currentLang } from '../i18n.js'
 import { actionSheet, confirmDialog, toast, pushBackHandler } from '../ui.js'
-import { openBook, openBookMenu, pickFoldersDialog } from './bookActions.js'
+import { openBook, openBookMenu, pickFoldersDialog, promptNewFolder } from './bookActions.js'
 import { viewOptions } from './viewOptions.js'
 import { folderLabel, buildFolderRows } from './folderRows.js'
-import { openFolderManager, openFolderItemMenu, newFolderPrompt, findItem } from './folderManager.js'
+import { openFolderManager, openFolderItemMenu, findItem } from './folderManager.js'
 
 const props = defineProps({ active: Boolean })
 
 const folders = ref([])
-const books = ref([])
+const books = shallowRef([]) // 整批取代、不改內容：上千本不必逐本做成響應式物件
 // 篩選：資料夾（多選，記在設定）、標籤（多選）、文字；文字與標籤每次開 App 清空。
 // 多選的邏輯由各自的「篩選方式」決定（排除／包含任一／全部符合）：資料夾預設「包含任一」、和勾選一起記在設定；
 // 標籤預設「全部符合」、和勾選一樣每次開 App 回到預設
@@ -140,7 +140,7 @@ const folderFilter = ref(normalizeFolderFilter(settings.folder_filter))
 const folderMode = ref(normalizeFilterMode(settings.folder_filter_mode, DEFAULT_FOLDER_MODE))
 const tagIds = ref([])
 const tagMode = ref(DEFAULT_TAG_MODE)
-const tagOptions = ref([])
+const tagOptions = shallowRef([])
 const textInput = ref('')
 const searchText = ref('') // 停止輸入約 300 ms 後才更新
 const tagFilter = ref(null)
@@ -196,36 +196,50 @@ const filtering = computed(() => hasActiveFilter(filter.value))
 const view = computed(() => viewOptions(settings, 'library'))
 const allSelected = computed(() => books.value.length > 0 && selected.value.size === books.value.length)
 
+// 連續觸發時只採用最後一次的結果（書的列表與其他資料各記各的：只換篩選條件時不重查後者）
+let booksSeq = 0
 let reloadSeq = 0
-async function reload() {
-  const seq = ++reloadSeq // 連續觸發時只採用最後一次的結果
-  folders.value = await listFolders()
-  // 勾選的資料夾被刪除 → 從篩選拿掉（全都沒了就回到「全部」）
-  const ff = normalizeFolderFilter(folderFilter.value, folders.value.map((f) => f.id))
-  if (JSON.stringify(ff) !== JSON.stringify(folderFilter.value)) {
-    await setFolderFilter(ff, false)
-    grid.value?.scrollToTop?.()
-  }
-  tagOptions.value = await listTagOptions(currentLang.value)
-  const known = new Set(tagOptions.value.map((o) => o.id))
-  if (tagIds.value.some((id) => !known.has(id))) tagIds.value = tagIds.value.filter((id) => known.has(id))
-  sortMode.value = await getSortMode(sortKeyOf(folderFilter.value))
-  const list = await listBooks(filter.value, sortMode.value)
-  if (seq !== reloadSeq) return
+/** 依目前的篩選條件重新查詢書的列表 */
+async function loadBooks() {
+  const seq = ++booksSeq
+  const mode = sortModeOf(sortKeyOf(folderFilter.value), folders.value)
+  const list = await listBooks(filter.value, mode)
+  if (seq !== booksSeq) return
+  sortMode.value = mode
   books.value = list
-  counts.value = await folderCounts()
   loaded.value = true
   if (selecting.value) {
     // 已不在列表中的書（被刪除、被移出）從選取中拿掉
-    const ids = new Set(books.value.map((b) => b.gallery_id))
+    const ids = new Set(list.map((b) => b.gallery_id))
     selected.value = new Set([...selected.value].filter((id) => ids.has(id)))
   }
 }
 
-// 篩選條件改變 → 重新查詢並捲回頂端
+/** 資料有變動：資料夾、標籤選項、本數與書的列表全部重新查詢 */
+async function reload() {
+  const seq = ++reloadSeq
+  const [folderList, options, countList] = await Promise.all([listFolders(), listTagOptions(currentLang.value), folderCounts()])
+  if (seq !== reloadSeq) return
+  folders.value = folderList
+  tagOptions.value = options
+  counts.value = countList
+  // 勾選的資料夾被刪除 → 從篩選拿掉（全都沒了就回到「全部」）
+  const ff = normalizeFolderFilter(folderFilter.value, folderList.map((f) => f.id))
+  if (JSON.stringify(ff) !== JSON.stringify(folderFilter.value)) {
+    await setFolderFilter(ff, false)
+    grid.value?.scrollToTop?.()
+  }
+  if (tagIds.value.length) {
+    const known = new Set(options.map((o) => o.id))
+    if (tagIds.value.some((id) => !known.has(id))) tagIds.value = tagIds.value.filter((id) => known.has(id))
+  }
+  await loadBooks()
+}
+
+// 篩選條件改變 → 重新查詢列表並捲回頂端
 async function applyFilter() {
   try {
-    await reload()
+    await loadBooks()
     grid.value?.scrollToTop?.()
   } catch (e) {
     toast(errText(e))
@@ -428,18 +442,14 @@ async function folderPicker(scroll) {
   }
 }
 
-async function select(key) {
-  await setFolderFilter([key])
-}
-
 async function changeSort(mode) {
   await setSortMode(sortKeyOf(folderFilter.value), mode) // 多選資料夾時改的是「全部」的排序
   await reload()
 }
 
 async function newFolder() {
-  const newId = await newFolderPrompt()
-  if (newId) select(newId)
+  const added = await promptNewFolder()
+  if (added) await setFolderFilter([added.id])
 }
 
 // ---- 單本（選單與開網頁與新增頁共用 bookActions.js） ----

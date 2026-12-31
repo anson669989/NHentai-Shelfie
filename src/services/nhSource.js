@@ -10,6 +10,7 @@ import {
   buildCdnUrl,
   classifyDownloadError,
   fillTemplate,
+  headerOf,
   hostOf,
   isApiRetired,
   isChallengePage,
@@ -140,15 +141,6 @@ const imgLane = makeLane(IMG_INTERVAL)
 /** API 隊伍（詳情、cdn、驗證畫面）。所有對 nhentai.net 的請求都經這裡或 imgLane。 */
 const schedule = apiLane.run
 
-/** API 隊伍因 429 還要暫停幾秒 */
-export function rateLimitRemaining() {
-  return Math.max(0, Math.ceil((apiLane.blockedUntil - Date.now()) / 1000))
-}
-/** 圖片隊伍因 429 還要暫停幾秒 */
-export function imageRateLimitRemaining() {
-  return Math.max(0, Math.ceil((imgLane.blockedUntil - Date.now()) / 1000))
-}
-
 // ---------- 網址 ----------
 function endpoint(key) {
   return settings[key] || DEFAULT_ENDPOINTS[key]
@@ -228,12 +220,6 @@ export function getLastDetailTrace() {
 }
 
 // ---------- 詳情 ----------
-function header(res, name) {
-  const h = res.headers || {}
-  const key = Object.keys(h).find((k) => k.toLowerCase() === name)
-  return key ? String(h[key]) : ''
-}
-
 function classifyNetworkError(err) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return new AppError(E.OFFLINE)
   const msg = String(err?.message || err || '')
@@ -326,14 +312,14 @@ async function requestNative(url, useMobileUa, step) {
   }
   Object.assign(step, {
     status: res.status,
-    contentType: header(res, 'content-type'),
+    contentType: headerOf(res, 'content-type'),
     bodyHead: bodyHead(res.data),
   })
   const data = interpretDetail({
     status: res.status,
-    contentType: header(res, 'content-type'),
+    contentType: headerOf(res, 'content-type'),
     data: res.data,
-    retryAfter: header(res, 'retry-after'),
+    retryAfter: headerOf(res, 'retry-after'),
   })
   return { data, status: res.status }
 }
@@ -557,9 +543,9 @@ async function probeHead(url, ua) {
     })
     return {
       status: res.status,
-      contentType: header(res, 'content-type'),
-      contentLength: header(res, 'content-length'),
-      server: header(res, 'server'),
+      contentType: headerOf(res, 'content-type'),
+      contentLength: headerOf(res, 'content-length'),
+      server: headerOf(res, 'server'),
       ms: Date.now() - startedAt,
     }
   } catch (err) {
@@ -709,46 +695,37 @@ export async function downloadCover(galleryId, meta, cachePath, { diagnose = fal
   })
 }
 
+// ---------- 外掛呼叫的共用包裝 ----------
+/** 外掛不存在（npm run dev）或失敗時安靜回傳 fallback，不丟錯 */
+async function quiet(fn, fallback) {
+  try {
+    return await fn()
+  } catch {
+    return fallback
+  }
+}
+/** 監聽外掛事件；外掛不存在時回傳 null */
+const listen = (event, cb) => quiet(() => NhWebFetch.addListener(event, cb), null)
+const overlapOf = (e) => (Number.isFinite(e?.height) ? Math.max(0, e.height) : 0)
+
 // ---------- 從瀏覽器「分享」接收文字（nh-webfetch 外掛也負責這件事） ----------
 /** 取出並清除尚未處理的分享文字（冷啟動時由 Intent 帶進來）。非 Android 或沒有時回傳 ''。 */
-export async function takeSharedText() {
-  try {
+export const takeSharedText = () =>
+  quiet(async () => {
     const r = await NhWebFetch.takeSharedText()
     return typeof r?.text === 'string' ? r.text : ''
-  } catch {
-    return ''
-  }
-}
+  }, '')
 
 /** App 已在背景時收到新的分享：外掛發出 shareReceived 事件，callback 內再呼叫 takeSharedText()。 */
-export async function onShareReceived(cb) {
-  try {
-    return await NhWebFetch.addListener('shareReceived', () => cb())
-  } catch {
-    return null
-  }
-}
+export const onShareReceived = (cb) => listen('shareReceived', () => cb())
 
 // ---------- 軟鍵盤 ----------
 // Android 15 edge-to-edge 下網頁量不到鍵盤高度，由外掛讀系統的 IME insets，算出鍵盤蓋住 WebView 底部多少 CSS px。
 /** 取得目前鍵盤蓋住的高度（CSS px）；外掛不存在或失敗時回傳 0。 */
-export async function getKeyboardOverlap() {
-  try {
-    const r = await NhWebFetch.getKeyboardOverlap()
-    return Number.isFinite(r?.height) ? Math.max(0, r.height) : 0
-  } catch {
-    return 0
-  }
-}
+export const getKeyboardOverlap = () => quiet(async () => overlapOf(await NhWebFetch.getKeyboardOverlap()), 0)
 
 /** 鍵盤高度改變時 cb(height)；外掛不存在時安靜略過。 */
-export async function onKeyboardOverlap(cb) {
-  try {
-    return await NhWebFetch.addListener('keyboardOverlap', (e) => cb(Number.isFinite(e?.height) ? Math.max(0, e.height) : 0))
-  } catch {
-    return null
-  }
-}
+export const onKeyboardOverlap = (cb) => listen('keyboardOverlap', (e) => cb(overlapOf(e)))
 
 // ---------- 快速分享（直接收藏）：原生收件匣 ----------
 // 原生端（ShareReceiverActivity）不碰 SQLite，分享進來的 ID 只記在收件匣；這裡是 JS 端唯一的出入口。
@@ -759,8 +736,8 @@ export async function onKeyboardOverlap(cb) {
  * @param {{mode:string, hosts:string[], ids:number[], msgSaved:string, msgDuplicate:string, msgNotNh:string, msgFailed:string}} cfg
  *   提示文字含 {id} 佔位符（原樣傳下去，由原生代換）
  */
-export async function setQuickShareConfig(cfg) {
-  try {
+export const setQuickShareConfig = (cfg) =>
+  quiet(async () => {
     await NhWebFetch.setQuickShareConfig({
       mode: cfg.mode === 'quick' ? 'quick' : 'open',
       hosts: (cfg.hosts || []).join(','),
@@ -771,61 +748,36 @@ export async function setQuickShareConfig(cfg) {
       msgFailed: cfg.msgFailed || '',
     })
     return true
-  } catch {
-    return false
-  }
-}
+  }, false)
 
 /** 讀出收件匣（不清除）：[{ id, at }] */
-export async function peekQuickShares() {
-  try {
+export const peekQuickShares = () =>
+  quiet(async () => {
     const r = await NhWebFetch.peekQuickShares()
     return Array.isArray(r?.items) ? r.items.map((x) => ({ id: Number(x?.id), at: Number(x?.at) })) : []
-  } catch {
-    return []
-  }
-}
+  }, [])
 
 /** 把已處理的 ID 從收件匣移除 */
-export async function ackQuickShares(ids) {
-  try {
+export const ackQuickShares = (ids) =>
+  quiet(async () => {
     await NhWebFetch.ackQuickShares({ ids })
     return true
-  } catch {
-    return false
-  }
-}
+  }, false)
 
 /** App 還活著時，原生端收到「直接收藏」會發出事件；callback 內再呼叫 peekQuickShares() */
-export async function onQuickShareReceived(cb) {
-  try {
-    return await NhWebFetch.addListener('quickShareReceived', () => cb())
-  } catch {
-    return null
-  }
-}
+export const onQuickShareReceived = (cb) => listen('quickShareReceived', () => cb())
 
 // ---------- 背景下載（前景服務 SyncService＋通知） ----------
 // 服務只讓 App 不被系統停掉並顯示進度通知，不做網路、不碰資料庫；抓資料仍是 library 的佇列。
 // 外掛不存在（npm run dev）或失敗時安靜回傳預設值：權限 false、啟動 false、其餘不做事。
 
 /** 通知權限：API 32 以下一律 true；33+ 要有 POST_NOTIFICATIONS 且通知沒被關 */
-export async function getNotificationPermission() {
-  try {
-    return (await NhWebFetch.getNotificationPermission())?.granted === true
-  } catch {
-    return false
-  }
-}
+export const getNotificationPermission = () =>
+  quiet(async () => (await NhWebFetch.getNotificationPermission())?.granted === true, false)
 
 /** 請求通知權限（API 33+ 跳系統視窗）；回傳是否已允許 */
-export async function requestNotificationPermission() {
-  try {
-    return (await NhWebFetch.requestNotificationPermission())?.granted === true
-  } catch {
-    return false
-  }
-}
+export const requestNotificationPermission = () =>
+  quiet(async () => (await NhWebFetch.requestNotificationPermission())?.granted === true, false)
 
 /**
  * 啟動服務並顯示通知（只在 App 於前景時呼叫）。
@@ -834,7 +786,7 @@ export async function requestNotificationPermission() {
  */
 export async function startBgSync(labels) {
   if (!Capacitor.isNativePlatform?.()) return false
-  try {
+  return quiet(async () => {
     await NhWebFetch.startBgSync({
       title: labels?.title || '',
       text: labels?.text || '',
@@ -842,46 +794,22 @@ export async function startBgSync(labels) {
       channelName: labels?.channelName || '',
     })
     return true
-  } catch {
-    return false
-  }
+  }, false)
 }
 
 /** 更新通知文字（服務沒在跑時外掛不做事） */
-export async function updateBgSync(text) {
-  try {
-    await NhWebFetch.updateBgSync({ text: String(text ?? '') })
-  } catch {
-    /* 外掛不存在 */
-  }
-}
+export const updateBgSync = (text) => quiet(() => NhWebFetch.updateBgSync({ text: String(text ?? '') }))
 
 /** 停止服務並移除通知；paused 為 true 時另留一則「已暫停」通知（文字＝text） */
-export async function stopBgSync({ paused = false, text = '' } = {}) {
-  try {
-    await NhWebFetch.stopBgSync({ paused: !!paused, text: String(text ?? '') })
-  } catch {
-    /* 外掛不存在 */
-  }
-}
+export const stopBgSync = ({ paused = false, text = '' } = {}) =>
+  quiet(() => NhWebFetch.stopBgSync({ paused: !!paused, text: String(text ?? '') }))
 
 /** 清掉「已暫停」通知 */
-export async function clearBgSyncNotice() {
-  try {
-    await NhWebFetch.clearBgSyncNotice()
-  } catch {
-    /* 外掛不存在 */
-  }
-}
+export const clearBgSyncNotice = () => quiet(() => NhWebFetch.clearBgSyncNotice())
 
 /** 服務自己停下時 cb(reason)：'user'（按通知的停止）／'timeout'（6 小時到期）／'failed'（進不了前景狀態） */
-export async function onBgSyncStopped(cb) {
-  try {
-    return await NhWebFetch.addListener('bgSyncStopped', (e) => cb(typeof e?.reason === 'string' ? e.reason : 'failed'))
-  } catch {
-    return null
-  }
-}
+export const onBgSyncStopped = (cb) =>
+  listen('bgSyncStopped', (e) => cb(typeof e?.reason === 'string' ? e.reason : 'failed'))
 
 // ---------- 開啟網頁（設定「開啟網頁方式」） ----------
 /**

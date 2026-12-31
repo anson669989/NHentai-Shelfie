@@ -17,10 +17,10 @@
       >
         <div class="cover-box" :style="{ height: coverH + 'px' }">
           <!-- 媽媽模式：有封面的書只放淺灰方塊，完全不載入圖片（快速捲動也不會閃出封面）；狀態佔位圖照舊 -->
-          <div v-if="hideCover && srcOf(item.book)" class="cover-mama" />
+          <div v-if="hideCover && item.src" class="cover-mama" />
           <img
-            v-else-if="srcOf(item.book) && !broken[item.book.gallery_id]"
-            :src="srcOf(item.book)"
+            v-else-if="item.src && !broken[item.book.gallery_id]"
+            :src="item.src"
             loading="lazy"
             decoding="async"
             draggable="false"
@@ -90,26 +90,26 @@ const rowH = computed(() => cellH.value + GAP)
 const rows = computed(() => Math.ceil(props.books.length / cols.value))
 const totalHeight = computed(() => rows.value * rowH.value + GAP)
 
+// 列號各自是一個 computed：捲動時每個畫格都會重算，但列號沒變就不會重畫整面封面牆
+const firstRow = computed(() => Math.max(0, Math.floor(scrollTop.value / rowH.value) - BUFFER_ROWS))
+const lastRow = computed(() =>
+  Math.min(rows.value - 1, Math.ceil((scrollTop.value + viewH.value) / rowH.value) + BUFFER_ROWS),
+)
 const visible = computed(() => {
   if (!width.value) return []
-  const first = Math.max(0, Math.floor(scrollTop.value / rowH.value) - BUFFER_ROWS)
-  const last = Math.min(rows.value - 1, Math.ceil((scrollTop.value + viewH.value) / rowH.value) + BUFFER_ROWS)
   const out = []
-  for (let r = first; r <= last; r++) {
+  for (let r = firstRow.value; r <= lastRow.value; r++) {
     for (let c = 0; c < cols.value; c++) {
       const i = r * cols.value + c
       if (i >= props.books.length) break
-      out.push({ book: props.books[i], x: GAP + c * (cellW.value + GAP), y: GAP + r * rowH.value })
+      const book = props.books[i]
+      out.push({ book, src: coverSrc(book), x: GAP + c * (cellW.value + GAP), y: GAP + r * rowH.value })
     }
   }
   return out
 })
 
 const isSelected = (book) => props.selectedIds.has(book.gallery_id)
-
-function srcOf(book) {
-  return coverSrc(book)
-}
 
 /** 佔位圖：載入中（轉圈）、找不到、資料失敗、封面失敗 */
 function phKind(book) {

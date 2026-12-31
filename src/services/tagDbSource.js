@@ -16,7 +16,7 @@
 import { CapacitorHttp } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { AppError, E } from './errors.js'
-import { classifyDownloadError } from './parse.js'
+import { classifyDownloadError, headerOf } from './parse.js'
 import { appUserAgent, ensureParentDir } from './nhSource.js'
 import { isSha, parseSourcesVersion } from './tagTranslation.js'
 
@@ -65,12 +65,6 @@ function toTagDbError(err) {
   })
 }
 
-const header = (res, name) => {
-  const h = res?.headers || {}
-  const k = Object.keys(h).find((x) => x.toLowerCase() === name)
-  return k ? String(h[k]) : ''
-}
-
 /**
  * GET 一個小的文字檔：成功（200）回傳文字，其他任何情況回傳 ''（不丟錯）。
  * 原生 HTTP 若沒有自動跟隨轉址（301／302…），讀 Location 再請求一次，最多 3 次，且只跟隨 GitHub 網域。
@@ -88,7 +82,7 @@ async function getText(url) {
         readTimeout: TIMEOUT_MS,
       })
       if ([301, 302, 303, 307, 308].includes(res?.status)) {
-        const next = header(res, 'location')
+        const next = headerOf(res, 'location')
         if (!next || !isAllowedRedirect(next)) return ''
         url = next
         continue

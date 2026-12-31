@@ -36,7 +36,7 @@ import {
 } from './tagTranslation.js'
 import { fetchTagDbVersion, downloadTagDb } from './tagDbSource.js'
 import { loadCnToTw } from './zhConvert.js'
-import { loadSettings, migrateSettings, setSetting, settings } from './settings.js'
+import { loadSettings, migrateSettings, setSetting, settings, UPSERT_SETTING_SQL } from './settings.js'
 import { planBgSync, fillCount } from './bgSync.js'
 import {
   RAW_FORMAT,
@@ -66,7 +66,8 @@ import {
 } from './nhSource.js'
 
 const COVERS_DIR = 'covers'
-const PREVIEW_DIR = 'preview'
+// 快取目錄裡的暫存資料夾（啟動時與「清除封面快取」清掉；收藏封面不在這裡）
+const TEMP_DIRS = ['preview', 'refetch', 'test', 'export', 'tagdb']
 // 內建資料夾的四語名稱（比對前已轉小寫）；只在新建／改名時檢查，既有的同名資料夾不受影響
 const RESERVED_NAMES = new Set([
   '全部', '未分類', '未分类', 'all', 'uncategorized', 'すべて',
@@ -88,7 +89,8 @@ export const sharedInput = ref(null)
 const bump = () => dataVersion.value++
 
 let dataBaseSrc = ''
-let cacheBaseSrc = ''
+/** 啟動時的孤兒封面清理：不擋啟動，但封面工作者要等它做完（見 coverLoop） */
+let orphanCleanup = Promise.resolve()
 
 // ================= 初始化 =================
 export async function initLibrary() {
@@ -108,10 +110,9 @@ export async function initLibrary() {
   }).catch(() => {})
 
   dataBaseSrc = Capacitor.convertFileSrc((await Filesystem.getUri({ path: '', directory: Directory.Data })).uri)
-  cacheBaseSrc = Capacitor.convertFileSrc((await Filesystem.getUri({ path: '', directory: Directory.Cache })).uri)
 
-  await clearPreviewCache()
-  await cleanupOrphanCovers().catch((e) => console.warn('orphan cleanup failed', e))
+  await clearTempCache()
+  orphanCleanup = cleanupOrphanCovers().catch((e) => console.warn('orphan cleanup failed', e))
   await refreshPendingCount()
   // 背景下載：註冊服務停下的事件、查一次通知權限（都不擋啟動）
   onBgSyncStopped(handleBgSyncStopped).catch(() => {})
@@ -149,25 +150,28 @@ export function coverSrc(book) {
   if (!book?.cover_path) return ''
   return joinSrc(dataBaseSrc, book.cover_path) + `?v=${book.cover_rev || 0}`
 }
-export function cacheSrc(path) {
-  return joinSrc(cacheBaseSrc, path) + `?t=${Date.now()}`
+
+/** 清空暫存資料夾（啟動時、設定頁「清除封面快取」）；收藏封面不刪 */
+export async function clearTempCache() {
+  await Promise.all(
+    TEMP_DIRS.map((path) => Filesystem.rmdir({ path, directory: Directory.Cache, recursive: true }).catch(() => {})),
+  )
 }
 
-async function clearPreviewCache() {
-  for (const dir of TEMP_DIRS) {
-    await Filesystem.rmdir({ path: dir, directory: Directory.Cache, recursive: true }).catch(() => {})
-  }
+/** 資料夾裡的檔案；資料夾不存在或讀不到時為空陣列 */
+async function listFiles(path, directory) {
+  const { files } = await Filesystem.readdir({ path, directory }).catch(() => ({ files: [] }))
+  return files.map((f) => (typeof f === 'string' ? { name: f } : f)).filter((f) => f.type !== 'directory')
 }
+const fileNameOf = (path) => path.split('/').pop()
 
 /** 啟動時刪除沒有對應紀錄的孤兒封面檔（儲存中 App 被關閉時會發生） */
 async function cleanupOrphanCovers() {
-  const { files } = await Filesystem.readdir({ path: COVERS_DIR, directory: Directory.Data })
+  const files = await listFiles(COVERS_DIR, Directory.Data)
   const rows = await query('SELECT cover_path FROM books WHERE cover_path IS NOT NULL')
-  const keep = new Set(rows.map((r) => r.cover_path.split('/').pop()))
-  for (const f of files) {
-    const name = typeof f === 'string' ? f : f.name
-    if (name === '.nomedia' || keep.has(name)) continue
-    await Filesystem.deleteFile({ path: `${COVERS_DIR}/${name}`, directory: Directory.Data }).catch(() => {})
+  const keep = new Set(rows.map((r) => fileNameOf(r.cover_path)))
+  for (const { name } of files) {
+    if (name !== '.nomedia' && !keep.has(name)) await deleteCoverFile(`${COVERS_DIR}/${name}`)
   }
 }
 
@@ -233,30 +237,39 @@ export async function listBooks(filter, sortMode) {
 }
 
 /**
+ * 標籤選項的快取 { key, rows（Promise） }：要彙總整張 book_tags，是最重的查詢；封面、備註、資料夾的變動都不影響它。
+ * 凡是寫入或刪除 book_tags／翻譯資料，交易成功後都要呼叫 tagsChanged()。
+ */
+let tagOptions = null
+function tagsChanged() {
+  tagOptions = null
+}
+
+/**
  * 標籤篩選的選項：只列 tag／artist／group 且本數 > 0 的。[{id, type, name, label, n}]
  * label：標籤翻譯開啟且 lang 有對應的翻譯資料（zh-TW／zh-CN → tag_translations，ja → tag_translations_ja）時，
  * LEFT JOIN 取得的翻譯（沒有翻譯為 null）；其他情況一律 null。
  * 表名與欄位名只來自寫死的對照表（translationSource），不會把參數拼進 SQL。
  */
-export async function listTagOptions(lang) {
+export function listTagOptions(lang) {
   const src = settings.tag_translate === '1' ? translationSource(lang) : null
+  const key = src ? `${src.table}.${src.column}` : ''
+  if (tagOptions?.key === key) return tagOptions.rows
   const marks = FILTER_TAG_TYPES.map(() => '?').join(',')
-  if (!src) {
-    const rows = await query(
-      `SELECT t.id, t.type, t.name, COUNT(*) AS n FROM tags t JOIN book_tags bt ON bt.tag_id = t.id
-       WHERE t.type IN (${marks}) GROUP BY t.id`,
-      [...FILTER_TAG_TYPES],
-    )
-    return rows.map((r) => ({ ...r, label: null }))
-  }
-  return query(
-    `SELECT t.id, t.type, t.name, tr.${src.column} AS label, COUNT(*) AS n FROM tags t JOIN book_tags bt ON bt.tag_id = t.id
-     LEFT JOIN ${src.table} tr ON tr.type = t.type AND tr.name = t.name
+  const rows = query(
+    `SELECT t.id, t.type, t.name, ${src ? `tr.${src.column}` : 'NULL'} AS label, COUNT(*) AS n
+     FROM tags t JOIN book_tags bt ON bt.tag_id = t.id
+     ${src ? `LEFT JOIN ${src.table} tr ON tr.type = t.type AND tr.name = t.name` : ''}
      WHERE t.type IN (${marks}) GROUP BY t.id`,
     [...FILTER_TAG_TYPES],
   )
+  const entry = { key, rows }
+  tagOptions = entry
+  rows.catch(() => {
+    if (tagOptions === entry) tagOptions = null // 失敗不留快取
+  })
+  return rows
 }
-
 // ================= 標籤翻譯（中文：EhTagTranslation；日文：EhPanda Tag Database） =================
 // 兩份資料各自整批取代、各記各的設定鍵（tagtrKeys），只處理「目前介面語言」那一份（tagDataset）。
 // 服務層不 import i18n：介面語言由 App.vue 經 setTagLang 傳進來；還沒設定過語言時所有更新函式都不做事。
@@ -269,9 +282,6 @@ const tagTrLastFailedAt = { zh: 0, ja: 0 } // 失敗後 1 小時內不重試，�
 const tagTrPromises = {} // dataset → 執行中（或排隊中）的 Promise：同一份重複呼叫共用
 let tagTrChain = Promise.resolve() // 不同份資料不同時跑：一條 Promise 鏈依序執行
 let tagLang = ''
-
-const UPSERT_SETTING_SQL =
-  'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
 
 /** 介面語言（由 App.vue 在 initLibrary 之後與切換語言時呼叫）；記住後依新語言檢查一次是否需要更新（不 await） */
 export function setTagLang(lang) {
@@ -364,6 +374,7 @@ async function writeTagTranslations(set, values) {
     throw e.code === E.UNKNOWN ? new AppError(E.DB_FAILED, { cause: e.cause }) : e
   }
   Object.assign(settings, values)
+  tagsChanged()
   bump()
 }
 
@@ -427,6 +438,7 @@ async function backfillTags() {
         set.push(...tagStatements(r.gallery_id, f.tags))
       }
       await transaction(set)
+      tagsChanged()
       last = rows[rows.length - 1].gallery_id
       bump()
       await new Promise((r) => setTimeout(r, 0)) // 讓出主執行緒，畫面不卡
@@ -439,16 +451,17 @@ async function backfillTags() {
 
 /**
  * 加入頁「最近加入」：只取顯示欄位，另附所在資料夾（folders: [{kind, name}]，依資料夾順序）。
- * SQL 以 char(30) 相接 kind 與 name、各資料夾之間用 char(31)，在 JS 拆開。
+ * 先在子查詢取出那幾本，才查它們的資料夾（否則每一本收藏都會查一次）。SQL 以 char(30) 相接 kind 與 name、各資料夾之間用 char(31)，在 JS 拆開。
  * @param {number|string} limit 10／20／30／40／50（其他值視為 20）
  */
 export async function listRecentBooks(limit = 20) {
   const rows = await query(
-    `SELECT ${LIST_COLS},
+    `SELECT b.*,
        (SELECT group_concat(item, char(31)) FROM (
           SELECT f.kind || char(30) || f.name AS item FROM book_folders bf JOIN folders f ON f.id = bf.folder_id
           WHERE bf.gallery_id = b.gallery_id ORDER BY f.sort_order, f.id)) AS folder_names
-     FROM books b ORDER BY ${SORT_SQL.added_desc} LIMIT ?`,
+     FROM (SELECT ${LIST_COLS}, b.added_at, b.queue_seq FROM books b ORDER BY ${SORT_SQL.added_desc} LIMIT ?) b
+     ORDER BY ${SORT_SQL.added_desc}`,
     [normalizeRecentLimit(limit)],
   )
   return rows.map(({ folder_names, ...b }) => ({ ...b, folders: splitFolderItems(folder_names) }))
@@ -491,6 +504,23 @@ function nextSeq() {
   return lastSeq
 }
 
+/** 新增一筆「待補資料」（meta_pending）的書；orIgnore：已存在就略過（否則 UNIQUE 錯誤） */
+function insertBookStatement(id, { addedAt = nowSec(), note = null, orIgnore = false } = {}) {
+  return {
+    statement: `INSERT ${orIgnore ? 'OR IGNORE ' : ''}INTO books(gallery_id, title, title_ja, note, fetch_status, added_at, queue_seq) VALUES (?, '', '', ?, 'meta_pending', ?, ?)`,
+    values: [id, note, addedAt, nextSeq()],
+  }
+}
+const nowSec = () => Math.floor(Date.now() / 1000)
+
+/** 有新的待補資料寫進資料庫之後：更新畫面與待處理本數、叫醒佇列、更新直接收藏的 ID 快照 */
+async function afterBooksQueued() {
+  bump()
+  await refreshPendingCount()
+  kick('meta')
+  pushQuickShareConfig()
+}
+
 function checkId(id) {
   const n = Math.trunc(Number(id))
   if (!Number.isSafeInteger(n) || n <= 0 || n > 9_999_999) throw new AppError(E.INVALID_ID)
@@ -522,22 +552,12 @@ export async function quickAdd(id, folderIds = []) {
     return { kind: 'addFolders', id, originalFolders }
   }
   try {
-    await transaction([
-      {
-        statement:
-          "INSERT INTO books(gallery_id, title, title_ja, fetch_status, added_at, queue_seq) VALUES (?, '', '', 'meta_pending', ?, ?)",
-        values: [id, Math.floor(Date.now() / 1000), nextSeq()],
-      },
-      ...folderStatements([id], plan.folderIds),
-    ])
+    await transaction([insertBookStatement(id), ...folderStatements([id], plan.folderIds)])
   } catch (err) {
     if (/UNIQUE|PRIMARY KEY|constraint/i.test(String(err?.message || err))) throw new AppError(E.DUPLICATE)
     throw dbError(err)
   }
-  bump()
-  await refreshPendingCount()
-  kick('meta')
-  pushQuickShareConfig()
+  await afterBooksQueued()
   return { kind: 'new', id }
 }
 
@@ -642,9 +662,13 @@ export async function removeBooksFromFolder(ids, folderId) {
 export async function deleteBooks(ids) {
   if (!ids.length) return
   const paths = []
-  for (const id of ids) {
-    const b = await getBook(id)
-    if (b?.cover_path) paths.push(b.cover_path)
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500).map(Number) // 每句參數不可超過 999 個
+    const rows = await query(
+      `SELECT cover_path FROM books WHERE cover_path IS NOT NULL AND gallery_id IN (${part.map(() => '?').join(',')})`,
+      part,
+    )
+    paths.push(...rows.map((r) => r.cover_path))
   }
   await transaction(
     ids.flatMap((id) => [
@@ -652,59 +676,28 @@ export async function deleteBooks(ids) {
       { statement: 'DELETE FROM books WHERE gallery_id = ?', values: [Number(id)] },
     ]),
   )
+  tagsChanged()
+  bump() // 資料已刪，畫面先更新，不等檔案刪完
+  await refreshPendingCount()
+  pushQuickShareConfig()
   for (const p of paths) await deleteCoverFile(p)
-  bump()
-  await refreshPendingCount()
-  pushQuickShareConfig()
 }
 
-/** ⋮ 選單標題：完整英文／日文標題（單本讀 book_raw，本機解析，不上網） */
-export async function getBookTitles(id) {
-  const book = await getBook(id)
-  const out = { pretty: book?.title || '', english: '', japanese: book?.title_ja || '' }
+/** 本機 book_raw 的解析結果（不上網）；沒有、壞了或格式不是 format（有給時）回傳 null */
+async function localMeta(id, format = null) {
   const raw = (await query('SELECT raw_json, raw_format FROM book_raw WHERE gallery_id = ?', [Number(id)]))[0]
-  if (raw) {
-    try {
-      const m = parseGallery(JSON.parse(raw.raw_json), raw.raw_format)
-      out.english = m.titleEn
-      out.japanese = m.titleJa || out.japanese
-    } catch {
-      /* 解析失敗就只顯示簡短標題 */
-    }
+  if (!raw || (format && raw.raw_format !== format)) return null
+  try {
+    return parseGallery(JSON.parse(raw.raw_json), raw.raw_format)
+  } catch {
+    return null
   }
-  return out
 }
 
-/**
- * 「修改 ID」（找不到這本時用）：以新 ID 重建一筆待補資料，保留資料夾、備註與加入時間，舊的刪除。
- * 新 ID 已收藏 → DUPLICATE。
- */
-export async function changeBookId(oldId, newId) {
-  oldId = Number(oldId)
-  newId = checkId(newId)
-  if (newId === oldId) return
-  const old = await getBook(oldId)
-  if (!old) return
-  if (await getBook(newId)) throw new AppError(E.DUPLICATE)
-  try {
-    await transaction([
-      {
-        statement:
-          "INSERT INTO books(gallery_id, title, title_ja, note, fetch_status, added_at, queue_seq) VALUES (?, '', '', ?, 'meta_pending', ?, ?)",
-        values: [newId, old.note ?? null, old.added_at, nextSeq()],
-      },
-      { statement: 'UPDATE book_folders SET gallery_id = ? WHERE gallery_id = ?', values: [newId, oldId] },
-      { statement: 'DELETE FROM book_tags WHERE gallery_id = ?', values: [oldId] },
-      { statement: 'DELETE FROM books WHERE gallery_id = ?', values: [oldId] },
-    ])
-  } catch (err) {
-    throw dbError(err)
-  }
-  await deleteCoverFile(old.cover_path)
-  bump()
-  await refreshPendingCount()
-  kick('meta')
-  pushQuickShareConfig()
+/** ⋮ 選單標題：完整英文／日文標題；沒有原始資料就只有簡短標題 */
+export async function getBookTitles(id) {
+  const [book, m] = await Promise.all([getBook(id), localMeta(id)])
+  return { pretty: book?.title || '', english: m?.titleEn || '', japanese: m?.titleJa || book?.title_ja || '' }
 }
 
 /**
@@ -719,18 +712,6 @@ export async function refreshBook(id) {
   bump()
   await refreshPendingCount()
   runQueue()
-}
-
-/** 本機的 api-v2 原始資料 → 下載封面所需的 meta；沒有或壞了回傳 null（要先補資料） */
-async function localCoverMeta(id) {
-  const raw = (await query('SELECT raw_json, raw_format FROM book_raw WHERE gallery_id = ?', [id]))[0]
-  if (raw?.raw_format !== RAW_FORMAT) return null
-  try {
-    const m = parseGallery(JSON.parse(raw.raw_json), raw.raw_format)
-    return m.coverPath ? m : null
-  } catch {
-    return null
-  }
 }
 
 export function openUrlFor(id) {
@@ -753,8 +734,10 @@ export async function listFolders() {
 
 /** 資料夾＋分隔線，依畫面順序（系統資料夾在前）；見 folderOrder.js 的 mergeFolderItems */
 export async function listFolderItems() {
-  const folders = await listFolders()
-  const seps = await query('SELECT id, name, sort_order FROM folder_separators ORDER BY sort_order, id')
+  const [folders, seps] = await Promise.all([
+    listFolders(),
+    query('SELECT id, name, sort_order FROM folder_separators ORDER BY sort_order, id'),
+  ])
   return mergeFolderItems(folders, seps)
 }
 
@@ -795,7 +778,7 @@ export async function createFolder(name) {
     n,
     max + 1,
     'added_desc',
-    Math.floor(Date.now() / 1000),
+    nowSec(),
   ])
   bump()
   return res.lastId
@@ -859,7 +842,7 @@ export async function createSeparator(name) {
   const res = await run('INSERT INTO folder_separators(name, sort_order, created_at) VALUES (?,?,?)', [
     n,
     max + 1,
-    Math.floor(Date.now() / 1000),
+    nowSec(),
   ])
   bump()
   return res.lastId
@@ -877,11 +860,11 @@ export async function deleteSeparator(id) {
   bump()
 }
 
-export async function getSortMode(folderKey) {
+/** 某個篩選（'all'／'uncat'／資料夾 id）記住的排序；folders＝listFolders() 的結果 */
+export function sortModeOf(folderKey, folders) {
   if (folderKey === 'all') return settings.sort_all
   if (folderKey === 'uncat') return settings.sort_uncat
-  const r = await query('SELECT sort_mode FROM folders WHERE id = ?', [Number(folderKey)])
-  return r[0]?.sort_mode || 'added_desc'
+  return folders.find((f) => f.id === folderKey)?.sort_mode || 'added_desc'
 }
 
 export async function setSortMode(folderKey, mode) {
@@ -896,13 +879,12 @@ export async function setSortMode(folderKey, mode) {
  * 未分類＝沒有加入任何使用者資料夾（系統資料夾不算）。
  */
 export async function folderCounts() {
-  const all = (await query('SELECT COUNT(*) AS n FROM books'))[0].n
-  const uncat = (await query(`SELECT COUNT(*) AS n FROM books b WHERE ${UNCAT_SQL}`))[0].n
-  const byFolder = {}
-  for (const r of await query('SELECT folder_id, COUNT(*) AS n FROM book_folders GROUP BY folder_id')) {
-    byFolder[r.folder_id] = r.n
-  }
-  return { all, uncat, byFolder }
+  const [all, uncat, rows] = await Promise.all([
+    query('SELECT COUNT(*) AS n FROM books'),
+    query(`SELECT COUNT(*) AS n FROM books b WHERE ${UNCAT_SQL}`),
+    query('SELECT folder_id, COUNT(*) AS n FROM book_folders GROUP BY folder_id'),
+  ])
+  return { all: all[0].n, uncat: uncat[0].n, byFolder: Object.fromEntries(rows.map((r) => [r.folder_id, r.n])) }
 }
 
 // ================= 背景佇列 =================
@@ -1220,7 +1202,7 @@ async function metaLoop() {
     queueState.apiWaitUntil = 0
     queueState.netWaitUntil = 0
     queueState.challenge = false
-    if (!(await getBook(id))) continue // 查詢途中被刪除或改了 ID
+    if (!(await getBook(id))) continue // 查詢途中被刪除
     const sf = parseSearchFieldsRaw(d.rawJson, d.rawFormat)
     try {
       // 書名、原始資料與標籤同一個交易（不留半套）
@@ -1240,18 +1222,20 @@ async function metaLoop() {
       queueState.error = dbError(err).code
       return
     }
+    tagsChanged()
     bump()
     kick('cover') // 書名有了，封面交給圖片隊伍
   }
 }
 
 async function coverLoop() {
+  await orphanCleanup // 清理時列到「剛搬進來、還沒寫進資料庫」的新封面會誤刪，所以等它做完
   while (!paused) {
     const row = await nextPending('cover_pending')
     if (!row) break
     const id = row.gallery_id
-    const meta = await localCoverMeta(id)
-    if (!meta) {
+    const meta = await localMeta(id, RAW_FORMAT)
+    if (!meta?.coverPath) {
       // 沒有可用的原始資料（舊格式或損壞）→ 先補資料
       await setStatus(id, 'meta_pending')
       kick('meta')
@@ -1288,14 +1272,11 @@ async function coverLoop() {
 
 /** 設定頁「重抓所有缺少的封面」：把沒有封面或封面檔不見的書排回佇列 */
 export async function markMissingCoversPending() {
-  const { files } = await Filesystem.readdir({ path: COVERS_DIR, directory: Directory.Data }).catch(() => ({
-    files: [],
-  }))
-  const present = new Set(files.map((f) => (typeof f === 'string' ? f : f.name)))
+  const present = new Set((await listFiles(COVERS_DIR, Directory.Data)).map((f) => f.name))
   const rows = await query('SELECT gallery_id, cover_path, fetch_status FROM books ORDER BY added_at, gallery_id')
   const ids = rows
     .filter((r) => !['meta_pending', 'cover_pending', 'not_found'].includes(r.fetch_status))
-    .filter((r) => !r.cover_path || !present.has(r.cover_path.split('/').pop()))
+    .filter((r) => !r.cover_path || !present.has(fileNameOf(r.cover_path)))
     .map((r) => r.gallery_id)
   if (ids.length) {
     await transaction(
@@ -1387,12 +1368,10 @@ async function doDrain() {
     const folderIds = resolveAutoFolders(settings.share_auto_folders, await listFolders(), unread)
     const stmts = []
     for (const it of add) {
-      stmts.push({
-        statement:
-          "INSERT OR IGNORE INTO books(gallery_id, title, title_ja, fetch_status, added_at, queue_seq) VALUES (?, '', '', 'meta_pending', ?, ?)",
-        values: [it.id, Math.floor(it.at / 1000), nextSeq()],
-      })
-      stmts.push(...folderStatements([it.id], folderIds))
+      stmts.push(
+        insertBookStatement(it.id, { addedAt: Math.floor(it.at / 1000), orIgnore: true }),
+        ...folderStatements([it.id], folderIds),
+      )
     }
     try {
       await transaction(stmts)
@@ -1401,12 +1380,7 @@ async function doDrain() {
     }
   }
   await ackQuickShares(ack)
-  if (add.length) {
-    bump()
-    await refreshPendingCount()
-    kick('meta')
-    pushQuickShareConfig()
-  }
+  if (add.length) await afterBooksQueued()
   return add.length
 }
 
@@ -1473,35 +1447,15 @@ export async function testConnection() {
 }
 
 // ================= 儲存空間 =================
+const totalSize = (files) => ({ count: files.length, bytes: files.reduce((sum, f) => sum + (Number(f.size) || 0), 0) })
+
 export async function coversSize() {
-  const { files } = await Filesystem.readdir({ path: COVERS_DIR, directory: Directory.Data }).catch(() => ({
-    files: [],
-  }))
-  let bytes = 0
-  for (const f of files) if (typeof f !== 'string' && f.size) bytes += Number(f.size)
-  return { count: files.filter((f) => (typeof f === 'string' ? f : f.name) !== '.nomedia').length, bytes }
+  return totalSize((await listFiles(COVERS_DIR, Directory.Data)).filter((f) => f.name !== '.nomedia'))
 }
 
-const TEMP_DIRS = [PREVIEW_DIR, 'refetch', 'test', 'export', 'tagdb']
-
-/** 暫存資料夾（preview/、refetch/、test/、export/）的總大小；收藏封面不算在內。 */
+/** 暫存資料夾（TEMP_DIRS）的總大小；收藏封面不算在內。 */
 export async function tempCacheSize() {
-  let bytes = 0
-  let count = 0
-  for (const dir of TEMP_DIRS) {
-    const { files } = await Filesystem.readdir({ path: dir, directory: Directory.Cache }).catch(() => ({ files: [] }))
-    for (const f of files) {
-      if (typeof f === 'string' || f.type === 'directory') continue
-      count++
-      bytes += Number(f.size) || 0
-    }
-  }
-  return { count, bytes }
-}
-
-/** 「清除封面快取」：只清暫存資料夾，收藏封面不刪。 */
-export async function clearTempCache() {
-  await clearPreviewCache()
+  return totalSize((await Promise.all(TEMP_DIRS.map((dir) => listFiles(dir, Directory.Cache)))).flat())
 }
 
 // ================= CSV =================
@@ -1558,7 +1512,7 @@ export async function exportCsv() {
     recursive: true,
   })
   await Share.share({ title: 'nh-shelfie.csv', files: [uri] })
-  await setSetting('last_export_at', String(Math.floor(Date.now() / 1000)))
+  await setSetting('last_export_at', String(nowSec()))
   return rows.length
 }
 
@@ -1591,8 +1545,16 @@ export async function previewCsvImport(file) {
 export async function commitCsvImport(okRows, meta = null) {
   // 以名稱比對只看使用者資料夾（系統資料夾的佔位名稱不可能出現在 CSV，normalizeFolderName 會擋掉）
   const existingFolders = new Set((await listFolders()).filter((f) => f.kind === 'user').map((f) => f.name))
-  const now = Math.floor(Date.now() / 1000)
+  const now = nowSec()
   const set = []
+  const addFolder = (name, sort, sortMode = 'added_desc') => {
+    if (existingFolders.has(name)) return
+    existingFolders.add(name)
+    set.push({
+      statement: "INSERT OR IGNORE INTO folders(name, sort_order, sort_mode, created_at, kind) VALUES (?,?,?,?, 'user')",
+      values: [name, sort, sortMode, now],
+    })
+  }
   let order
   const layout = Array.isArray(meta?.layout) ? meta.layout : []
   if (layout.length) {
@@ -1603,12 +1565,8 @@ export async function commitCsvImport(okRows, meta = null) {
       if (it.type === 'folder') {
         if (it.existingId != null) {
           set.push({ statement: "UPDATE folders SET sort_order = ? WHERE id = ? AND kind = 'user'", values: [sort, it.existingId] })
-        } else if (!existingFolders.has(it.name)) {
-          existingFolders.add(it.name)
-          set.push({
-            statement: "INSERT OR IGNORE INTO folders(name, sort_order, sort_mode, created_at, kind) VALUES (?,?,?,?, 'user')",
-            values: [it.name, sort, CSV_SORT_MODES.includes(it.sortMode) ? it.sortMode : 'added_desc', now],
-          })
+        } else {
+          addFolder(it.name, sort, CSV_SORT_MODES.includes(it.sortMode) ? it.sortMode : undefined)
         }
       } else if (it.existingId != null) {
         set.push({ statement: 'UPDATE folder_separators SET sort_order = ? WHERE id = ?', values: [sort, it.existingId] })
@@ -1625,21 +1583,11 @@ export async function commitCsvImport(okRows, meta = null) {
   }
   for (const r of okRows) {
     for (const name of r.folders) {
-      if (!existingFolders.has(name)) {
-        existingFolders.add(name)
-        set.push({
-          statement: "INSERT OR IGNORE INTO folders(name, sort_order, sort_mode, created_at, kind) VALUES (?,?,?,?, 'user')",
-          values: [name, ++order, 'added_desc', now],
-        })
-      }
+      if (!existingFolders.has(name)) addFolder(name, ++order)
     }
   }
   for (const r of okRows) {
-    set.push({
-      statement:
-        "INSERT OR IGNORE INTO books(gallery_id, title, title_ja, note, fetch_status, added_at, queue_seq) VALUES (?, '', '', ?, 'meta_pending', ?, ?)",
-      values: [r.gallery_id, r.note || null, r.added_at, nextSeq()],
-    })
+    set.push(insertBookStatement(r.gallery_id, { addedAt: r.added_at, note: r.note || null, orIgnore: true }))
     for (const name of r.folders) {
       set.push({
         statement:

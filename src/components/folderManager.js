@@ -5,7 +5,6 @@ import {
   listFolderItems,
   folderCounts,
   reorderFolderItems,
-  createFolder,
   renameFolder,
   deleteFolder,
   createSeparator,
@@ -16,6 +15,7 @@ import { isSystemKind, parseItemKey } from '../services/folderOrder.js'
 import { t, errText } from '../i18n.js'
 import { actionSheet, confirmDialog, promptDialog, toast } from '../ui.js'
 import { buildFolderRows } from './folderRows.js'
+import { promptNewFolder } from './bookActions.js'
 
 /** 設定頁「管理資料夾」：改完回到清單，關閉才離開 */
 export async function openFolderManager() {
@@ -41,7 +41,7 @@ export async function openFolderManager() {
     )
     if (!action) return
     try {
-      if (action === '__new') await newFolderPrompt()
+      if (action === '__new') await promptNewFolder()
       else if (action === '__sep') await newSeparatorPrompt()
       else {
         const key = typeof action === 'object' ? action.more : action
@@ -60,20 +60,8 @@ export function findItem(items, key) {
   return k ? items.find((x) => x.type === k.type && x.id === k.id) || null : null
 }
 
-/** 新增資料夾的輸入框；回傳新資料夾 id（取消為 null） */
-export async function newFolderPrompt() {
-  let id = null
-  const name = await promptDialog(t('folder.new'), {
-    placeholder: t('folder.namePlaceholder'),
-    validate: async (v) => {
-      id = await createFolder(v)
-    },
-  })
-  return name != null ? id : null
-}
-
 /** 新增分隔線（名稱可留空） */
-export async function newSeparatorPrompt() {
+async function newSeparatorPrompt() {
   await promptDialog(t('sep.new'), {
     placeholder: t('sep.namePlaceholder'),
     validate: (v) => createSeparator(v),

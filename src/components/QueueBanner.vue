@@ -10,7 +10,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { queueState, pendingCount, runQueue, verifyChallenge } from '../services/library.js'
 import { AppError, toAppError } from '../services/errors.js'
 import { t, errText } from '../i18n.js'
@@ -20,9 +20,15 @@ const props = defineProps({ showProgress: { type: Boolean, default: false } })
 
 const now = ref(Date.now())
 const busy = ref(false)
+// 只有在倒數時才每秒更新；平常不跑計時器（省電）
 let timer = null
-onMounted(() => (timer = setInterval(() => (now.value = Date.now()), 1000)))
-onBeforeUnmount(() => clearInterval(timer))
+function tick() {
+  clearTimeout(timer)
+  now.value = Date.now()
+  if (now.value < Math.max(queueState.apiWaitUntil, queueState.imgWaitUntil, queueState.netWaitUntil)) timer = setTimeout(tick, 1000)
+}
+watch(() => [queueState.apiWaitUntil, queueState.imgWaitUntil, queueState.netWaitUntil], tick, { immediate: true })
+onBeforeUnmount(() => clearTimeout(timer))
 
 const waitSec = computed(() =>
   Math.max(0, Math.ceil((Math.max(queueState.apiWaitUntil, queueState.imgWaitUntil) - now.value) / 1000)),

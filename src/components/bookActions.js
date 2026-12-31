@@ -10,13 +10,11 @@ import {
   removeBooksFromFolder,
   deleteBooks,
   refreshBook,
-  changeBookId,
   openUrlFor,
   openBookPage,
   setNote,
 } from '../services/library.js'
-import { normalizeNote, parseGalleryId } from '../services/parse.js'
-import { AppError, E } from '../services/errors.js'
+import { normalizeNote } from '../services/parse.js'
 import { t, errText } from '../i18n.js'
 import { actionSheet, confirmDialog, promptDialog, checklistDialog, toast } from '../ui.js'
 import { folderLabel, buildFolderRows } from './folderRows.js'
@@ -113,7 +111,7 @@ export async function liveFolderSheet(title, { getSelected, toggle, onCreated })
 }
 
 /** ⋮ →「分類」：勾選或取消立刻寫入資料庫（以資料庫為準回傳勾選結果；失敗時錯誤往外丟、勾選不變） */
-export async function openClassifySheet(bookId) {
+async function openClassifySheet(bookId) {
   const current = async () => (await getBookFolders(bookId)).map((f) => f.id)
   await liveFolderSheet(t('book.classify'), {
     getSelected: current,
@@ -133,20 +131,12 @@ export async function openClassifySheet(bookId) {
  */
 export async function openBookMenu(book, { currentFolder = null } = {}) {
   const id = book.gallery_id
-  let titles = { english: '', japanese: '', pretty: book.title }
-  let savedNote = null
-  try {
-    titles = await getBookTitles(id)
-  } catch {
-    /* 讀不到就只顯示簡短標題 */
-  }
-  try {
-    savedNote = (await getBook(id))?.note ?? null
-  } catch {
-    /* ignore */
-  }
+  const [titles, savedBook] = await Promise.all([
+    getBookTitles(id).catch(() => ({ english: '', japanese: '', pretty: book.title })), // 讀不到就只顯示簡短標題
+    getBook(id).catch(() => null),
+  ])
+  let savedNote = savedBook?.note ?? null
   const lines = [titles.english || titles.pretty, titles.japanese].filter((v, i, a) => v && a.indexOf(v) === i)
-  const notFound = book.fetch_status === 'not_found'
   const f = currentFolder
 
   // 備註：DialogHost 直接改 note.value；blur 時與選單關閉時各存一次（內容沒變就不寫）
@@ -168,7 +158,6 @@ export async function openBookMenu(book, { currentFolder = null } = {}) {
     `#${id}`,
     [
       { label: t('book.copyId'), value: 'copy' },
-      ...(notFound ? [{ label: t('book.changeId'), value: 'changeId' }] : []),
       { label: '📁 ' + t('book.classify'), value: 'folders' },
       ...(f ? [{ label: t('book.removeFromFolder', { name: folderLabel(f, t) }), value: 'remove' }] : []),
       { label: t('book.delete'), value: 'delete', danger: true },
@@ -179,7 +168,6 @@ export async function openBookMenu(book, { currentFolder = null } = {}) {
 
   try {
     if (action === 'copy') await copyId(id)
-    else if (action === 'changeId') await changeId(book)
     else if (action === 'folders') await openClassifySheet(id)
     else if (action === 'remove') {
       await removeBooksFromFolder([id], f.id)
@@ -194,17 +182,4 @@ export async function openBookMenu(book, { currentFolder = null } = {}) {
   } catch (err) {
     toast(errText(err))
   }
-}
-
-async function changeId(book) {
-  await promptDialog(t('book.changeId'), {
-    value: String(book.gallery_id),
-    placeholder: t('add.placeholder'),
-    maxlength: 60,
-    validate: async (v) => {
-      const n = parseGalleryId(v)
-      if (!n) throw new AppError(E.INVALID_ID)
-      await changeBookId(book.gallery_id, n)
-    },
-  })
 }

@@ -64,13 +64,13 @@ export async function loadSettings() {
   return settings
 }
 
+export const UPSERT_SETTING_SQL =
+  'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+
 export async function setSetting(key, value) {
   const v = value == null ? '' : String(value)
   settings[key] = v
-  await run('INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [
-    key,
-    v,
-  ])
+  await run(UPSERT_SETTING_SQL, [key, v])
 }
 
 export async function resetEndpoints() {

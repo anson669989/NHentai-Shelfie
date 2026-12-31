@@ -71,7 +71,6 @@ button, input, select { font: inherit; color: inherit; }
 .btn.text { border-color: transparent; background: none; color: var(--primary); padding-left: 6px; padding-right: 6px; }
 .btn.icon { width: 44px; padding: 9px 0; font-size: 20px; line-height: 1; }
 .btn.block { width: 100%; }
-.btn.big { padding: 14px; font-size: 17px; border-radius: 12px; }
 .btn:disabled { opacity: .45; }
 .input, .select, .select-like {
   width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
@@ -166,27 +165,11 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- 新增頁 ---------- */
 .add-top { flex-shrink: 0; padding: 14px 16px 10px; }
 .add-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 14px; }
-.add-actions { flex-shrink: 0; padding: 10px 16px 12px; background: var(--surface); border-top: 1px solid var(--border); }
 .add-inner { display: flex; flex-direction: column; gap: 12px; max-width: 560px; width: 100%; margin: 0 auto; }
 .add-body .add-inner { min-height: 100%; }
 .add-empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; margin: 0; line-height: 1.6; }
 .id-row { display: flex; gap: 8px; }
 .id-input { font-size: 20px; letter-spacing: 1px; }
-.preview-card { display: flex; gap: 14px; background: var(--surface); border-radius: var(--radius); padding: 12px; border: 1px solid var(--border); align-items: flex-start; }
-.preview-card img, .preview-ph, .skeleton .sk-cover {
-  width: clamp(120px, 45%, 240px); aspect-ratio: 7 / 10; height: auto; border-radius: 8px; flex-shrink: 0;
-}
-.preview-card img { object-fit: cover; background: var(--surface-2); }
-.preview-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.preview-title { font-weight: 600; line-height: 1.4; word-break: break-word; }
-.skeleton .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
-.skeleton .sk-lines div { height: 14px; border-radius: 6px; }
-.skeleton .sk-lines div:nth-child(1) { width: 40%; }
-.skeleton .sk-lines div:nth-child(3) { width: 70%; }
-.skeleton .sk-cover, .skeleton .sk-lines div {
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
-  background-size: 200% 100%; animation: shimmer 1.2s infinite linear;
-}
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .folder-pick { display: flex; flex-direction: column; gap: 6px; }
 .folder-pick-row { display: flex; gap: 8px; }

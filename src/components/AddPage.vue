@@ -13,7 +13,7 @@
             enterkeyhint="done"
             autocomplete="off"
             :placeholder="t('add.placeholder')"
-            @input="onInput"
+            @input="checkDuplicate"
             @paste="onPaste"
           />
           <button type="submit" class="btn primary" :disabled="!parsedId || saving">
@@ -88,7 +88,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
 import QueueBanner from './QueueBanner.vue'
 import {
   getBook,
@@ -117,7 +117,7 @@ const saving = ref(false)
 const dup = ref(null)
 const folders = ref([])
 const selected = ref([])
-const recent = ref([])
+const recent = shallowRef([])
 const broken = reactive({})
 
 /** 顯示備註與媽媽模式（最近加入） */
@@ -178,10 +178,6 @@ async function checkDuplicate() {
   const book = await getBook(id)
   if (parsedId.value !== id) return
   dup.value = book ? { book, folders: await getBookFolders(id) } : null
-}
-
-function onInput() {
-  checkDuplicate()
 }
 
 function onPaste() {
