@@ -118,7 +118,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - 已做（006）：先存後查＋兩條節流隊伍、多選、⋮ 選單、分享加入、简体中文；schema v2＝`books.queue_seq` 與新的 `fetch_status` 值（舊 `pending` 自動轉換）
 - 已做（007）：開啟網頁方式（`open_mode`）、⋮ 選單備註、顯示備註、媽媽模式、最近加入改版、資料夾拖曳排序、收藏頁搜尋與篩選；schema v3＝`tags`／`book_tags`／`books.title_en`
 - 搜尋與篩選：`標籤` 且 `資料夾` 且 `文字`（英／日標題、備註、ID）；標籤與資料夾各有「篩選方式」（`exclude` 排除／`any` 包含任一／`all` 全部符合；標籤預設 `all`、資料夾預設 `any`）。只保留資料夾篩選與它的篩選方式（設定 `folder_filter`、`folder_filter_mode`），文字、標籤與標籤的篩選方式每次開 App 回到預設；「清除全部篩選」會把兩個篩選方式都還原成預設。資料夾篩選方式為「排除」時沒有「目前資料夾」（不顯示「從此資料夾移除」）。新書的標籤在 meta 工作者寫書名的同一個交易寫入；舊資料由 `library.backfillTags` 從 book_raw 本地分批回填（`tags_backfilled`）
-- 書籍展示頁（2026-12，取代已取消的 M4）：點封面與「最近加入」進展示頁（設定 `cover_tap`，可改成直接開網頁）；7 種標籤都顯示，`FILTER_TAG_TYPES` 五種可點（App 內暫時篩選）與長按（官網搜尋，附帶語言 `tag_search_lang`），原作與語言只顯示、也不翻譯
+- 書籍展示頁（2026-12，取代已取消的 M4）：點封面與「最近加入」進展示頁（設定 `cover_tap`，可改成直接開網頁）；7 種標籤都顯示，`FILTER_TAG_TYPES` 五種可點（App 內暫時篩選）與長按（多選標籤：在 App 內找，或到官網搜尋，附帶語言 `tag_search_lang`），原作與語言只顯示、也不翻譯
 - 展示頁點標籤或合集名稱進來的是**暫時篩選**：不寫入 `folder_filter`／`folder_filter_mode`，返回時恢復原本的篩選與捲動位置；使用者一改條件就變成正式篩選（`nav.js` 的 `keepTagView`）
 - 合集（2026-12）：見規則 21；從建議頁加入現有合集時依集數插入（`insertByEpisode`），手動加入接在最後；第一集沒寫數字、續集寫法特別時由 `guessSeries` 列出可能，同作者有另一集對得上才採用；「不要」記的是書（`b:<ID>`），有新的一集才再建議
 - 未做：Cloudflare 備援 3（手動指定封面）、FLAG_SECURE、App 開啟鎖

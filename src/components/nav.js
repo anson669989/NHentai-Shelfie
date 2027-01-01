@@ -1,6 +1,6 @@
 // 分頁與「蓋在分頁上的畫面」的堆疊（介面層）。App.vue 依這裡的狀態顯示畫面。
 // 堆疊由下到上，每一層是：
-// - book：書籍展示頁 { id, from: 'library'|'add', random, scrollTop, detail }
+// - book：書籍展示頁 { id, from: 'library'|'add', random, scrollTop, detail, picked: 多選的標籤 id }
 // - suggest：「尋找可能的合集」（從設定頁開）
 // - tag：在收藏頁只看某個標籤或合集的暫時篩選 { before: 進來之前的篩選與捲動位置 }
 // 返回鍵一次退一層；退掉 tag 層時恢復它之前的篩選。暫時篩選不寫進設定。
@@ -18,7 +18,7 @@ export const suggesting = computed(() => nav.stack.some((l) => l.type === 'sugge
 export const suggestVisible = computed(() => nav.stack.filter((l) => l.type !== 'book').pop()?.type === 'suggest')
 
 let seq = 0
-// 收藏頁提供的操作：{ snapshot(), showTag(id), showFolder(key), restore(snapshot), pickRandom() }
+// 收藏頁提供的操作：{ snapshot(), showTags(ids), showFolder(key), restore(snapshot), pickRandom() }
 let library = null
 export function registerLibrary(api) {
   library = api
@@ -29,12 +29,12 @@ function push(layer) {
 }
 
 export function openBookView(id, { from = 'library', random = false } = {}) {
-  push({ type: 'book', id: Number(id), from, random, scrollTop: 0, detail: null })
+  push({ type: 'book', id: Number(id), from, random, scrollTop: 0, detail: null, picked: [] })
 }
 
 /** 上一集／下一集：替換目前的展示頁（不疊上去，返回一次就回到原本的畫面） */
 export function switchBook(id) {
-  Object.assign(top(), { id, key: ++seq, scrollTop: 0, detail: null })
+  Object.assign(top(), { id, key: ++seq, scrollTop: 0, detail: null, picked: [] })
 }
 
 export function openSuggestions() {
@@ -46,8 +46,8 @@ function openFiltered(show) {
   nav.tab = 'folders'
   show()
 }
-/** 收藏頁只列出這個標籤的書（清掉其他篩選） */
-export const openTagView = (tagId) => openFiltered(() => library.showTag(tagId))
+/** 收藏頁只列出同時有這些標籤的書（清掉其他篩選） */
+export const openTagView = (tagIds) => openFiltered(() => library.showTags(tagIds))
 /** 收藏頁只列出這個合集（'c:ID'）的書（清掉其他篩選） */
 export const openCollectionView = (key) => openFiltered(() => library.showFolder(key))
 

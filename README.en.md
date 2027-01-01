@@ -28,7 +28,7 @@
 
 ### 📖 Browse & discover
 - **Details page**: tap a cover to see the full title, page count, note and all tags, and add or remove folders
-- **Explore by tag**: tap a tag to list your saved books with it; long-press to search the website, optionally limited to one language
+- **Explore by tag**: tap a tag to list your saved books with it; long-press to pick several tags and find them in your collection or on the website, optionally limited to one language
 - **Collections**: keep a series together in volume order and jump to the previous or next volume, or tap the collection's name to list it all and sort it in one go; they fold away in menus so folders stay easy to reach
 - **Find series automatically**: suggestions based on title and artist, even when the first volume has no number — compare covers, delete duplicates, and confirm before anything is created
 - **Random pick**: can't decide? Draw one from the books currently listed
@@ -136,7 +136,7 @@ On its own, the app connects to only two places, and never sends your collection
 1. **nhentai**: to fetch public titles, tags and covers.
 2. **GitHub**: only when "Tag translation" is on, to download a public translation data file at most once a day (Chinese data for a Chinese app language, Japanese data for Japanese; nothing for English).
 
-When you tap Open web page or long-press a tag to search, your browser opens a page on nhentai.
+When you tap Open web page or search the website for tags, your browser opens a page on nhentai.
 
 ## 🙏 Credits & licenses
 

@@ -773,8 +773,8 @@ export async function refreshBook(id) {
 
 /** 依設定「開啟網頁方式」開啟該本網頁；開不起來時丟錯，介面改成複製連結 */
 export const openBookPage = (id) => openPage(galleryPageUrl(id))
-/** 到官網搜尋標籤；language 為空字串＝不附帶語言 */
-export const openTagSearch = (type, name, language) => openPage(tagSearchUrl(type, name, language))
+/** 到官網搜尋同時有這些標籤的書；tags：[{type, name}]，language 為空字串＝不附帶語言 */
+export const openTagSearch = (tags, language) => openPage(tagSearchUrl(tags, language))
 
 /** 開網頁；開不起來時丟出的錯誤帶 url，介面改成複製連結 */
 async function openPage(url) {

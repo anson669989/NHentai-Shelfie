@@ -507,7 +507,7 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; d
 .book-actions .btn { flex: 1 1 auto; }
 .book-sec h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--text); }
 .book-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-/* 標籤區不能選字：長按是「到官網搜尋」；書名與備註仍可選取 */
+/* 標籤區不能選字：長按是多選；書名與備註仍可選取 */
 .book-sec h3, .book-hint, .chips { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .book-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -518,6 +518,7 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; d
 }
 .chip-text { min-width: 0; overflow-wrap: anywhere; }
 button.chip:active { background: var(--surface-2); }
+.chip.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary); }
 .chip.plain { background: none; border-style: dashed; color: var(--muted); }
 .chip.folder { padding: 0 0 0 12px; }
 .chip.add { color: var(--primary); }
@@ -530,6 +531,11 @@ button.chip:active { background: var(--surface-2); }
   text-decoration: underline; text-underline-offset: 3px;
 }
 .name-link:active { opacity: .6; }
+
+/* 多選標籤的動作列 */
+.tag-bar { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 14px 10px; background: var(--surface); border-top: 1px solid var(--border); }
+.tag-bar-head { display: flex; align-items: center; gap: 8px; }
+.tag-bar-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 
 /* ---------- 尋找可能的合集（SuggestPage.vue） ---------- */
 .suggest-card { display: flex; flex-direction: column; gap: 12px; padding: 12px 10px; flex-shrink: 0; }

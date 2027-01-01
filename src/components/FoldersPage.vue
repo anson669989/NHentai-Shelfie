@@ -351,7 +351,7 @@ registerLibrary({
     text: normalizeSearchText(textInput.value),
     scroll: grid.value?.getScroll?.() || 0,
   }),
-  showTag: (id) => applyState({ ...NO_FILTER, tagIds: [id] }),
+  showTags: (ids) => applyState({ ...NO_FILTER, tagIds: ids }),
   showFolder: async (key) => {
     try {
       folders.value = await listPlaces() // 在別頁剛建立的合集，這裡的清單可能還沒有

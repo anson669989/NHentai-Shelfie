@@ -171,11 +171,11 @@ export function galleryPageUrl(id) {
 
 const SEARCH_URL = 'https://nhentai.net/search/'
 /**
- * 標籤的官網搜尋網址（只用來開瀏覽器，App 自己不請求）。
+ * 標籤（一個或多個）的官網搜尋網址（只用來開瀏覽器，App 自己不請求）。
  * 主機與路徑寫死；關鍵字只能由 tagSearchQuery 產生（類型與語言是寫死的值），經 URLSearchParams 編碼。
  */
-export function tagSearchUrl(type, name, language) {
-  const url = `${SEARCH_URL}?${new URLSearchParams({ q: tagSearchQuery(type, name, language) })}`
+export function tagSearchUrl(tags, language) {
+  const url = `${SEARCH_URL}?${new URLSearchParams({ q: tagSearchQuery(tags, language) })}`
   assertAllowed(url)
   return url
 }

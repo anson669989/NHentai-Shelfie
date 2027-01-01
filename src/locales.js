@@ -96,9 +96,10 @@ const zhTW = {
   'detail.openWeb': "開啟網頁",
   'detail.addFolder': "加入資料夾",
   'detail.showTags': "顯示標籤",
-  'detail.tagHint': "點標籤看 App 內的書；長按到官網搜尋。",
-  'detail.searchConfirm': "到官網搜尋？\n\n{type}：{name}\n附帶語言：{lang}",
-  'detail.searchGo': "搜尋",
+  'detail.tagHint': "點標籤看 App 內的書；長按可以選多個標籤，在 App 內找或到官網搜尋。",
+  'detail.searchLang': "官網附帶語言：{lang}",
+  'detail.findInApp': "在 App 內找",
+  'detail.searchSite': "到官網搜尋",
   'searchLang.app': "跟隨 App 語言（{lang}）",
   'searchLang.none': "不附帶",
   'searchLang.japanese': "日文",
@@ -319,7 +320,7 @@ const zhTW = {
   'settings.coverTap.web': "直接開網頁",
   'settings.coverTapHint': "「資料夾」頁面的封面和「最近加入」都適用。展示頁可以看標籤、整理資料夾，也能開網頁。",
   'settings.searchLang': "官網搜尋附帶語言",
-  'settings.searchLangHint': "在展示頁長按標籤，會到官網搜尋那個標籤；這裡決定是否只找某種語言的書。",
+  'settings.searchLangHint': "在展示頁長按標籤，可以選一個或多個到官網搜尋；這裡決定是否只找某種語言的書。",
   'settings.mama': "媽媽模式",
   'settings.mamaHint': "旁人看到螢幕時不尷尬。點「⋮」打開的選單照常顯示。",
   'settings.mamaDetail': "詳細設定",
@@ -428,7 +429,8 @@ const zhTW = {
 ## 展示頁可以做什麼？
 - 看完整書名、頁數、備註和所有標籤，也能加入或移出資料夾。
 - 點標籤：只列出你收藏中有這個標籤的書；按返回鍵會回到展示頁，再按一次回到原本的位置。
-- 長按標籤：到官網搜尋。要附帶哪種語言，在「設定」頁面的「官網搜尋附帶語言」選。
+- 長按標籤：可以接著點其他標籤一起選，再按「在 App 內找」或「到官網搜尋」，找同時有這些標籤的書；選越多，結果越少。
+- 到官網搜尋時要附帶哪種語言，在「設定」頁面的「官網搜尋附帶語言」選。
 - 原作與語言只供查看，點了沒有動作。
 ## 不知道看哪本？
 - 按「資料夾」頁面的「隨機」，會從目前列出的書裡抽一本。
@@ -580,9 +582,10 @@ const zhCN = {
   'detail.openWeb': "打开网页",
   'detail.addFolder': "加入文件夹",
   'detail.showTags': "显示标签",
-  'detail.tagHint': "点标签看 App 内的本子；长按到官网搜索。",
-  'detail.searchConfirm': "到官网搜索？\n\n{type}：{name}\n附带语言：{lang}",
-  'detail.searchGo': "搜索",
+  'detail.tagHint': "点标签看 App 内的本子；长按可以选多个标签，在 App 内找或到官网搜索。",
+  'detail.searchLang': "官网附带语言：{lang}",
+  'detail.findInApp': "在 App 内找",
+  'detail.searchSite': "到官网搜索",
   'searchLang.app': "跟随 App 语言（{lang}）",
   'searchLang.none': "不附带",
   'searchLang.japanese': "日文",
@@ -803,7 +806,7 @@ const zhCN = {
   'settings.coverTap.web': "直接打开网页",
   'settings.coverTapHint': "“文件夹”页面的封面和“最近添加”都适用。详情页可以看标签、整理文件夹，也能打开网页。",
   'settings.searchLang': "官网搜索附带语言",
-  'settings.searchLangHint': "在详情页长按标签，会到官网搜索该标签；这里决定是否只找某种语言的本子。",
+  'settings.searchLangHint': "在详情页长按标签，可以选一个或多个到官网搜索；这里决定是否只找某种语言的本子。",
   'settings.mama': "妈妈模式",
   'settings.mamaHint': "旁人看到屏幕时不尴尬。点“⋮”打开的菜单照常显示。",
   'settings.mamaDetail': "详细设置",
@@ -912,7 +915,8 @@ const zhCN = {
 ## 详情页可以做什么？
 - 看完整标题、页数、备注和所有标签，也能加入或移出文件夹。
 - 点标签：只列出你收藏中有这个标签的本子；按返回键会回到详情页，再按一次回到原来的位置。
-- 长按标签：到官网搜索。要附带哪种语言，在“设置”页面的“官网搜索附带语言”选。
+- 长按标签：可以接着点其他标签一起选，再点“在 App 内找”或“到官网搜索”，找同时有这些标签的本子；选越多，结果越少。
+- 到官网搜索时要附带哪种语言，在“设置”页面的“官网搜索附带语言”选。
 - 原作与语言只供查看，点了没有动作。
 ## 不知道看哪本？
 - 点“文件夹”页面的“随机”，会从当前列出的本子里抽一本。
@@ -1064,9 +1068,10 @@ const en = {
   'detail.openWeb': "Open web page",
   'detail.addFolder': "Add to folder",
   'detail.showTags': "Show tags",
-  'detail.tagHint': "Tap a tag to see your saved items; long-press to search the website.",
-  'detail.searchConfirm': "Search the website?\n\n{type}: {name}\nLanguage: {lang}",
-  'detail.searchGo': "Search",
+  'detail.tagHint': "Tap a tag to see your saved items; long-press to pick several tags and find them in the app or on the website.",
+  'detail.searchLang': "Website language: {lang}",
+  'detail.findInApp': "Find in app",
+  'detail.searchSite': "Search website",
   'searchLang.app': "App language ({lang})",
   'searchLang.none': "None",
   'searchLang.japanese': "Japanese",
@@ -1287,7 +1292,7 @@ const en = {
   'settings.coverTap.web': "Web page",
   'settings.coverTapHint': "Applies to covers on the Folders page and to \"Recently added\". The details page shows tags and folders, and can open the web page.",
   'settings.searchLang': "Language for website search",
-  'settings.searchLangHint': "Long-pressing a tag on the details page searches for it on the website; choose whether to limit results to one language.",
+  'settings.searchLangHint': "Long-press tags on the details page to search the website for one or more of them; choose whether to limit results to one language.",
   'settings.mama': "Privacy mode",
   'settings.mamaHint': "Nothing awkward if someone glances at your screen. The \"⋮\" menu still shows everything.",
   'settings.mamaDetail': "Details",
@@ -1396,7 +1401,8 @@ const en = {
 ## What can I do on the details page?
 - See the full title, page count, note and all tags, and add or remove folders.
 - Tap a tag to list your saved items with that tag. Press Back to return to the details page, and again to return to where you were.
-- Long-press a tag to search for it on the website. Choose the language under "Language for website search" on the Settings page.
+- Long-press a tag, then tap more tags to select them too. Find in app or Search website lists items that have all of them; the more you pick, the fewer results.
+- Choose the language for website searches under "Language for website search" on the Settings page.
 - Parody and language are shown for reference only.
 ## Can't decide what to read?
 - Tap Random on the Folders page to pick one from the items currently listed.
@@ -1548,9 +1554,10 @@ const ja = {
   'detail.openWeb': "ウェブページを開く",
   'detail.addFolder': "フォルダに追加",
   'detail.showTags': "タグを表示",
-  'detail.tagHint': "タップでアプリ内の作品を表示、長押しで公式サイトを検索します。",
-  'detail.searchConfirm': "公式サイトで検索しますか？\n\n{type}：{name}\n追加する言語：{lang}",
-  'detail.searchGo': "検索",
+  'detail.tagHint': "タップでアプリ内の作品を表示。長押しすると複数のタグを選んで、アプリ内または公式サイトで探せます。",
+  'detail.searchLang': "サイト検索の言語：{lang}",
+  'detail.findInApp': "アプリ内で探す",
+  'detail.searchSite': "公式サイトで検索",
   'searchLang.app': "アプリの言語（{lang}）",
   'searchLang.none': "なし",
   'searchLang.japanese': "日本語",
@@ -1771,7 +1778,7 @@ const ja = {
   'settings.coverTap.web': "ウェブページ",
   'settings.coverTapHint': "「フォルダ」ページの表紙と「最近追加」の両方に適用されます。詳細ページではタグの確認、フォルダの整理、ウェブページを開くことができます。",
   'settings.searchLang': "公式サイト検索に加える言語",
-  'settings.searchLangHint': "詳細ページでタグを長押しすると公式サイトで検索します。結果を特定の言語だけに絞るかを選べます。",
+  'settings.searchLangHint': "詳細ページでタグを長押しすると、1 つまたは複数のタグを公式サイトで検索できます。結果を特定の言語だけに絞るかを選べます。",
   'settings.mama': "ママモード",
   'settings.mamaHint': "画面を見られても気まずくならないように隠します。「⋮」メニューは通常どおり表示されます。",
   'settings.mamaDetail': "詳細設定",
@@ -1880,7 +1887,8 @@ const ja = {
 ## 詳細ページでできることは？
 - 完全なタイトル、ページ数、メモ、すべてのタグを確認でき、フォルダの追加や解除もできます。
 - タグをタップ：保存済みの作品のうち、そのタグが付いたものだけを表示します。戻るキーで詳細ページへ、もう一度押すと元の位置へ戻ります。
-- タグを長押し：公式サイトで検索します。加える言語は「設定」ページの「公式サイト検索に加える言語」で選べます。
+- タグを長押し：続けてほかのタグもタップして選べます。「アプリ内で探す」か「公式サイトで検索」を押すと、選んだタグをすべて含む作品を探します。多く選ぶほど結果は少なくなります。
+- 公式サイトの検索に加える言語は、「設定」ページの「公式サイト検索に加える言語」で選べます。
 - 原作と言語は表示だけで、タップしても何も起きません。
 ## どれを読むか迷ったら？
 - 「フォルダ」ページの「ランダム」を押すと、表示中の作品から 1 冊選びます。

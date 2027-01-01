@@ -27,6 +27,7 @@ describe('pickRandomId（隨機選書）', () => {
 })
 
 describe('官網搜尋關鍵字', () => {
+  const tag = (type, name) => ({ type, name })
   it('附帶語言：預設跟隨 App 語言；可以指定或不附帶', () => {
     expect(searchLanguage(DEFAULTS.tag_search_lang, 'zh-TW')).toBe('chinese')
     expect(searchLanguage('app', 'zh-CN')).toBe('chinese')
@@ -37,19 +38,21 @@ describe('官網搜尋關鍵字', () => {
     expect(searchLanguage('亂填', 'ja')).toBe('japanese')
   })
   it('組出 類型:"名稱" 與語言；別名只用前面那個', () => {
-    expect(tagSearchQuery('tag', 'full color', 'japanese')).toBe('tag:"full color" language:japanese')
-    expect(tagSearchQuery('artist', 'aaa | bbb')).toBe('artist:"aaa"')
+    expect(tagSearchQuery([tag('tag', 'full color')], 'japanese')).toBe('tag:"full color" language:japanese')
+    expect(tagSearchQuery([tag('artist', 'aaa | bbb')])).toBe('artist:"aaa"')
+    expect(tagSearchQuery([tag('artist', 'a b'), tag('tag', 'c'), tag('character', 'd')], 'chinese')).toBe('artist:"a b" tag:"c" character:"d" language:chinese')
   })
   it('名稱裡的引號與控制字元不會變成別的搜尋條件', () => {
-    expect(tagSearchQuery('tag', 'a" language:"x\n')).toBe('tag:"a language: x"')
+    expect(tagSearchQuery([tag('tag', 'a" language:"x\n')])).toBe('tag:"a language: x"')
   })
   it('網址固定在官網搜尋頁，名稱經過編碼', () => {
-    const u = new URL(tagSearchUrl('tag', 'a&q=b #/../x', 'japanese'))
+    const u = new URL(tagSearchUrl([tag('tag', 'a&q=b #/../x')], 'japanese'))
     expect(u.origin + u.pathname + u.hash).toBe('https://nhentai.net/search/')
     expect([...u.searchParams]).toEqual([['q', 'tag:"a&q=b #/../x" language:japanese']])
   })
-  it('只顯示的類型、不認得的語言、空名稱都拒絕', () => {
-    for (const args of [['parody', 'x'], ['language', 'x'], ['tag', 'x', 'klingon'], ['tag', ' "" '], ['tag', 'x'.repeat(101)]]) {
+  it('沒有標籤、只顯示的類型、不認得的語言、空名稱都拒絕', () => {
+    const ok = tag('tag', 'x')
+    for (const args of [[[]], [[ok, tag('parody', 'x')]], [[tag('language', 'x')]], [[ok], 'klingon'], [[ok, tag('tag', ' "" ')]], [[tag('tag', 'x'.repeat(101))]]]) {
       expect(() => tagSearchQuery(...args)).toThrow(expect.objectContaining({ code: E.ENDPOINT_INVALID }))
     }
   })
