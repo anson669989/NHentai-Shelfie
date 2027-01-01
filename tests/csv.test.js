@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { buildCsv, buildOrganizeCsv, parseCsvText, validateCsv, planLayoutImport, hasLayoutMeta, CSV_MAX_ROWS } from '../src/services/csv.js'
+import { DEFAULTS } from '../src/services/settings.js'
+import { LANGUAGES } from '../src/locales.js'
+import { buildCsv, buildOrganizeCsv, parseCsvText, validateCsv, planLayoutImport, hasLayoutMeta, hasEscapedNames, BACKUP_PREFS, CSV_MAX_ROWS } from '../src/services/csv.js'
 
 const rows = [
   { gallery_id: 177013, folders: ['收藏', '待看'], note: '', added_at: 1762397700 },
@@ -10,7 +12,7 @@ const rows = [
 describe('CSV', () => {
   it('匯出含 BOM 與標頭', () => {
     const csv = buildCsv(rows)
-    expect(csv.startsWith('﻿gallery_id,folders,note,added_at,system\r\n#nh-shelfie,2,,,\r\n')).toBe(true) // v2：多 system 欄與版本列
+    expect(csv.startsWith('﻿gallery_id,folders,note,added_at,system\r\n#nh-shelfie,3,,,\r\n')).toBe(true) // system 欄與版本列
   })
 
   it('公式開頭的儲存格加單引號', () => {
@@ -87,7 +89,7 @@ describe('CSV v2：系統資料夾與中繼列', () => {
     expect(res.headerOk).toBe(true)
     expect(res.skipped).toEqual([])
     expect(res.ok).toEqual(v2rows)
-    expect(res.meta.version).toBe(2)
+    expect(res.meta.version).toBe(3)
     expect(res.meta.layout).toEqual(meta.layout)
     expect(res.meta.settings).toEqual({
       share_mode: 'quick',
@@ -99,7 +101,7 @@ describe('CSV v2：系統資料夾與中繼列', () => {
 
   it('中繼列補滿 5 欄、放在書之前；名稱有防公式', () => {
     const lines = buildCsv(v2rows, meta).replace(/^\uFEFF/, '').split('\r\n')
-    expect(lines[1]).toBe('#nh-shelfie,2,,,')
+    expect(lines[1]).toBe('#nh-shelfie,3,,,')
     expect(lines[2]).toBe('#folder,收藏,title,,')
     expect(lines[3]).toBe('#separator,"標籤, ""分組""",,,')
     expect(lines[4]).toBe("#folder,'=公式資料夾,added_desc,,")
@@ -157,6 +159,45 @@ describe('CSV v2：系統資料夾與中繼列', () => {
     const res = validateCsv(text)
     expect(res.ok).toHaveLength(CSV_MAX_ROWS)
     expect(res.skipped).toEqual([{ line: CSV_MAX_ROWS + 4, reason: 'too_many_rows' }])
+  })
+})
+
+describe('CSV v3：名稱含 | 與個人設定', () => {
+  it('名稱含 | 或 \\ 的資料夾與合集來回一致，不會被拆開', () => {
+    const names = ['a|b', 'a', 'b', 'c\\', '\\|', 'd\\|e|']
+    const row = { gallery_id: 1, folders: names, note: '', added_at: 1762397700, system: [] }
+    const layout = names.map((name) => ({ type: 'folder', name }))
+    const settings = { share_mode: 'open', share_auto_folders: ['a|b', 'c\\'], share_auto_collections: ['x|y'] }
+    const res = validateCsv(buildCsv([row], { layout, settings }))
+    expect(res.ok).toEqual([row])
+    expect(res.meta.layout).toEqual(layout)
+    expect(res.meta.settings).toEqual(settings)
+    // 已收藏的書更新資料夾也一樣
+    expect(validateCsv(buildCsv([row], { layout }), new Set([1])).update).toEqual([{ gallery_id: 1, folders: names }])
+  })
+
+  it('版本列排在最後也照樣還原；v2 與整理用 CSV 不處理跳脫', () => {
+    const v3 = validateCsv('gallery_id,folders\n1,a\\|b\n#nh-shelfie,3')
+    expect(v3.ok[0].folders).toEqual(['a|b'])
+    expect(hasEscapedNames(v3.meta)).toBe(true)
+    expect(validateCsv('gallery_id,folders\n#nh-shelfie,2\n1,a\\|b').ok[0].folders).toEqual(['a\\', 'b'])
+    const organize = validateCsv(buildOrganizeCsv([{ gallery_id: 1, folders: ['c\\', 'd'] }]))
+    expect(hasEscapedNames(organize.meta)).toBe(false)
+    expect(organize.ok[0].folders).toEqual(['c\\', 'd'])
+  })
+
+  it('個人設定來回一致；不合法與沒列出的鍵不輸出也不讀入', () => {
+    const prefs = { theme_color: '#3f51b5', dark_mode: 'dark', language: '', mama_mode: '1', tag_translate: '1' }
+    const csv = buildCsv([], { settings: { ...prefs, grid_columns: '99', bg_sync: '1', endpoint_detail: 'https://x/{id}' } })
+    expect(csv).not.toMatch(/grid_columns|bg_sync|endpoint/)
+    expect(validateCsv(csv).meta.settings).toEqual(prefs)
+    const bad = ['gallery_id', '#setting,mama_mode,yes', '#setting,bg_sync,1', '#setting,endpoint_detail,https://x', '#setting,constructor,1']
+    expect(validateCsv(bad.join('\n')).meta.settings).toEqual({})
+  })
+
+  it('每個要備份的設定都存在，預設值與所有語言都是合法值', () => {
+    for (const [k, valid] of Object.entries(BACKUP_PREFS)) expect([k, valid(DEFAULTS[k])]).toEqual([k, true])
+    for (const l of LANGUAGES) expect(BACKUP_PREFS.language(l.code)).toBe(true)
   })
 })
 

@@ -48,11 +48,28 @@
 
     <QueueBanner show-progress />
 
-    <!-- 最近加入：背景查到書名、封面後自動更新 -->
-    <div class="add-body">
+    <!-- 最近加入（背景查到書名、封面後自動更新）｜最近看過（按「開啟網頁」的書）；記住上次選的那一邊 -->
+    <div ref="bodyEl" class="add-body">
       <div class="add-inner">
-        <h3 class="recent-title">{{ t('add.recent') }}</h3>
-        <p v-if="!recent.length" class="add-empty muted">{{ t('add.hint') }}</p>
+        <div class="recent-head">
+          <h3 v-if="!historyOn" class="recent-title">{{ t('add.recent') }}</h3>
+          <div v-else class="recent-tabs" role="tablist">
+            <button
+              v-for="k in ['added', 'read']"
+              :key="k"
+              type="button"
+              role="tab"
+              class="recent-tab"
+              :class="{ on: tab === k }"
+              :aria-selected="tab === k"
+              @click="chooseTab(k)"
+            >
+              {{ t(k === 'read' ? 'add.read' : 'add.recent') }}
+            </button>
+          </div>
+          <button v-if="tab === 'read' && recent.length" type="button" class="recent-clear" @click="clearRead">{{ t('read.clear') }}</button>
+        </div>
+        <p v-if="!recent.length" class="add-empty muted">{{ loaded ? t(tab === 'read' ? 'read.empty' : 'add.hint') : '' }}</p>
         <!-- 點整條進展示頁（或依設定開網頁）；長按開「⋮」單本選單（與資料夾頁同一個） -->
         <ul v-else class="recent-list">
           <li
@@ -63,6 +80,7 @@
             @click="tapBook(b, 'add')"
           >
             <BookRow :book="b" :view="view">
+              <div v-if="tab === 'read'" class="recent-line muted">🕘 {{ readTime(b.read_at) }}</div>
               <div v-if="!view.hideFolders" class="recent-line muted">📁 {{ folderNames(b.folders) }}</div>
               <div v-if="view.showNote" class="recent-line muted">{{ view.hideNote ? '' : b.note || '' }}</div>
             </BookRow>
@@ -83,13 +101,16 @@ import {
   quickAdd,
   listPlaces,
   listRecentBooks,
+  listReadBooks,
+  clearReadHistory,
+  readVersion,
   dataVersion,
   sharedInput,
 } from '../services/library.js'
 import { parseGalleryId } from '../services/parse.js'
 import { settings, setSetting } from '../services/settings.js'
-import { t, errText } from '../i18n.js'
-import { toast } from '../ui.js'
+import { t, errText, currentLang } from '../i18n.js'
+import { confirmDialog, toast } from '../ui.js'
 import { tapBook, openBookMenu, liveFolderSheet } from './bookActions.js'
 import { viewOptions } from './viewOptions.js'
 import { bookFolderLabels } from './folderRows.js'
@@ -102,7 +123,11 @@ const saving = ref(false)
 const dup = ref(null)
 const folders = ref([]) // 資料夾＋合集
 const selected = ref([])
-const recent = shallowRef([])
+const recent = shallowRef([]) // 目前那一邊的清單
+const loaded = ref(false)
+const bodyEl = ref(null)
+const historyOn = computed(() => settings.read_history === '1')
+const tab = computed(() => (historyOn.value && settings.recent_tab === 'read' ? 'read' : 'added'))
 
 /** 顯示備註與媽媽模式（最近加入） */
 const view = computed(() => viewOptions(settings, 'add'))
@@ -124,9 +149,38 @@ async function loadFolders() {
   else selected.value = selected.value.filter((id) => folders.value.some((f) => f.id === id))
 }
 
+let loadSeq = 0
 async function loadRecent() {
-  recent.value = await listRecentBooks(settings.recent_limit)
+  const seq = ++loadSeq
+  const list = await (tab.value === 'read' ? listReadBooks : listRecentBooks)(settings.recent_limit)
+  if (seq !== loadSeq) return // 已經切到另一邊，舊的結果不要
+  recent.value = list
+  loaded.value = true
 }
+
+/** 切換最近加入／最近看過；先清空，避免在新標題下看到另一邊的書 */
+function chooseTab(k) {
+  if (tab.value === k) return
+  recent.value = []
+  loaded.value = false
+  if (bodyEl.value) bodyEl.value.scrollTop = 0
+  setSetting('recent_tab', k).catch((err) => toast(errText(err)))
+}
+const readTime = (ms) => new Date(ms).toLocaleString(currentLang.value, { dateStyle: 'medium', timeStyle: 'short' })
+async function clearRead() {
+  if (!(await confirmDialog(t('read.clearConfirm'), { okText: t('read.clear'), danger: true }))) return
+  try {
+    await clearReadHistory()
+  } catch (err) {
+    toast(errText(err))
+  }
+}
+watch(
+  () => [tab.value, readVersion.value],
+  () => {
+    if (props.active) loadRecent().catch(() => {})
+  },
+)
 
 watch(
   () => [props.active, dataVersion.value, settings.recent_limit],

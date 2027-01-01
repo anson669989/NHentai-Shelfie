@@ -1,19 +1,23 @@
 // CSV 匯出 / 匯入的純函式部分（無 I/O），方便測試「匯出再匯入後資料相同」。
 //
-// 格式 v2（向下相容 v1）：
+// 格式 v3（向下相容 v1、v2；整理用 CSV 維持 v2，不跳脫）：
 //   gallery_id,folders,note,added_at,system
-//   #nh-shelfie,2,,,                        ← 中繼列：第一欄 # 開頭＋英文小寫代號，放在書之前
+//   #nh-shelfie,3,,,                        ← 中繼列：第一欄 # 開頭＋英文小寫代號，放在書之前
 //   #folder,<名稱>,<sort_mode>,,            ← 使用者資料夾與分隔線，依畫面順序
 //   #separator,<名稱>,,,
 //   #collection,<名稱>,<ID|ID|…>,,           ← 合集，ID 依集數順序；只在完整備份
-//   #setting,share_mode,quick,,              ← 只有 share_mode／share_auto_system／share_auto_folders／share_auto_collections
+//   #setting,share_mode,quick,,              ← share_mode／share_auto_system／share_auto_folders／share_auto_collections，
+//                                              以及 BACKUP_PREFS 列出的個人設定（外觀、媽媽模式、標籤翻譯…）
 //   177013,收藏|巨乳,備註,2026-11-06T10:55:00+08:00,unread|fav
 // - system 欄：系統資料夾的固定英文代號（unread、fav）以 | 相接；folders 欄只放使用者資料夾名稱。
+// - v3：以 | 相接的「名稱」清單（folders 欄、share_auto_folders、share_auto_collections）裡，名稱本身的 | 寫成 \|、\ 寫成 \\。
 // - 不認得的 #xxx 列安靜略過（不算進「跳過 N 筆」）；舊版 App 會把中繼列當成「ID 無效」跳過，書照常匯入。
 import { parseGalleryId, normalizeFolderName, normalizeSeparatorName } from './parse.js'
 
 export const CSV_HEADER = ['gallery_id', 'folders', 'note', 'added_at', 'system']
-export const CSV_VERSION = 2
+/** 完整備份的版本；3 起名稱裡的 | 會跳脫 */
+export const CSV_VERSION = 3
+const ORGANIZE_VERSION = 2
 /** 整理用 CSV（書名、標籤）的欄位；匯入時只看 gallery_id 與 folders，其他只給人或外部工具參考 */
 export const ORGANIZE_HEADER = ['gallery_id', 'folders', 'title', 'title_ja', 'artists', 'groups', 'tags']
 export const CSV_MAX_BYTES = 20 * 1024 * 1024
@@ -22,6 +26,35 @@ export const CSV_MAX_ROWS = 20000
 export const SYSTEM_CODES = Object.freeze(['unread', 'fav'])
 /** 資料夾 sort_mode 的允許值（與 library.js 的 SORT_MODES 相同） */
 export const CSV_SORT_MODES = Object.freeze(['added_desc', 'added_asc', 'id_desc', 'id_asc', 'title'])
+const oneOf = (...list) => (v) => list.includes(v)
+const flag = oneOf('0', '1')
+/**
+ * 完整備份會帶上的個人設定：鍵 → 值是否合法（匯出與匯入都檢查，不合法的略過）。
+ * 不放：每台手機各自的（bg_sync 需要通知權限、檢查時間、快取）、站方端點、開發者選項、目前的篩選。
+ */
+export const BACKUP_PREFS = Object.freeze({
+  theme_color: (v) => /^#[0-9a-f]{6}$/i.test(v),
+  dark_mode: oneOf('system', 'light', 'dark'),
+  language: oneOf('', 'zh-TW', 'zh-CN', 'en', 'ja'),
+  grid_columns: oneOf('2', '3', '4', '5'),
+  show_note: flag,
+  recent_limit: oneOf('10', '20', '30', '40', '50'),
+  read_history: flag,
+  sort_all: (v) => CSV_SORT_MODES.includes(v),
+  sort_uncat: (v) => CSV_SORT_MODES.includes(v),
+  open_mode: oneOf('external', 'custom_tab'),
+  cover_tap: oneOf('detail', 'web'),
+  tag_search_lang: oneOf('app', 'none', 'japanese', 'chinese', 'english'),
+  tag_translate: flag,
+  tag_show_original: flag,
+  mama_mode: flag,
+  mama_scope_library: flag,
+  mama_scope_add: flag,
+  mama_hide_cover: flag,
+  mama_hide_title: flag,
+  mama_hide_note: flag,
+  update_check: flag,
+})
 const BOM = '﻿'
 const UNCATEGORIZED_ALIASES = new Set(['未分類', '未分类', 'Uncategorized', '未分類 '])
 // 資料夾欄裡寫了系統資料夾的顯示名稱（外部工具可能這樣寫）：當成系統資料夾，不建立同名的使用者資料夾
@@ -60,6 +93,22 @@ export function toLocalIso(unixSec) {
 /** 只留 unread／fav，順序固定、去重 */
 const pickSystem = (list) => SYSTEM_CODES.filter((c) => (list || []).includes(c))
 
+/** 名稱清單 ↔ 以 | 相接的字串；escaped（v3）時名稱裡的 | 與 \ 有跳脫 */
+const joinNames = (names) => (names || []).map((n) => String(n).replace(/[\\|]/g, '\\$&')).join('|')
+function splitNames(value, escaped) {
+  const s = String(value ?? '')
+  if (!escaped) return s.split('|')
+  const out = ['']
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && (s[i + 1] === '|' || s[i + 1] === '\\')) out[out.length - 1] += s[++i]
+    else if (s[i] === '|') out.push('')
+    else out[out.length - 1] += s[i]
+  }
+  return out
+}
+/** 這份檔案的名稱清單有沒有跳脫 */
+export const hasEscapedNames = (meta) => (meta?.version ?? 0) >= 3
+
 /** 中繼列補滿與標頭相同的欄數 */
 function metaLine(cells, width = CSV_HEADER.length) {
   const out = [...cells]
@@ -68,8 +117,8 @@ function metaLine(cells, width = CSV_HEADER.length) {
 }
 
 /** 標頭、版本列，以及資料夾與分隔線（依畫面順序） */
-function headLines(header, layout) {
-  const lines = [header.join(','), metaLine(['#nh-shelfie', String(CSV_VERSION)], header.length)]
+function headLines(header, layout, version) {
+  const lines = [header.join(','), metaLine(['#nh-shelfie', String(version)], header.length)]
   for (const it of layout || []) {
     if (it.type === 'folder') {
       lines.push(metaLine(['#folder', cell(it.name), CSV_SORT_MODES.includes(it.sortMode) ? it.sortMode : ''], header.length))
@@ -88,7 +137,7 @@ const joinLines = (lines) => BOM + lines.join('\r\n') + '\r\n'
  */
 export function buildOrganizeCsv(rows, layout = []) {
   const list = (v) => cell((v || []).map((x) => String(x).replaceAll('|', '/')).join('|')) // 標籤名稱本身可能含 |
-  const lines = headLines(ORGANIZE_HEADER, layout)
+  const lines = headLines(ORGANIZE_HEADER, layout, ORGANIZE_VERSION)
   for (const r of rows) {
     lines.push(
       [
@@ -105,12 +154,13 @@ export function buildOrganizeCsv(rows, layout = []) {
  * @param {{
  *   layout?: {type:'folder'|'separator', name:string, sortMode?:string}[],
  *   collections?: {name:string, books:number[]}[],
- *   settings?: {share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[], share_auto_collections?:string[]},
+ *   settings?: {share_mode?:string, share_auto_system?:string[], share_auto_folders?:string[], share_auto_collections?:string[]}
+ *     & Partial<Record<keyof typeof BACKUP_PREFS, string>>,
  * }} [meta] layout：使用者資料夾與分隔線（依畫面順序）；settings：要備份的設定（沒給的鍵不輸出）
  * @returns {string} 含 BOM 的 CSV 文字
  */
 export function buildCsv(rows, meta = {}) {
-  const lines = headLines(CSV_HEADER, meta?.layout)
+  const lines = headLines(CSV_HEADER, meta?.layout, CSV_VERSION)
   for (const c of meta?.collections || []) lines.push(metaLine(['#collection', cell(c.name), c.books.join('|')]))
   const st = meta?.settings || {}
   if (st.share_mode === 'open' || st.share_mode === 'quick') {
@@ -120,16 +170,19 @@ export function buildCsv(rows, meta = {}) {
     lines.push(metaLine(['#setting', 'share_auto_system', pickSystem(st.share_auto_system).join('|')]))
   }
   if (Array.isArray(st.share_auto_folders)) {
-    lines.push(metaLine(['#setting', 'share_auto_folders', cell(st.share_auto_folders.join('|'))]))
+    lines.push(metaLine(['#setting', 'share_auto_folders', cell(joinNames(st.share_auto_folders))]))
   }
   if (st.share_auto_collections?.length) {
-    lines.push(metaLine(['#setting', 'share_auto_collections', cell(st.share_auto_collections.join('|'))]))
+    lines.push(metaLine(['#setting', 'share_auto_collections', cell(joinNames(st.share_auto_collections))]))
+  }
+  for (const [key, valid] of Object.entries(BACKUP_PREFS)) {
+    if (typeof st[key] === 'string' && valid(st[key])) lines.push(metaLine(['#setting', key, st[key]]))
   }
   for (const r of rows) {
     lines.push(
       [
         String(r.gallery_id),
-        cell((r.folders || []).join('|')),
+        cell(joinNames(r.folders)),
         cell(r.note || ''),
         toLocalIso(r.added_at),
         pickSystem(r.system).join('|'),
@@ -175,9 +228,9 @@ export function parseCsvText(text) {
 }
 
 /** 資料夾名稱清單（| 相接）：不合法的略過、去重 */
-function parseFolderList(value) {
+function parseFolderList(value, escaped) {
   const out = []
-  for (const part of unguardFormula(String(value ?? '')).split('|')) {
+  for (const part of splitNames(unguardFormula(String(value ?? '')), escaped)) {
     const n = normalizeFolderName(part.trim())
     if (n && !out.includes(n)) out.push(n)
   }
@@ -220,9 +273,11 @@ function readMetaRow(r, meta) {
     } else if (key === 'share_auto_system') {
       meta.settings.share_auto_system = parseSystemList(b)
     } else if (key === 'share_auto_folders') {
-      meta.settings.share_auto_folders = parseFolderList(b)
+      meta.settings.share_auto_folders = parseFolderList(b, hasEscapedNames(meta))
     } else if (key === 'share_auto_collections') {
-      meta.settings.share_auto_collections = parseFolderList(b)
+      meta.settings.share_auto_collections = parseFolderList(b, hasEscapedNames(meta))
+    } else if (Object.hasOwn(BACKUP_PREFS, key) && BACKUP_PREFS[key](String(b).trim())) {
+      meta.settings[key] = String(b).trim()
     }
   }
 }
@@ -231,9 +286,9 @@ function readMetaRow(r, meta) {
  * 書的資料夾欄 → { folders: 使用者資料夾, system: 寫了「未讀」「典藏」的, bad: 有不合法的名稱 }
  * isUserFolder：確定是使用者資料夾的名稱（本機已有或檔案的 #folder 列有），就算和系統資料夾的顯示名稱相同也照用
  */
-function parseBookFolders(value, isUserFolder) {
+function parseBookFolders(value, isUserFolder, escaped) {
   const out = { folders: [], system: [], bad: false }
-  for (const part of value.split('|')) {
+  for (const part of splitNames(value, escaped)) {
     const t = part.trim()
     if (!t || UNCATEGORIZED_ALIASES.has(t)) continue
     const n = normalizeFolderName(t)
@@ -279,7 +334,11 @@ export function validateCsv(text, existingIds = new Set(), userFolders = []) {
 
   // 先讀完所有中繼列（外部工具重排過的檔案，中繼列不一定在最前面）
   const isMeta = (r) => META_RE.test(String(r[0] ?? '').trim())
-  for (const r of rows) if (isMeta(r)) readMetaRow(r, meta)
+  // 版本列要最先讀：它決定名稱清單怎麼拆
+  const metaRows = rows.filter(isMeta)
+  const isVersion = (r) => String(r[0]).trim() === '#nh-shelfie'
+  for (const r of [...metaRows.filter(isVersion), ...metaRows.filter((r) => !isVersion(r))]) readMetaRow(r, meta)
+  const escaped = hasEscapedNames(meta)
   const known = new Set([...userFolders, ...meta.layout.filter((x) => x.type === 'folder').map((x) => x.name)])
   const isUserFolder = (name) => known.has(name)
 
@@ -305,7 +364,7 @@ export function validateCsv(text, existingIds = new Set(), userFolders = []) {
       result.skipped.push({ line, reason: 'duplicate', raw: String(id) })
       if (!result.hasFolders) continue
       const raw = r[idx.folders]
-      const f = raw == null ? null : parseBookFolders(unguardFormula(raw), isUserFolder)
+      const f = raw == null ? null : parseBookFolders(unguardFormula(raw), isUserFolder, escaped)
       // 整格都不存在（欄數不足）不可當成空白，否則會把書清成未分類
       const reason = seenUpdate.has(id) ? 'duplicate_in_file' : !f ? 'missing_folder' : f.bad ? 'invalid_folder' : null
       seenUpdate.add(id) // 同一本出現兩次：只看第一列
@@ -318,7 +377,7 @@ export function validateCsv(text, existingIds = new Set(), userFolders = []) {
       continue
     }
     const folderCell = idx.folders >= 0 ? unguardFormula(r[idx.folders] ?? '') : ''
-    const { folders, system: named, bad } = parseBookFolders(folderCell, isUserFolder)
+    const { folders, system: named, bad } = parseBookFolders(folderCell, isUserFolder, escaped)
     if (bad) {
       result.skipped.push({ line, reason: 'invalid_folder', raw: folderCell })
       continue

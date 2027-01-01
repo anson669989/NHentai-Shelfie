@@ -13,6 +13,17 @@
         </button>
       </div>
 
+      <!-- 有新版本才出現 -->
+      <div v-if="newVersion" class="card update-card">
+        <div class="row">
+          <div class="row-text">
+            <span>{{ t('update.available', { v: newVersion }) }}</span>
+            <span class="muted small">{{ t('update.current', { v: updateState.current }) }}</span>
+          </div>
+          <button class="btn primary" @click="openOrCopy(openReleasePage)">{{ t('update.get') }}</button>
+        </div>
+      </div>
+
       <!-- 外觀與語言 -->
       <h2>{{ t('settings.appearance') }}</h2>
       <div class="card">
@@ -113,6 +124,13 @@
             </button>
           </div>
           <span class="muted small">{{ t('settings.coverTapHint') }}</span>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span>{{ t('settings.readHistory') }}</span>
+            <span class="muted small">{{ t('settings.readHistoryHint') }}</span>
+          </div>
+          <ToggleSwitch :checked="on('read_history')" @change="flip('read_history', $event)" />
         </div>
       </div>
 
@@ -341,6 +359,19 @@
           <span>{{ t('settings.version') }}</span>
           <span class="muted">{{ version }}</span>
         </div>
+        <!-- 新版本提醒：每天最多向 GitHub 讀一次版本號 -->
+        <div class="row">
+          <div class="row-text">
+            <span>{{ t('settings.updateCheck') }}</span>
+            <span class="muted small">{{ t('settings.updateCheckHint') }}</span>
+          </div>
+          <ToggleSwitch :checked="on('update_check')" @change="flip('update_check', $event)" />
+        </div>
+        <div class="row">
+          <button class="btn text" :disabled="updateState.running" @click="doCheckUpdate">
+            {{ t(updateState.running ? 'update.checking' : 'update.checkNow') }}
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -383,13 +414,18 @@ import {
   bgSyncPermission,
   requestBgSyncPermission,
   setBgSyncEnabled,
+  updateState,
+  newVersion,
+  checkUpdate,
+  openReleasePage,
 } from '../services/library.js'
+import { isNewerVersion, parseVersion } from '../services/appUpdate.js'
 import { estimateSyncMinutes } from '../services/bgSync.js'
 import { resolveAutoFolders } from '../services/quickShare.js'
 import { tagDataset, tagtrKeys } from '../services/tagTranslation.js'
 import { hasLayoutMeta } from '../services/csv.js'
 import { bookFolderLabels } from './folderRows.js'
-import { liveFolderSheet } from './bookActions.js'
+import { liveFolderSheet, openOrCopy } from './bookActions.js'
 import { openSuggestions } from './nav.js'
 import ToggleSwitch from './ToggleSwitch.vue'
 import { validateEndpointTemplate, RECENT_LIMITS, normalizeRecentLimit } from '../services/parse.js'
@@ -797,6 +833,18 @@ async function doResetVerification() {
   try {
     await resetVerification()
     toast(t('settings.verificationReset'))
+  } catch (err) {
+    toast(errText(toAppError(err)))
+  }
+}
+
+/** 立即檢查：有新版就問要不要下載；測試版沒有可比較的版本號，只顯示最新正式版 */
+async function doCheckUpdate() {
+  try {
+    const v = await checkUpdate()
+    if (!parseVersion(updateState.current)) toast(t('update.latest', { v }), 3500)
+    else if (!isNewerVersion(v, updateState.current)) toast(t('update.upToDate'))
+    else if (await confirmDialog(t('update.available', { v }), { okText: t('update.get') })) await openOrCopy(openReleasePage)
   } catch (err) {
     toast(errText(toAppError(err)))
   }

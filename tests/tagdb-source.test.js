@@ -208,6 +208,19 @@ describe('downloadTagDb（日文）', () => {
   })
 })
 
+describe('fetchLatestVersion（新版本提醒）', () => {
+  it('只向寫死的網址讀版本號；物件回應也能讀', async () => {
+    http.get.mockResolvedValue({ status: 200, data: { tag_name: 'v0.5.11' } })
+    expect(await src.fetchLatestVersion()).toBe('0.5.11')
+    expect(http.get).toHaveBeenCalledTimes(1)
+    expect(http.get.mock.calls[0][0].url).toBe('https://api.github.com/repos/anson669989/NHentai-Shelfie/releases/latest')
+  })
+  it('次數限制、沒有 Release、斷線 → 空字串', async () => {
+    http.get.mockResolvedValueOnce({ status: 403, data: '{}' }).mockResolvedValueOnce({ status: 404, data: '{}' }).mockRejectedValueOnce(new Error('x'))
+    for (let i = 0; i < 3; i++) expect(await src.fetchLatestVersion()).toBe('')
+  })
+})
+
 describe('fetchTagDbVersion', () => {
   it("'ja'：從 sources.json 取出 datasets.ja.sha256（小寫）", async () => {
     http.get.mockResolvedValueOnce({ status: 200, data: JSON.stringify(SOURCES) })

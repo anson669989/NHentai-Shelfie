@@ -1,5 +1,5 @@
 // 服務層：介面只和這裡講話；這裡是唯一碰資料庫、檔案與網路（經 nhSource）的地方。
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
@@ -21,7 +21,7 @@ import { insertByEpisode, suggestCollections } from './collectionSuggest.js'
 import { mergeFolderItems, isSystemKind, planReorder, parseItemKey } from './folderOrder.js'
 import { planAdd } from './addPlan.js'
 import { planQuickShareDrain, resolveAutoFolders, shareHosts } from './quickShare.js'
-import { buildCsv, buildOrganizeCsv, validateCsv, planLayoutImport, CSV_MAX_BYTES, CSV_SORT_MODES, SYSTEM_CODES } from './csv.js'
+import { buildCsv, buildOrganizeCsv, validateCsv, planLayoutImport, hasEscapedNames, BACKUP_PREFS, CSV_MAX_BYTES, CSV_SORT_MODES, SYSTEM_CODES } from './csv.js'
 import {
   parseTagDb,
   toTranslationRows,
@@ -35,12 +35,14 @@ import {
   isSha256,
   MIN_TAGDB_ROWS,
 } from './tagTranslation.js'
-import { fetchTagDbVersion, downloadTagDb } from './tagDbSource.js'
+import { fetchTagDbVersion, downloadTagDb, fetchLatestVersion, openReleasePage } from './tagDbSource.js'
+import { isNewerVersion, parseVersion } from './appUpdate.js'
 import { loadCnToTw } from './zhConvert.js'
 import { loadSettings, migrateSettings, setSetting, settings, UPSERT_SETTING_SQL } from './settings.js'
 import { planBgSync, fillCount } from './bgSync.js'
 import {
   RAW_FORMAT,
+  appVersion,
   fetchDetail,
   downloadCover,
   setFetchLogger,
@@ -123,6 +125,50 @@ export async function initLibrary() {
     .finally(() => syncBgService())
   backfillTags().catch((e) => console.warn('tag backfill failed', e)) // 不擋啟動，前景分批做
   maybeUpdateTagTranslations() // 不擋啟動；開關開啟且滿 24 小時才會連線
+  appVersion().then((v) => {
+    updateState.current = v
+    maybeCheckUpdate()
+  })
+}
+
+// ================= 新版本提醒 =================
+/** current：這支手機上的版本；running：正在檢查 */
+export const updateState = reactive({ current: '', running: false })
+/** 有新版本可以下載時為版本號（例 '0.5.11'），否則為空字串；關掉檢查就不提醒 */
+export const newVersion = computed(() =>
+  settings.update_check === '1' && isNewerVersion(settings.update_latest, updateState.current) ? settings.update_latest : '',
+)
+let updateFailedAt = 0
+
+/** 查一次最新版本並記住；回傳版本號。查不到丟 UPDATE_FAILED */
+export async function checkUpdate() {
+  updateState.running = true
+  try {
+    const latest = await fetchLatestVersion()
+    if (!latest) {
+      updateFailedAt = Date.now()
+      throw new AppError(E.UPDATE_FAILED)
+    }
+    updateFailedAt = 0
+    await setSetting('update_latest', latest)
+    await setSetting('update_checked_at', String(Date.now()))
+    return latest
+  } finally {
+    updateState.running = false
+  }
+}
+
+/** 啟動與回到前景時：每天最多查一次，失敗後 1 小時內不重試；測試版不查。不 await、不顯示錯誤 */
+export function maybeCheckUpdate() {
+  if (updateState.running || !parseVersion(updateState.current)) return
+  const due = isUpdateDue({
+    enabled: settings.update_check === '1',
+    now: Date.now(),
+    checkedAt: Number(settings.update_checked_at) || 0,
+    lastFailedAt: updateFailedAt,
+    hasData: true,
+  })
+  if (due) checkUpdate().catch(() => {})
 }
 
 /**
@@ -461,12 +507,21 @@ async function backfillTags() {
  * 先在子查詢取出那幾本，才查它們的資料夾（否則每一本收藏都會查一次）。SQL 以 char(30) 相接 kind 與 name、各資料夾之間用 char(31)，在 JS 拆開。
  * @param {number|string} limit 10／20／30／40／50（其他值視為 20）
  */
-export async function listRecentBooks(limit = 20) {
+export const listRecentBooks = (limit = 20) =>
+  listWithFolders(`SELECT ${LIST_COLS}, b.added_at, b.queue_seq FROM books b`, SORT_SQL.added_desc, limit)
+
+/** 加入頁「最近看過」：欄位同上，另有 read_at（毫秒）；最近看的在前 */
+export const listReadBooks = (limit = 20) =>
+  listWithFolders(
+    `SELECT ${LIST_COLS}, r.read_at FROM book_reads r JOIN books b ON b.gallery_id = r.gallery_id`,
+    'read_at DESC, b.gallery_id DESC',
+    limit,
+  )
+
+/** select 與 order 只能是寫死的 SQL */
+async function listWithFolders(select, order, limit) {
   const rows = await query(
-    `SELECT b.*,
-       ${FOLDER_ITEMS_SQL} AS folder_names
-     FROM (SELECT ${LIST_COLS}, b.added_at, b.queue_seq FROM books b ORDER BY ${SORT_SQL.added_desc} LIMIT ?) b
-     ORDER BY ${SORT_SQL.added_desc}`,
+    `SELECT b.*, ${FOLDER_ITEMS_SQL} AS folder_names FROM (${select} ORDER BY ${order} LIMIT ?) b ORDER BY ${order}`,
     [normalizeRecentLimit(limit)],
   )
   return rows.map(({ folder_names, ...b }) => ({ ...b, folders: splitFolderItems(folder_names) }))
@@ -772,7 +827,32 @@ export async function refreshBook(id) {
 }
 
 /** 依設定「開啟網頁方式」開啟該本網頁；開不起來時丟錯，介面改成複製連結 */
-export const openBookPage = (id) => openPage(galleryPageUrl(id))
+/** 開該本網頁；成功打開才記到「最近看過」（記錄失敗不影響看書） */
+export async function openBookPage(id) {
+  await openPage(galleryPageUrl(id))
+  await markRead(id).catch((e) => console.warn('mark read failed', e))
+}
+
+/** 「最近看過」有變動時遞增；和 dataVersion 分開，看一本書不必讓收藏頁重新查詢 */
+export const readVersion = ref(0)
+/** 記下這本剛看過（每本只留最後一次）；關閉記錄或不在收藏裡的不記 */
+export async function markRead(id) {
+  if (settings.read_history !== '1') return
+  await run('INSERT OR REPLACE INTO book_reads(gallery_id, read_at) SELECT gallery_id, ? FROM books WHERE gallery_id = ?', [
+    Date.now(),
+    Number(id),
+  ])
+  readVersion.value++
+}
+/** 全部清除「最近看過」；書本身不動 */
+export async function clearReadHistory() {
+  try {
+    await run('DELETE FROM book_reads')
+  } catch (err) {
+    throw dbError(err)
+  }
+  readVersion.value++
+}
 /** 到官網搜尋同時有這些標籤的書；tags：[{type, name}]，language 為空字串＝不附帶語言 */
 export const openTagSearch = (tags, language) => openPage(tagSearchUrl(tags, language))
 
@@ -1752,7 +1832,7 @@ export async function tempCacheSize() {
 }
 
 // ================= CSV =================
-// 格式 v2（見 csv.js）：書的列多 system 欄（unread／fav）；中繼列備份資料夾與分隔線的順序、各資料夾的排序方式、快速分享設定。
+// 格式 v3（見 csv.js）：書的列有 system 欄（unread／fav）；中繼列備份資料夾與分隔線的順序、各資料夾的排序方式、合集與設定。
 
 const csvLayout = (items) =>
   items
@@ -1760,10 +1840,11 @@ const csvLayout = (items) =>
     .map((x) => (x.type === 'folder' ? { type: 'folder', name: x.name, sortMode: x.sort_mode } : { type: 'separator', name: x.name }))
 const splitConcat = (s) => (s ? String(s).split(FOLDER_SEP) : [])
 
-/** 匯出用的版面與設定（中繼列）：使用者資料夾＋分隔線依畫面順序；合集與集數；快速分享的兩項設定 */
+/** 匯出用的版面與設定（中繼列）：使用者資料夾＋分隔線依畫面順序；合集與集數；快速分享與個人設定（BACKUP_PREFS） */
 async function csvMeta() {
   const items = await listFolderItems()
-  const meta = { layout: csvLayout(items), settings: { share_mode: settings.share_mode === 'quick' ? 'quick' : 'open' } }
+  const prefs = Object.fromEntries(Object.keys(BACKUP_PREFS).map((k) => [k, settings[k]]))
+  const meta = { layout: csvLayout(items), settings: { ...prefs, share_mode: settings.share_mode === 'quick' ? 'quick' : 'open' } }
   const members = await query('SELECT collection_id, gallery_id FROM collection_books ORDER BY position, gallery_id')
   meta.collections = (await listCollections()).map((c) => ({
     name: c.name,
@@ -1822,7 +1903,7 @@ async function shareCsv(prefix, csv) {
   await Share.share({ title: `${prefix}.csv`, files: [uri] })
 }
 
-/** 含「|」的使用者資料夾名稱：CSV 以 | 分隔資料夾，匯入時會被拆成兩個，所以整理與更新前要先改名 */
+/** 含「|」的使用者資料夾名稱：整理用與舊版 CSV 以 | 分隔資料夾、沒有跳脫，會被拆成兩個，所以要先改名（v3 完整備份不受影響） */
 const pipeFolders = (folders) => folders.filter((f) => f.kind === 'user' && f.name.includes('|')).map((f) => f.name)
 
 /**
@@ -1863,7 +1944,7 @@ export async function exportOrganizeCsv() {
  * 讀取並驗證 CSV，回傳預覽，尚未寫入。validateCsv 的結果另加：
  * - changes：已收藏、且資料夾和檔案不同的書（更新模式會改的）[{gallery_id, folders, before: 資料夾 id[]}]
  * - newFolders：更新模式會新建的資料夾名稱
- * - updateBlocked：檔案裡有已收藏的書、但不能更新的原因 'no_folders'（沒有資料夾欄）｜'pipe'（本機資料夾名稱含 |）｜null
+ * - updateBlocked：檔案裡有已收藏的書、但不能更新的原因 'no_folders'（沒有資料夾欄）｜'pipe'（本機資料夾名稱含 |，檔案又沒有跳脫）｜null
  */
 export async function previewCsvImport(file) {
   if (file.size > CSV_MAX_BYTES) throw new AppError(E.CSV_INVALID, { reason: 'too_large' })
@@ -1879,7 +1960,8 @@ export async function previewCsvImport(file) {
   const res = validateCsv(text, new Set(idRows.map((r) => r.gallery_id)), local)
   if (!res.headerOk) throw new AppError(E.CSV_INVALID, { reason: 'header' })
   const hasExisting = res.skipped.some((s) => s.reason === 'duplicate')
-  const updateBlocked = !hasExisting ? null : !res.hasFolders ? 'no_folders' : pipeFolders(folders).length ? 'pipe' : null
+  const ambiguous = !hasEscapedNames(res.meta) && pipeFolders(folders).length
+  const updateBlocked = !hasExisting ? null : !res.hasFolders ? 'no_folders' : ambiguous ? 'pipe' : null
   const changes = updateBlocked ? [] : await folderChanges(res.update)
   const wanted = [
     ...res.meta.layout.filter((x) => x.type === 'folder').map((x) => x.name),
@@ -1928,7 +2010,7 @@ const namedFolderStatement = (id, name) => ({
  * 3. 新書以 meta_pending 存入；使用者資料夾以名稱、系統資料夾（system 欄）以 kind 加入。已收藏的書在預覽時已整列跳過。
  * 4. 更新模式（update 有給）：已收藏、資料夾和檔案不同的書，整本換成檔案寫的使用者資料夾；其他欄位、未讀、典藏都不動。
  *    寫入前先存還原檔（folders-undo.json），存不了就不更新。
- * 交易後另外寫快速分享設定（需要新資料夾的 id；失敗不影響已匯入的書）；更新模式不套用設定。
+ * 交易後另外寫設定（快速分享需要新資料夾的 id；失敗不影響已匯入的書）；更新模式不套用設定。
  * @param {object[]} okRows validateCsv 的 ok
  * @param {object} [meta] validateCsv 的 meta（舊版 CSV 為空）
  * @param {{gallery_id:number, folders:string[]}[]|null} [update] validateCsv 的 update；null＝只加新書
@@ -1999,7 +2081,7 @@ export async function commitCsvImport(okRows, meta = null, update = null) {
     await revertUndo?.()
     throw dbError(err)
   }
-  if (!update) await importShareSettings(meta?.settings).catch((e) => console.warn('import share settings failed', e))
+  if (!update) await importSettings(meta?.settings).catch((e) => console.warn('import settings failed', e))
   await refreshPendingCount()
   bump()
   runQueue()
@@ -2107,14 +2189,15 @@ export async function undoFolderUpdate() {
 }
 
 /**
- * 還原快速分享的兩項設定（CSV 的 #setting 列）：直接覆蓋本機。
+ * 還原設定（CSV 的 #setting 列）：直接覆蓋本機；檔案沒寫的不動。個人設定的值在 csv.js 已檢查過。
  * share_auto_system（unread／fav）、share_auto_folders（使用者資料夾名稱）、share_auto_collections（合集名稱）換成 id；找不到的略過。
  * 都沒出現（CSV 匯出時還沒設定過）→ 不動本機的自動加入設定。
  */
-async function importShareSettings(st) {
+async function importSettings(st) {
   if (!st || typeof st !== 'object') return
   const values = {}
   if (st.share_mode === 'open' || st.share_mode === 'quick') values.share_mode = st.share_mode
+  for (const k of Object.keys(BACKUP_PREFS)) if (k in st) values[k] = st[k]
   if ([st.share_auto_system, st.share_auto_folders, st.share_auto_collections].some(Array.isArray)) {
     const folders = await listPlaces()
     const ids = []
@@ -2134,6 +2217,7 @@ async function importShareSettings(st) {
   if (!entries.length) return
   await transaction(entries.map(([k, v]) => ({ statement: UPSERT_SETTING_SQL, values: [k, v] })))
   Object.assign(settings, values)
+  maybeUpdateTagTranslations() // 還原成「顯示翻譯」但還沒有資料時，現在就下載
 }
 
-export { setSetting, settings }
+export { setSetting, settings, openReleasePage }

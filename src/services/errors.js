@@ -22,6 +22,7 @@ export const E = Object.freeze({
   ENDPOINT_INVALID: 'ENDPOINT_INVALID',
   CSV_INVALID: 'CSV_INVALID',
   TAGDB_FAILED: 'TAGDB_FAILED', // 標籤翻譯資料下載或解析失敗
+  UPDATE_FAILED: 'UPDATE_FAILED', // 查不到 App 最新版本
   UNKNOWN: 'UNKNOWN',
 })
 

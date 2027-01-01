@@ -30,6 +30,8 @@ export const DEFAULTS = Object.freeze({
   tag_search_lang: 'app', // 長按標籤到官網搜尋時附帶的語言：app（跟隨 App 語言）| none | japanese | chinese | english
   show_note: '0', // 1 = 封面下方顯示備註
   recent_limit: '20', // 新增頁「最近加入」筆數：10 | 20 | 30 | 40 | 50
+  read_history: '1', // 1 = 按「開啟網頁」時記錄到「最近看過」；0 = 不記錄也不顯示（原有記錄保留）
+  recent_tab: 'added', // 新增頁下方的清單：added（最近加入）| read（最近看過）；記住上次的選擇
   mama_mode: '0', // 媽媽模式總開關（只能在設定頁切換）
   mama_scope_library: '1', // 套用到收藏頁封面牆
   mama_scope_add: '1', // 套用到新增頁「最近加入」
@@ -44,6 +46,9 @@ export const DEFAULTS = Object.freeze({
   share_mode: 'open', // 從瀏覽器分享時：open（開 App 選資料夾）| quick（不開 App 直接收藏）
   share_auto_folders: '', // 直接收藏時自動加入的資料夾 id（JSON 陣列）；空字串＝還沒設定＝只有「未讀」，'[]'＝都不加
   bg_sync: '0', // 1 = 背景下載（前景服務＋通知）；不列入 CSV 備份（通知權限是每台手機各自的）
+  update_check: '1', // 1 = 每天檢查一次有沒有新版本（只向 GitHub 讀版本號）
+  update_latest: '', // 上次查到的最新正式版（例 0.5.10）
+  update_checked_at: '0', // 上次成功檢查新版本的時間（毫秒）；滿 24 小時才再檢查
   tag_translate: '0', // 1 = 標籤篩選顯示翻譯（中文／日文，依介面語言；中文、日文共用這一個開關）
   tag_show_original: '0', // 1 = 標籤篩選的翻譯名稱旁附註原文（只在顯示翻譯時有作用）
   tagtr_sha: '', // 中文資料：目前翻譯資料的版本（EhTagTranslation 的 commit sha）

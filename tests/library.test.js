@@ -19,6 +19,8 @@ const h = vi.hoisted(() => ({
   acked: [],
   shareConfig: null,
   details: new Map(), // id → 詳情 JSON；沒有＝NOT_FOUND
+  openFails: false, // 開網頁失敗
+  latestVersion: null, // 查最新版本的假函式
   readdirGate: null, // 讓 readdir 停在這裡（測啟動不被卡住）
 }))
 
@@ -90,7 +92,7 @@ vi.mock('@capacitor/core', () => ({
   CapacitorHttp: {},
 }))
 vi.mock('@capacitor/app', () => ({ App: { getInfo: async () => ({ version: '1' }) } }))
-vi.mock('@capacitor/browser', () => ({ Browser: {} }))
+vi.mock('@capacitor/browser', () => ({ Browser: { open: async () => { if (h.openFails) throw new Error('no browser') } } }))
 vi.mock('nh-webfetch', () => ({
   NhWebFetch: {
     setQuickShareConfig: async (c) => void (h.shareConfig = c),
@@ -100,6 +102,10 @@ vi.mock('nh-webfetch', () => ({
       h.inbox = h.inbox.filter((x) => !ids.includes(x.id))
     },
   },
+}))
+vi.mock('../src/services/tagDbSource.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchLatestVersion: () => h.latestVersion(),
 }))
 vi.mock('../src/services/nhSource.js', async (importOriginal) => {
   const real = await importOriginal()
@@ -247,6 +253,92 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
     expect((await lib.listFolderItems()).map((x) => (x.kind && x.kind !== 'user' ? x.kind : x.name))).toEqual(['unread', 'fav', 'F', 'S', 'G'])
     expect((await lib.getBook(1)).note).toBe('note')
     expect((await lib.getBookFolders(1)).map((x) => x.kind)).toEqual(['unread', 'user'])
+  })
+
+  it('完整備份：名稱含 | 的資料夾與個人設定都還原；用它更新資料夾時不套用設定', async () => {
+    const f = await lib.createFolder('a|b')
+    await lib.quickAdd(1, [f])
+    await idle()
+    await lib.setSetting('theme_color', '#3f51b5')
+    await lib.setSetting('mama_mode', '1')
+    await lib.setSetting('bg_sync', '1')
+    await lib.exportCsv()
+    const csv = [...h.files].find(([k]) => k.startsWith('CACHE:export/'))[1]
+    h.db = new sqlite.DatabaseSync(':memory:')
+    await boot()
+    Object.assign(lib.settings, { theme_color: '#ed2553', mama_mode: '0', bg_sync: '0' })
+    let res = await lib.previewCsvImport(new Blob([csv]))
+    await lib.commitCsvImport(res.ok, res.meta)
+    expect((await lib.getBookFolders(1)).map((x) => x.name)).toEqual(['a|b'])
+    expect(lib.settings).toMatchObject({ theme_color: '#3f51b5', mama_mode: '1', bg_sync: '0' })
+    expect(h.db.prepare("SELECT value FROM settings WHERE key = 'theme_color'").get().value).toBe('#3f51b5')
+    // 本機有名稱含 | 的資料夾，仍可用完整備份更新資料夾
+    await idle()
+    await lib.removeBooksFromFolder([1], (await lib.listFolders()).find((x) => x.name === 'a|b').id)
+    await lib.setSetting('mama_mode', '0')
+    res = await lib.previewCsvImport(new Blob([csv]))
+    expect(res.updateBlocked).toBeNull()
+    expect(res.changes).toHaveLength(1)
+    await lib.commitCsvImport(res.ok, res.meta, res.update)
+    expect((await lib.getBookFolders(1)).map((x) => x.name)).toEqual(['a|b'])
+    expect(lib.settings.mama_mode).toBe('0')
+  })
+
+  it('最近看過：成功開網頁才記錄、每本一筆、可全部清除；刪除書時一起刪；關閉就不記', async () => {
+    const ids = async () => (await lib.listReadBooks()).map((b) => b.gallery_id)
+    const f = await lib.createFolder('F')
+    for (const id of [1, 2, 3]) await lib.quickAdd(id, [f])
+    await idle()
+    await lib.setSetting('open_mode', 'custom_tab')
+    const clock = vi.spyOn(Date, 'now')
+    let now = 1_800_000_000_000
+    const open = (id) => {
+      clock.mockReturnValue((now += 1000))
+      return lib.openBookPage(id)
+    }
+    try {
+      for (const id of [1, 2, 3, 1, 99]) await open(id) // 99 不在收藏裡
+      expect(await ids()).toEqual([1, 3, 2])
+      expect((await lib.listReadBooks())[0]).toMatchObject({ read_at: 1_800_000_004_000, folders: [{ kind: 'user', name: 'F' }] })
+      h.openFails = true
+      await expect(open(2)).rejects.toBeTruthy()
+      h.openFails = false
+      expect(await ids()).toEqual([1, 3, 2])
+      await lib.setSetting('read_history', '0')
+      await open(2)
+      expect(await ids()).toEqual([1, 3, 2])
+    } finally {
+      h.openFails = false
+      clock.mockRestore()
+    }
+    await lib.deleteBooks([3])
+    expect(one('SELECT count(*) AS n FROM book_reads').n).toBe(2)
+    await lib.clearReadHistory()
+    expect(await ids()).toEqual([])
+    expect((await lib.listRecentBooks()).map((b) => b.gallery_id).sort()).toEqual([1, 2])
+  })
+
+  it('新版本提醒：查到較新的版本才提醒；每天一次；關掉或測試版不查', async () => {
+    const fetchLatestVersion = (h.latestVersion = vi.fn(async () => '0.5.11'))
+    lib.updateState.current = '0.5.10'
+    expect(lib.newVersion.value).toBe('')
+    lib.maybeCheckUpdate()
+    await vi.waitFor(() => expect(lib.newVersion.value).toBe('0.5.11'))
+    await vi.waitFor(() => expect(lib.updateState.running).toBe(false))
+    lib.maybeCheckUpdate()
+    expect(fetchLatestVersion).toHaveBeenCalledTimes(1)
+    await lib.setSetting('update_check', '0')
+    expect(lib.newVersion.value).toBe('')
+    await lib.setSetting('update_checked_at', '0')
+    lib.maybeCheckUpdate()
+    await lib.setSetting('update_check', '1')
+    lib.updateState.current = '0.5.11' // 更新後提醒自動消失
+    expect(lib.newVersion.value).toBe('')
+    lib.updateState.current = '0.4.0-dev.3'
+    lib.maybeCheckUpdate()
+    expect(fetchLatestVersion).toHaveBeenCalledTimes(1)
+    fetchLatestVersion.mockResolvedValue('')
+    await expect(lib.checkUpdate()).rejects.toMatchObject({ code: 'UPDATE_FAILED' })
   })
 
   it('快速分享收件匣：新書寫入（保留分享時間），已收藏的不動，全部 ack', async () => {
@@ -569,9 +661,9 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
       const f = await lib.createFolder('F')
       await lib.addBooksToFolders([1], [f])
       await lib.setNote(1, 'n')
-      h.db.exec('DROP TABLE collection_dismissed; DROP TABLE collection_books; DROP TABLE collections; PRAGMA user_version = 5')
+      h.db.exec('DROP TABLE collection_dismissed; DROP TABLE collection_books; DROP TABLE collections; DROP TABLE book_reads; PRAGMA user_version = 5')
       await boot()
-      expect(one('PRAGMA user_version').user_version).toBe(6)
+      expect(one('PRAGMA user_version').user_version).toBe(7)
       expect(await lib.getBook(1)).toMatchObject({ note: 'n' })
       expect((await lib.getBookFolders(1)).some((x) => x.id === f)).toBe(true)
       expect(await lib.listCollections()).toEqual([])

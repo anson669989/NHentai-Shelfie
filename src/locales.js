@@ -186,6 +186,16 @@ const zhTW = {
   'settings.about': '關於',
   'settings.help': '使用說明',
   'settings.version': '版本',
+  'settings.updateCheck': "檢查新版本",
+  'settings.updateCheckHint': "每天最多一次，只向 GitHub 讀取最新的版本號，不會送出你的資料。",
+  'update.available': "有新版本 {v}",
+  'update.current': "目前是 {v}。直接安裝覆蓋即可，收藏會保留。",
+  'update.get': "前往下載",
+  'update.checking': "檢查中…",
+  'update.checkNow': "立即檢查",
+  'update.upToDate': "目前已是最新版本",
+  'update.latest': "最新正式版是 {v}",
+  'err.UPDATE_FAILED': "查不到最新版本，請確認網路後再試",
   'settings.devModeOn': '已開啟開發者模式',
   'settings.devModeOff': '已關閉開發者模式',
   'settings.fetchMode': '抓取方式',
@@ -197,7 +207,7 @@ const zhTW = {
   'settings.verificationReset': '已清除驗證資料',
   'settings.tempSize': '封面快取（暫存）：{count} 個檔案，{size}。收藏的封面不會被刪除。',
   'import.preview': '將新增 {ok} 筆、跳過 {skip} 筆。',
-  'import.layout': '同時還原資料夾順序、分隔線、合集與分享設定。',
+  'import.layout': '同時還原資料夾順序、分隔線、合集，以及檔案裡的設定（例如外觀、媽媽模式、標籤翻譯、分享），會取代目前的設定。',
   'import.syncEta': '書名與封面會在匯入後慢慢補上，大約需要 {min} 分鐘。',
   'import.syncHintOff': '要讓 App 開在畫面上才會繼續；切到別的 App 或關閉螢幕就會暫停，下次開啟時接著抓。想邊用手機邊抓，請先到「設定 → 下載與儲存空間 → 背景下載」開啟。',
   'import.syncHintOn': '已開啟背景下載：切到別的 App 或關閉螢幕也會繼續，通知列會顯示進度。',
@@ -303,13 +313,19 @@ const zhTW = {
   'queue.challenge': "網站要求安全驗證，背景補資料已暫停",
   'queue.progress': "背景補資料中，還有 {n} 本",
   'add.recent': "最近加入",
+  'add.read': "最近看過",
+  'read.clear': "全部清除",
+  'read.clearConfirm': "要清除所有「最近看過」的記錄嗎？\n收藏的書不會被刪除，但記錄無法復原。",
+  'read.empty': "按「開啟網頁」看過的書會列在這裡。",
+  'settings.readHistory': "記錄最近看過",
+  'settings.readHistoryHint': "按「開啟網頁」時記下時間，顯示在「新增」頁面。關閉後不再記錄也不顯示；原有的記錄會保留，要刪除請先在清單按「全部清除」。",
   'add.alreadyHere': "#{id} 已在收藏中，資料夾未變更（在：{names}）",
   'add.addedExisting': "已加入 #{id}（原本就在：{names}）",
   'share.noId': "分享的內容裡找不到 ID",
   'book.note': "備註",
   'book.notePlaceholder': "輸入備註（點旁邊空白處自動儲存）",
   'settings.showNote': "在封面下方顯示備註",
-  'settings.recentLimit': "「最近加入」顯示筆數",
+  'settings.recentLimit': "「最近加入」與「最近看過」顯示筆數",
   'settings.web': "開啟網頁",
   'settings.openMode': "開啟網頁方式",
   'settings.openMode.external': "外部瀏覽器",
@@ -326,7 +342,7 @@ const zhTW = {
   'settings.mamaDetail': "詳細設定",
   'settings.mamaScope': "套用頁面",
   'settings.mamaScope.library': "資料夾頁（封面牆）",
-  'settings.mamaScope.add': "新增頁「最近加入」（一併隱藏所在資料夾）",
+  'settings.mamaScope.add': "新增頁「最近加入」與「最近看過」（一併隱藏所在資料夾）",
   'settings.mamaHide': "隱藏內容",
   'settings.mamaHide.cover': "封面",
   'settings.mamaHide.title': "書名",
@@ -426,6 +442,9 @@ const zhTW = {
 ## 怎麼看書的網頁？
 - 點封面或「最近加入」的橫條進入展示頁，再按「開啟網頁」。
 - 想跳過展示頁，在「設定」頁面的「點封面時」選「直接開網頁」。
+## 怎麼找最近看過的書？
+- 在「新增」頁面點「最近看過」，會依時間列出按過「開啟網頁」的書；下次開啟會停在上次選的那一邊。
+- 按「全部清除」可以清掉記錄，收藏的書不會刪除；不想記錄可以在「設定」頁面關閉「記錄最近看過」。
 ## 展示頁可以做什麼？
 - 看完整書名、頁數、備註和所有標籤，也能加入或移出資料夾。
 - 點標籤：只列出你收藏中有這個標籤的書；按返回鍵會回到展示頁，再按一次回到原本的位置。
@@ -462,12 +481,16 @@ const zhTW = {
 - 建議每個月匯出一次。
 ## 怎麼搬到新手機？
 - 新手機安裝後按「匯入 CSV」，書名與封面會依 ID 重新抓取。
-- CSV 也包含資料夾順序、分隔線、未讀與典藏、合集，以及分享設定。
+- CSV 也包含資料夾順序、分隔線、未讀與典藏、合集，以及外觀、媽媽模式、標籤翻譯、分享等設定。背景下載要在新手機重新開啟。
 ## 想用外部工具整理資料夾？
 - 按「匯出整理用 CSV」，檔案會附上書名、作者、社團與標籤。
 - 只改 folders 欄：多個資料夾用 | 隔開，留白就是未分類；寫新名稱會自動建立資料夾。
 - 改好後按「匯入 CSV」，選擇更新已收藏書籍的資料夾；沒列在檔案裡的書不會變動。
-- 結果不滿意，可以在「資料夾」按「還原上次的資料夾更新」。
+- 結果不滿意，可以在「設定」頁面的「備份與 CSV」按「還原上次的資料夾更新」。
+## 怎麼知道有新版本？
+- 有新版本時，「設定」頁面的圖示會出現紅點，最上方有下載按鈕。
+- 下載後直接安裝覆蓋，不要先解除安裝，否則收藏會一起刪除。
+- 不想檢查，可以在「設定」頁面的「關於」關閉。
 
 # ⏬ 背景下載
 ## 什麼時候會抓書名與封面？
@@ -672,6 +695,16 @@ const zhCN = {
   'settings.about': '关于',
   'settings.help': '使用说明',
   'settings.version': '版本',
+  'settings.updateCheck': "检查新版本",
+  'settings.updateCheckHint': "每天最多一次，只向 GitHub 读取最新的版本号，不会发送你的数据。",
+  'update.available': "有新版本 {v}",
+  'update.current': "当前是 {v}。直接覆盖安装即可，收藏会保留。",
+  'update.get': "前往下载",
+  'update.checking': "检查中…",
+  'update.checkNow': "立即检查",
+  'update.upToDate': "当前已是最新版本",
+  'update.latest': "最新正式版是 {v}",
+  'err.UPDATE_FAILED': "查不到最新版本，请确认网络后再试",
   'settings.devModeOn': '已开启开发者模式',
   'settings.devModeOff': '已关闭开发者模式',
   'settings.fetchMode': '获取方式',
@@ -683,7 +716,7 @@ const zhCN = {
   'settings.verificationReset': '已清除验证数据',
   'settings.tempSize': '封面缓存（临时文件）：{count} 个文件，{size}。收藏的封面不会被删除。',
   'import.preview': '将新增 {ok} 条，跳过 {skip} 条。',
-  'import.layout': '同时恢复文件夹顺序、分隔线、合集和分享设置。',
+  'import.layout': '同时恢复文件夹顺序、分隔线、合集，以及文件里的设置（例如外观、妈妈模式、标签翻译、分享），会取代当前的设置。',
   'import.syncEta': '标题和封面会在导入后慢慢补全，大约需要 {min} 分钟。',
   'import.syncHintOff': '需要让 App 保持在屏幕上才会继续；切到其他 App 或关闭屏幕就会暂停，下次打开时接着获取。想边用手机边获取，请先到“设置 → 下载与存储空间 → 后台下载”开启。',
   'import.syncHintOn': '已开启后台下载：切到其他 App 或关闭屏幕也会继续，通知栏会显示进度。',
@@ -789,13 +822,19 @@ const zhCN = {
   'queue.challenge': '网站要求安全验证，后台补全已暂停',
   'queue.progress': '后台补全中，还剩 {n} 本',
   'add.recent': '最近添加',
+  'add.read': "最近看过",
+  'read.clear': "全部清除",
+  'read.clearConfirm': "要清除所有“最近看过”的记录吗？\n收藏的本子不会被删除，但记录无法恢复。",
+  'read.empty': "点“打开网页”看过的本子会列在这里。",
+  'settings.readHistory': "记录最近看过",
+  'settings.readHistoryHint': "点“打开网页”时记下时间，显示在“添加”页面。关闭后不再记录也不显示；原有的记录会保留，要删除请先在列表点“全部清除”。",
   'add.alreadyHere': '#{id} 已在收藏中，文件夹未更改（在：{names}）',
   'add.addedExisting': '已添加 #{id}（原本就在：{names}）',
   'share.noId': '分享的内容里找不到 ID',
   'book.note': "备注",
   'book.notePlaceholder': "输入备注（点旁边空白处自动保存）",
   'settings.showNote': "在封面下方显示备注",
-  'settings.recentLimit': "“最近添加”显示条数",
+  'settings.recentLimit': "“最近添加”和“最近看过”显示条数",
   'settings.web': "打开网页",
   'settings.openMode': "打开网页方式",
   'settings.openMode.external': "外部浏览器",
@@ -812,7 +851,7 @@ const zhCN = {
   'settings.mamaDetail': "详细设置",
   'settings.mamaScope': "应用页面",
   'settings.mamaScope.library': "文件夹页（封面墙）",
-  'settings.mamaScope.add': "添加页“最近添加”（同时隐藏所在文件夹）",
+  'settings.mamaScope.add': "添加页“最近添加”和“最近看过”（同时隐藏所在文件夹）",
   'settings.mamaHide': "隐藏内容",
   'settings.mamaHide.cover': "封面",
   'settings.mamaHide.title': "标题",
@@ -912,6 +951,9 @@ const zhCN = {
 ## 怎么看本子的网页？
 - 点封面或“最近添加”的横条进入详情页，再点“打开网页”。
 - 想跳过详情页，在“设置”页面的“点封面时”选“直接打开网页”。
+## 怎么找最近看过的本子？
+- 在“添加”页面点“最近看过”，会按时间列出点过“打开网页”的本子；下次打开会停在上次选的那一边。
+- 点“全部清除”可以清掉记录，收藏的本子不会删除；不想记录可以在“设置”页面关闭“记录最近看过”。
 ## 详情页可以做什么？
 - 看完整标题、页数、备注和所有标签，也能加入或移出文件夹。
 - 点标签：只列出你收藏中有这个标签的本子；按返回键会回到详情页，再按一次回到原来的位置。
@@ -948,12 +990,16 @@ const zhCN = {
 - 建议每个月导出一次。
 ## 怎么搬到新手机？
 - 新手机安装后点“导入 CSV”，标题和封面会根据 ID 重新获取。
-- CSV 也包含文件夹顺序、分隔线、未读和典藏、合集，以及分享设置。
+- CSV 也包含文件夹顺序、分隔线、未读和典藏、合集，以及外观、妈妈模式、标签翻译、分享等设置。后台下载要在新手机重新开启。
 ## 想用外部工具整理文件夹？
 - 点“导出整理用 CSV”，文件会附上标题、作者、社团和标签。
 - 只改 folders 列：多个文件夹用 | 隔开，留空就是未分类；写新名称会自动创建文件夹。
 - 改好后点“导入 CSV”，选择更新已收藏本子的文件夹；没列在文件里的本子不会变动。
-- 结果不满意，可以在“文件夹”点“恢复上次的文件夹更新”。
+- 结果不满意，可以在“设置”页面的“备份与 CSV”点“恢复上次的文件夹更新”。
+## 怎么知道有新版本？
+- 有新版本时，“设置”页面的图标会出现红点，最上方有下载按钮。
+- 下载后直接覆盖安装，不要先卸载，否则收藏会一起删除。
+- 不想检查，可以在“设置”页面的“关于”关闭。
 
 # ⏬ 后台下载
 ## 什么时候会获取标题和封面？
@@ -1158,6 +1204,16 @@ const en = {
   'settings.about': 'About',
   'settings.help': 'How to use',
   'settings.version': 'Version',
+  'settings.updateCheck': "Check for new versions",
+  'settings.updateCheckHint': "At most once a day. Only reads the latest version number from GitHub; none of your data is sent.",
+  'update.available': "Version {v} is available",
+  'update.current': "You have {v}. Install over it; your collection is kept.",
+  'update.get': "Download",
+  'update.checking': "Checking…",
+  'update.checkNow': "Check now",
+  'update.upToDate': "You have the latest version",
+  'update.latest': "The latest release is {v}",
+  'err.UPDATE_FAILED': "Couldn't check for the latest version. Check your connection and try again",
   'settings.devModeOn': 'Developer mode on',
   'settings.devModeOff': 'Developer mode off',
   'settings.fetchMode': 'Fetch method',
@@ -1169,7 +1225,7 @@ const en = {
   'settings.verificationReset': 'Verification data cleared',
   'settings.tempSize': 'Cover cache (temporary): {count} files, {size}. Saved covers are not deleted.',
   'import.preview': '{ok} will be added, {skip} skipped.',
-  'import.layout': 'Folder order, dividers, collections and sharing settings will be restored too.',
+  'import.layout': 'Folder order, dividers, collections and the settings in the file (such as appearance, privacy mode, tag translation and sharing) will be restored too, replacing your current settings.',
   'import.syncEta': 'Titles and covers are fetched after the import; this takes about {min} min.',
   'import.syncHintOff': 'Fetching only continues while the app is on screen; it pauses when you switch apps or turn the screen off and resumes next time. To keep going in the background, turn on Settings → Downloads & storage → Background download first.',
   'import.syncHintOn': 'Background download is on: fetching continues while you use other apps or the screen is off, with progress in a notification.',
@@ -1275,13 +1331,19 @@ const en = {
   'queue.challenge': "The site requires verification; background fetching is paused",
   'queue.progress': "Fetching details in background: {n} left",
   'add.recent': "Recently added",
+  'add.read': "Recently read",
+  'read.clear': "Clear all",
+  'read.clearConfirm': "Clear everything in Recently read?\nYour saved items are not deleted, but the history cannot be restored.",
+  'read.empty': "Items you open with Open web page are listed here.",
+  'settings.readHistory': "Keep reading history",
+  'settings.readHistoryHint': "Notes the time when you tap Open web page and lists it on the Add page. When off, nothing is recorded or shown; existing history is kept, so tap Clear all in the list first if you want it deleted.",
   'add.alreadyHere': "#{id} is already saved; folders unchanged (in: {names})",
   'add.addedExisting': "Added #{id} (already in: {names})",
   'share.noId': "No gallery ID found in the shared content",
   'book.note': "Note",
   'book.notePlaceholder': "Add a note (saved when you tap elsewhere)",
   'settings.showNote': "Show notes under covers",
-  'settings.recentLimit': "Items in \"Recently added\"",
+  'settings.recentLimit': "Items in \"Recently added\" and \"Recently read\"",
   'settings.web': "Opening pages",
   'settings.openMode': "Open pages in",
   'settings.openMode.external': "External browser",
@@ -1298,7 +1360,7 @@ const en = {
   'settings.mamaDetail': "Details",
   'settings.mamaScope': "Apply to",
   'settings.mamaScope.library': "Folders page (cover grid)",
-  'settings.mamaScope.add': "\"Recently added\" on the Add page (also hides folders)",
+  'settings.mamaScope.add': "\"Recently added\" and \"Recently read\" on the Add page (also hides folders)",
   'settings.mamaHide': "Hide",
   'settings.mamaHide.cover': "Covers",
   'settings.mamaHide.title': "Titles",
@@ -1398,6 +1460,9 @@ const en = {
 ## How do I view an item's web page?
 - Tap a cover or a row in "Recently added" to open its details page, then tap Open web page.
 - To skip the details page, set "Tapping a cover" to Web page on the Settings page.
+## How do I find what I read recently?
+- Tap Recently read on the Add page to list items you opened with Open web page, newest first; the app remembers which list you chose.
+- Clear all removes the history but not your saved items; to stop recording, turn off Keep reading history on the Settings page.
 ## What can I do on the details page?
 - See the full title, page count, note and all tags, and add or remove folders.
 - Tap a tag to list your saved items with that tag. Press Back to return to the details page, and again to return to where you were.
@@ -1434,12 +1499,16 @@ const en = {
 - Exporting about once a month is a good habit.
 ## How do I move to a new phone?
 - After installing on the new phone, tap Import CSV; titles and covers are fetched again by ID.
-- The CSV also keeps your folder order, dividers, Unread and Favorites, collections, and sharing settings.
+- The CSV also keeps your folder order, dividers, Unread and Favorites, collections, and settings such as appearance, privacy mode, tag translation and sharing. Turn on background download again on the new phone.
 ## Want to sort folders with an external tool?
 - Tap Export CSV for organizing; the file includes titles, artists, groups and tags.
 - Only edit the folders column: separate several folders with |, leave it blank for Uncategorized; new names create new folders.
 - Then tap Import CSV and choose to update folders of saved books; books not in the file stay as they are.
-- Not happy with the result? Under Folders, tap Undo last folder update.
+- Not happy with the result? Under Backup & CSV on the Settings page, tap Undo last folder update.
+## How do I know there is a new version?
+- A red dot appears on the icon of the Settings page, with a download button at the top of that page.
+- Install the download over the old app. Don't uninstall first, or your collection is deleted.
+- To stop checking, turn it off under About on the Settings page.
 
 # ⏬ Background download
 ## When are titles and covers fetched?
@@ -1644,6 +1713,16 @@ const ja = {
   'settings.about': 'このアプリについて',
   'settings.help': '使い方',
   'settings.version': 'バージョン',
+  'settings.updateCheck': "新しいバージョンを確認",
+  'settings.updateCheckHint': "1 日 1 回まで、GitHub から最新のバージョン番号だけを読み取ります。あなたのデータは送信しません。",
+  'update.available': "新しいバージョン {v} があります",
+  'update.current': "現在は {v} です。そのまま上書きインストールでき、コレクションは残ります。",
+  'update.get': "ダウンロード",
+  'update.checking': "確認中…",
+  'update.checkNow': "今すぐ確認",
+  'update.upToDate': "最新バージョンです",
+  'update.latest': "最新の正式版は {v} です",
+  'err.UPDATE_FAILED': "最新バージョンを確認できませんでした。接続を確認してもう一度お試しください",
   'settings.devModeOn': '開発者モードをオンにしました',
   'settings.devModeOff': '開発者モードをオフにしました',
   'settings.fetchMode': '取得方法',
@@ -1655,7 +1734,7 @@ const ja = {
   'settings.verificationReset': '確認データを削除しました',
   'settings.tempSize': '表紙キャッシュ（一時）：{count} 件、{size}。保存済みの表紙は削除されません。',
   'import.preview': '{ok} 件を追加、{skip} 件をスキップします。',
-  'import.layout': 'フォルダの順序・区切り線・シリーズ・共有設定も復元します。',
+  'import.layout': 'フォルダの順序・区切り線・シリーズと、ファイル内の設定（外観・ママモード・タグ翻訳・共有など）も復元し、現在の設定を置き換えます。',
   'import.syncEta': 'タイトルと表紙はインポート後に少しずつ取得します。約 {min} 分かかります。',
   'import.syncHintOff': 'アプリを画面に表示している間だけ取得します。他のアプリに切り替えたり画面をオフにすると一時停止し、次に開いたときに再開します。バックグラウンドでも続けたい場合は、先に「設定 → ダウンロードと保存容量 → バックグラウンドでダウンロード」をオンにしてください。',
   'import.syncHintOn': 'バックグラウンドでのダウンロードがオンです。他のアプリを使っているときや画面オフのときも取得を続け、通知に進み具合を表示します。',
@@ -1761,13 +1840,19 @@ const ja = {
   'queue.challenge': "サイトの認証が必要なため、バックグラウンド取得を一時停止しています",
   'queue.progress': "バックグラウンドで取得中：残り {n} 件",
   'add.recent': "最近追加",
+  'add.read': "最近読んだ",
+  'read.clear': "すべて消去",
+  'read.clearConfirm': "「最近読んだ」の履歴をすべて消去しますか？\n保存した本は削除されませんが、履歴は元に戻せません。",
+  'read.empty': "「ウェブページを開く」で読んだ本がここに並びます。",
+  'settings.readHistory': "読んだ履歴を記録",
+  'settings.readHistoryHint': "「ウェブページを開く」を押した時刻を記録し、「追加」ページに表示します。オフにすると記録も表示もしません。これまでの履歴は残るので、消す場合は先に一覧で「すべて消去」を押してください。",
   'add.alreadyHere': "#{id} は保存済みです。フォルダは変更していません（{names}）",
   'add.addedExisting': "#{id} を追加しました（既存：{names}）",
   'share.noId': "共有された内容に ID が見つかりません",
   'book.note': "メモ",
   'book.notePlaceholder': "メモを入力（ほかの場所をタップで自動保存）",
   'settings.showNote': "表紙の下にメモを表示",
-  'settings.recentLimit': "「最近追加」の表示件数",
+  'settings.recentLimit': "「最近追加」と「最近読んだ」の表示件数",
   'settings.web': "ページを開く",
   'settings.openMode': "ページの開き方",
   'settings.openMode.external': "外部ブラウザ",
@@ -1784,7 +1869,7 @@ const ja = {
   'settings.mamaDetail': "詳細設定",
   'settings.mamaScope': "適用するページ",
   'settings.mamaScope.library': "フォルダページ（表紙一覧）",
-  'settings.mamaScope.add': "追加ページの「最近追加」（フォルダ名も隠す）",
+  'settings.mamaScope.add': "追加ページの「最近追加」と「最近読んだ」（フォルダ名も隠す）",
   'settings.mamaHide': "隠す内容",
   'settings.mamaHide.cover': "表紙",
   'settings.mamaHide.title': "タイトル",
@@ -1884,6 +1969,9 @@ const ja = {
 ## 作品のウェブページを見るには？
 - 表紙または「最近追加」の行をタップすると詳細ページが開きます。そこで「ウェブページを開く」を押します。
 - 詳細ページを省くには、「設定」ページの「表紙をタップしたとき」で「ウェブページ」を選びます。
+## 最近読んだ本を探すには？
+- 「追加」ページで「最近読んだ」を押すと、「ウェブページを開く」で開いた本が新しい順に並びます。選んだ側は次回も記憶されます。
+- 「すべて消去」で履歴を消せます（保存した本は消えません）。記録したくない場合は「設定」ページの「読んだ履歴を記録」をオフにします。
 ## 詳細ページでできることは？
 - 完全なタイトル、ページ数、メモ、すべてのタグを確認でき、フォルダの追加や解除もできます。
 - タグをタップ：保存済みの作品のうち、そのタグが付いたものだけを表示します。戻るキーで詳細ページへ、もう一度押すと元の位置へ戻ります。
@@ -1920,12 +2008,16 @@ const ja = {
 - 月に 1 回ほどエクスポートしておくと安心です。
 ## 新しい端末に移すには？
 - 新しい端末にインストールして「CSV をインポート」を押すと、タイトルと表紙を ID から再取得します。
-- CSV にはフォルダの順序・区切り線・未読とお気に入り・シリーズ・共有設定も含まれます。
+- CSV にはフォルダの順序・区切り線・未読とお気に入り・シリーズと、外観・ママモード・タグ翻訳・共有などの設定も含まれます。バックグラウンドでのダウンロードは新しい端末で有効にし直してください。
 ## 外部ツールでフォルダを整理するには？
 - 「整理用 CSV をエクスポート」を押すと、タイトル・作者・サークル・タグ付きのファイルを出力します。
 - folders 列だけを編集します。複数のフォルダは | で区切り、空欄は未分類、新しい名前は自動で作成されます。
 - 編集後に「CSV をインポート」を押し、保存済みの本のフォルダの更新を選びます。ファイルにない本は変わりません。
-- 元に戻したいときは「フォルダ」の「前回のフォルダ更新を元に戻す」を押します。
+- 元に戻したいときは「設定」ページの「バックアップと CSV」で「前回のフォルダ更新を元に戻す」を押します。
+## 新しいバージョンはどう分かる？
+- 「設定」ページのアイコンに赤い点が付き、一番上にダウンロードボタンが出ます。
+- ダウンロード後はそのまま上書きインストールします。先にアンインストールするとコレクションも消えます。
+- 確認が不要なら、「設定」ページの「このアプリについて」でオフにできます。
 
 # ⏬ バックグラウンドでダウンロード
 ## タイトルと表紙はいつ取得される？

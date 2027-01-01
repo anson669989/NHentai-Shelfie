@@ -1,4 +1,4 @@
-// 標籤翻譯資料的下載來源。這是 **唯一對 GitHub 發請求的地方**（nhentai 以外的對外連線）。
+// 標籤翻譯資料的下載來源，以及查詢 App 最新版本（新版本提醒）。這是 **唯一對 GitHub 發請求的地方**（nhentai 以外的對外連線）。
 //
 // 兩個來源（都只用 releases/latest/download/，不寫死版本號）：
 // - 中文（dataset 'zh'）：EhTagTranslation/Database —— sha（版本，40 bytes）、db.text.json.gz（約 1.3 MB）；
@@ -10,15 +10,18 @@
 // - 網址是寫死的常數，只准以下兩個開頭（assertTagDbUrl）：
 //     https://github.com/EhTagTranslation/Database/releases/latest/download/
 //     https://github.com/EhPanda-Team/ehpanda-tag-database/releases/latest/download/
+//   另外只准一個完整網址：本 App 的最新 Release（RELEASE_API_URL，只讀版本號）。
 //   轉址由原生 HTTP 自動跟隨（目的地是 *.githubusercontent.com）；手動跟隨時只准 github.com 與 *.githubusercontent.com。
 // - 不可用 fetch()（CSP connect-src 'self' 會擋，也不要為此放寬 CSP）；一律走原生 HTTP（CapacitorHttp／Filesystem.downloadFile）。
 // - 不經 nhSource 的兩條節流隊伍（不是 nhentai 的請求）。帶 NH-Shelfie/<版本> 的 User-Agent，不送出任何使用者資料。
 import { CapacitorHttp } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
+import { Browser } from '@capacitor/browser'
 import { AppError, E } from './errors.js'
 import { classifyDownloadError, headerOf } from './parse.js'
 import { appUserAgent, ensureParentDir } from './nhSource.js'
 import { isSha, parseSourcesVersion } from './tagTranslation.js'
+import { parseLatestRelease } from './appUpdate.js'
 
 export const TAGDB_BASE = 'https://github.com/EhTagTranslation/Database/releases/latest/download/'
 const SHA_URL = `${TAGDB_BASE}sha`
@@ -34,13 +37,17 @@ const JA_JSON_URL = `${TAGDB_JA_BASE}ja.json`
 const JA_JSON_PATH = `${TAGDB_DIR}/ja.json`
 const MAX_SOURCES_CHARS = 100_000
 
+export const RELEASE_API_URL = 'https://api.github.com/repos/anson669989/NHentai-Shelfie/releases/latest'
+export const RELEASE_PAGE_URL = 'https://github.com/anson669989/NHentai-Shelfie/releases/latest'
+
 const TIMEOUT_MS = 30_000
 const MAX_GZ_BYTES = 10 * 1024 * 1024
 const MAX_JSON_BYTES = 30 * 1024 * 1024
 const MAX_REDIRECTS = 3
 
-/** 只准寫死的 GitHub 下載網址（兩個開頭） */
+/** 只准寫死的 GitHub 網址（兩個下載開頭，加上最新 Release） */
 function assertTagDbUrl(url) {
+  if (url === RELEASE_API_URL) return
   if (typeof url !== 'string' || !(url.startsWith(TAGDB_BASE) || url.startsWith(TAGDB_JA_BASE))) {
     throw new AppError(E.TAGDB_FAILED, { cause: 'url' })
   }
@@ -121,6 +128,18 @@ export async function fetchTagDbVersion(dataset) {
     return parseSourcesVersion(JSON.parse(text))
   } catch {
     return ''
+  }
+}
+
+/** App 最新正式版的版本號（例 '0.5.10'）；任何失敗都回傳 ''（不丟錯）。不送出任何使用者資料 */
+export const fetchLatestVersion = async () => parseLatestRelease(await getText(RELEASE_API_URL))
+
+/** 用瀏覽器分頁打開下載頁（外掛的 openExternal 只准 nhentai，所以這裡用 Browser）；開不起來時丟出的錯誤帶 url */
+export async function openReleasePage() {
+  try {
+    await Browser.open({ url: RELEASE_PAGE_URL })
+  } catch (err) {
+    throw new AppError(E.UNKNOWN, { cause: String(err?.message || err), url: RELEASE_PAGE_URL })
   }
 }
 

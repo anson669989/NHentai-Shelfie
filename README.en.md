@@ -31,6 +31,7 @@
 - **Explore by tag**: tap a tag to list your saved books with it; long-press to pick several tags and find them in your collection or on the website, optionally limited to one language
 - **Collections**: keep a series together in volume order and jump to the previous or next volume, or tap the collection's name to list it all and sort it in one go; they fold away in menus so folders stay easy to reach
 - **Find series automatically**: suggestions based on title and artist, even when the first volume has no number — compare covers, delete duplicates, and confirm before anything is created
+- **Recently read**: switch between Recently added and Recently read on the Add page to get back to what you just read; clear it all or turn it off anytime
 - **Random pick**: can't decide? Draw one from the books currently listed
 
 ### 📁 Organize & search
@@ -52,7 +53,8 @@
 ### 🛠️ More
 - **Four languages**: 繁體中文, 简体中文, English, 日本語
 - **Choose how links open**: external browser or in-app browser
-- **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections and sharing settings come along too)
+- **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections, and settings such as appearance and privacy mode come along too)
+- **Update reminder**: a download button appears in Settings when a new version is out; can be turned off
 - **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
 
 
@@ -85,7 +87,7 @@ The app isn't on Google Play, so Android asks for permission. Tap "Settings" in 
 <details>
 <summary><b>How do I update?</b></summary>
 
-Download the new APK from the [Releases page](https://github.com/anson669989/NH-Shelfie/releases/latest) and install it over the old one — your collection is kept. **Don't uninstall first**: uninstalling deletes your data.
+When a new version is out, a Download button appears at the top of Settings. Or download the new APK from the [Releases page](https://github.com/anson669989/NH-Shelfie/releases/latest) and install it over the old one — your collection is kept. **Don't uninstall first**: uninstalling deletes your data.
 </details>
 
 <details>
@@ -97,7 +99,7 @@ Your list, folders and covers are stored in the app's private storage on this ph
 <details>
 <summary><b>How do I move to a new phone?</b></summary>
 
-Old phone: Settings → Backup & CSV → Export CSV, then save it to cloud storage or send it to yourself. New phone: install the app, then Settings → Backup & CSV → Import CSV. Folders (including their order and dividers), Unread / Favorites, collections and sharing settings are restored, and titles and covers are downloaded again automatically.
+Old phone: Settings → Backup & CSV → Export CSV, then save it to cloud storage or send it to yourself. New phone: install the app, then Settings → Backup & CSV → Import CSV. Folders (including their order and dividers), Unread / Favorites, collections, and settings such as appearance, privacy mode, tag translation and sharing are restored (turn background download on again), and titles and covers are downloaded again automatically.
 </details>
 
 <details>
@@ -134,7 +136,7 @@ All data lives only on your phone. The app collects and uploads nothing, has no 
 On its own, the app connects to only two places, and never sends your collection to either:
 
 1. **nhentai**: to fetch public titles, tags and covers.
-2. **GitHub**: only when "Tag translation" is on, to download a public translation data file at most once a day (Chinese data for a Chinese app language, Japanese data for Japanese; nothing for English).
+2. **GitHub**: to read this app's latest version number at most once a day (turn it off under Settings → About); and, when "Tag translation" is on, to download a public translation data file at most once a day (Chinese data for a Chinese app language, Japanese data for Japanese; nothing for English).
 
 When you tap Open web page or search the website for tags, your browser opens a page on nhentai.
 

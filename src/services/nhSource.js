@@ -65,14 +65,15 @@ function rememberMode(via) {
 }
 
 // ---------- User-Agent（站方要求具描述性：AppName/version (contact or project URL)）----------
-let uaPromise = null
-export function appUserAgent() {
-  uaPromise ??= CapApp.getInfo()
-    .then((i) => i?.version || '0')
-    .catch(() => '0')
-    .then((v) => `NH-Shelfie/${v} (+${PROJECT_URL})`)
-  return uaPromise
+let versionPromise = null
+/** App 的版本名稱；取不到為空字串 */
+export function appVersion() {
+  versionPromise ??= CapApp.getInfo()
+    .then((i) => i?.version || '')
+    .catch(() => '')
+  return versionPromise
 }
+export const appUserAgent = async () => `NH-Shelfie/${(await appVersion()) || '0'} (+${PROJECT_URL})`
 function log(entry) {
   try {
     logger?.({ at: Math.floor(Date.now() / 1000), ...entry })

@@ -32,9 +32,9 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - `src/components/folderManager.js`：「管理資料夾」畫面（`openFolderManager`）與資料夾／分隔線的改名、刪除選單（`openFolderItemMenu`），設定頁與收藏頁資料夾篩選共用，不要各寫一份
 - `src/services/library.js`：服務層入口，唯一碰 SQLite 與檔案的地方；背景佇列（meta／cover 兩個工作者）、快速分享收件匣（`drainQuickShares`／`pushQuickShareConfig`）、標籤翻譯更新（`updateTagTranslations`）、背景下載服務的啟停（`syncBgService`／`setAppActive`／`setBgSyncEnabled`／`nudgeQueue`）也在這裡。服務層不 import i18n：語言與提示文字由介面傳入（`setTagLang`、`setShareLabels`、`setBgSyncLabels`）
 - `src/services/nhSource.js`：**唯一**對 nhentai 發請求與解析的地方；站方改版只改這裡；也是唯一 import `nh-webfetch` 的地方（含接收分享的 `takeSharedText`／`onShareReceived`、快速分享的 `setQuickShareConfig`／`peekQuickShares`／`ackQuickShares`／`onQuickShareReceived`、鍵盤高度 `onKeyboardOverlap`）。使用 **API v2**（`/api/v2/galleries/{id}`、`/api/v2/cdn`，規格摘要見 `docs/tasks/archive/004-api-v2.md` 第 5 節）；舊 `/api/gallery/{id}` 已停用
-- `src/services/tagDbSource.js`：**唯一**對 GitHub 發請求的地方（標籤翻譯資料下載，中文 `'zh'`／日文 `'ja'` 兩份），不經 nhSource 的隊伍
+- `src/services/tagDbSource.js`：**唯一**對 GitHub 發請求的地方（標籤翻譯資料下載，中文 `'zh'`／日文 `'ja'` 兩份；App 最新版本號 `fetchLatestVersion`、開下載頁 `openReleasePage`），不經 nhSource 的隊伍
 - `plugins/nh-webfetch/`：本地 Capacitor 外掛（Java），獨立隱藏 WebView 過 Cloudflare 後抓 API、驗證畫面、清 cookie；**nh-webfetch 也負責接收分享**：分享入口是外掛 manifest 宣告的無畫面 `ShareReceiverActivity`（ACTION_SEND，依設定轉給 MainActivity 或直接收藏），快速分享的設定與收件匣存在 `QuickShareStore`（SharedPreferences `nh_quick_share`）；另有 `openExternal`（以系統瀏覽器開網頁，Java 端再檢查 https＋nhentai 網域；JS 由 nhSource 的 `openInBrowser` 呼叫，依設定 `open_mode` 選外部瀏覽器或 Custom Tab）與鍵盤高度事件 `keyboardOverlap`（給 `src/viewport.js`）；**背景下載**：前景服務 `SyncService`（`dataSync`＋進度通知＋有逾時的 WakeLock，通知不放書名／封面／ID、鎖定畫面不顯示）、通知權限（`getNotificationPermission`／`requestNotificationPermission`）、`startBgSync`／`updateBgSync`／`stopBgSync`／`clearBgSyncNotice`、事件 `bgSyncStopped`（`user`／`timeout`／`failed`），以及原生計時 `delay`（App 在背景時節流等待用，由 nhSource 的 `sleep` 依 `pickSleep` 選用）；`cap sync` 自動納入，不需改 android/
-- `src/services/parse.js`、`csv.js`、`errors.js`、`settingsMigration.js`、`addPlan.js`、`filter.js`、`folderOrder.js`、`quickShare.js`、`tagTranslation.js`、`bgSync.js`、`tagSearch.js`、`collectionSuggest.js`：純函式，無 I/O，必須有單元測試（`bgSync.js`＝背景下載服務的啟停判斷 `planBgSync`、預估分鐘數 `estimateSyncMinutes`、通知文字 `fillCount`、計時方式 `pickSleep`；`filter.js`＝搜尋／篩選：資料夾多選規則、篩選方式 `FILTER_MODES`、標籤選項排序、參數化 WHERE 組裝；`folderOrder.js`＝資料夾與分隔線的合併與重排；`quickShare.js`＝快速分享的自動加入資料夾與收件匣處理；`tagTranslation.js`＝翻譯資料解析、版本判斷、批次 INSERT 語句、語言 → 資料表對照）
+- `src/services/parse.js`、`csv.js`、`errors.js`、`settingsMigration.js`、`addPlan.js`、`filter.js`、`folderOrder.js`、`quickShare.js`、`tagTranslation.js`、`bgSync.js`、`tagSearch.js`、`collectionSuggest.js`、`appUpdate.js`：純函式，無 I/O，必須有單元測試（`bgSync.js`＝背景下載服務的啟停判斷 `planBgSync`、預估分鐘數 `estimateSyncMinutes`、通知文字 `fillCount`、計時方式 `pickSleep`；`filter.js`＝搜尋／篩選：資料夾多選規則、篩選方式 `FILTER_MODES`、標籤選項排序、參數化 WHERE 組裝；`folderOrder.js`＝資料夾與分隔線的合併與重排；`quickShare.js`＝快速分享的自動加入資料夾與收件匣處理；`tagTranslation.js`＝翻譯資料解析、版本判斷、批次 INSERT 語句、語言 → 資料表對照）
 - `src/services/zhConvert.js`：簡 → 繁（opencc-js `cn → twp`），**動態 import**，只在更新中文翻譯時載入
 - `src/services/db.js`：連線與 schema 遷移
 - `src/locales.js`：所有介面字串（繁中 zh-TW / 简中 zh-CN / English / 日本語）四份同步，純資料（`tests/locales.test.js` 檢查四語鍵一致）；`src/i18n.js` 只放 `t()`、`errText()` 與語言偵測
@@ -47,13 +47,13 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 2. **不留半套資料**（「先存、後查」）：新書＋資料夾關聯一個交易寫入（`fetch_status = meta_pending`，沒有 book_raw 是正常狀態）；詳情與 book_raw 一個交易寫入；封面先存檔再更新資料庫，失敗或書已被刪就刪檔
 3. **SQL 一律參數化**，不拼字串；列表查詢不可 SELECT book_raw（單本讀取可以，例如 ⋮ 選單的完整標題）
 4. **外部文字一律純文字渲染**：禁用 v-html；CSP 在 index.html，改圖片來源要同步改 CSP
-5. **只准 HTTPS 與白名單網域**；組網址只用整數 ID 套範本（`fillTemplate`）。例外一是封面：網址＝`/api/v2/cdn` 回傳且通過 `normalizeCdnServer` 的伺服器（https、`*.nhentai.net`）＋通過 `parseCoverPath` 正則的 `cover.path`，只能經 `buildCdnUrl` 組成；path 原樣使用，不可猜副檔名（站方會封鎖）。例外二是 GitHub 的標籤翻譯資料：只准**兩個寫死的網址開頭**——`https://github.com/EhTagTranslation/Database/releases/latest/download/`（中文）與 `https://github.com/EhPanda-Team/ehpanda-tag-database/releases/latest/download/`（日文），只能經 `tagDbSource.js`（`assertTagDbUrl` 檢查）；不可用 `fetch()`、不可放寬 CSP；轉址只跟隨 `github.com` 與 `*.githubusercontent.com`例外三是標籤的官網搜尋：網址只能由 nhSource 的 `tagSearchUrl` 組成（主機與路徑寫死；類型與語言是 `tagSearch.js` 寫死的值；名稱去掉引號後編碼），只用來開瀏覽器，App 自己不請求
+5. **只准 HTTPS 與白名單網域**；組網址只用整數 ID 套範本（`fillTemplate`）。例外一是封面：網址＝`/api/v2/cdn` 回傳且通過 `normalizeCdnServer` 的伺服器（https、`*.nhentai.net`）＋通過 `parseCoverPath` 正則的 `cover.path`，只能經 `buildCdnUrl` 組成；path 原樣使用，不可猜副檔名（站方會封鎖）。例外二是 GitHub 的標籤翻譯資料：只准**兩個寫死的網址開頭**——`https://github.com/EhTagTranslation/Database/releases/latest/download/`（中文）與 `https://github.com/EhPanda-Team/ehpanda-tag-database/releases/latest/download/`（日文），只能經 `tagDbSource.js`（`assertTagDbUrl` 檢查）；不可用 `fetch()`、不可放寬 CSP；轉址只跟隨 `github.com` 與 `*.githubusercontent.com`。另准一個完整網址：本 App 的最新 Release（`RELEASE_API_URL`，只讀版本號，設定 `update_check` 可關）。例外三是標籤的官網搜尋：網址只能由 nhSource 的 `tagSearchUrl` 組成（主機與路徑寫死；類型與語言是 `tagSearch.js` 寫死的值；名稱去掉引號後編碼），只用來開瀏覽器，App 自己不請求
 6. **所有站方請求經 nhSource 的兩條節流隊伍**（`makeLane`），不可繞過：
    - **API 隊伍**（`schedule()`＝`apiLane.run`）：詳情、`/api/v2/cdn`、驗證畫面；同時 1 個、間隔 ≥ 3 秒（v2 詳情匿名上限 20 次／分鐘）
    - **圖片隊伍**（`imgLane.run`）：t1–t4 封面；同時 1 個、間隔 ≥ 1 秒（`/api/v2/docs` 對 CDN 沒有明文次數，只說持續高速會被暫時封鎖、429 當退避訊號，所以採保守 1 秒）
    - 兩條隊伍互不卡住；收到 429 只暫停該隊伍（`lane.block`），背景佇列自動退避重試、畫面顯示「請求太頻繁，稍後自動重試」，不算失敗
    - 不可在某條隊伍的工作內再呼叫會排進**同一條**隊伍的函式（會互等卡死；例：`downloadCover` 在進圖片隊伍前先呼叫 `getThumbServers`）
-7. **schema 變更只能在 `MIGRATIONS` 陣列尾端新增版本**，不改舊版本（目前到 **v6**：v4＝系統資料夾 `folders.kind`／分隔線 `folder_separators`／中文翻譯表 `tag_translations`，v5＝日文翻譯表 `tag_translations_ja`，v6＝合集 `collections`／`collection_books`／`collection_dismissed`；push 並裝到手機就視同已發佈）
+7. **schema 變更只能在 `MIGRATIONS` 陣列尾端新增版本**，不改舊版本（目前到 **v7**：v4＝系統資料夾 `folders.kind`／分隔線 `folder_separators`／中文翻譯表 `tag_translations`，v5＝日文翻譯表 `tag_translations_ja`，v6＝合集 `collections`／`collection_books`／`collection_dismissed`，v7＝最近看過 `book_reads`；push 並裝到手機就視同已發佈）
 8. **新增 UI 字串四種語言（zh-TW / zh-CN / en / ja）都要補**；新增設定鍵要加進 settings.js 的 `DEFAULTS`
 9. 不新增 Capacitor 外掛（例外：repo 內的本地外掛 `nh-webfetch`）、不加廣告或分析 SDK。Android 權限只有 `INTERNET`＋背景下載用的四個：`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC`、`POST_NOTIFICATIONS`、`WAKE_LOCK`（都宣告在外掛 manifest，`cap sync` 自動合併）；不再新增其他權限
 10. Cloudflare challenge 特徵字串在 `parse.js` 的 `CHALLENGE_MARKERS` 與 `NhWebFetchPlugin.java` 各一份，改一邊要同步另一邊；分享文字取 ID 的規則（直接收藏用）也一樣，在 `parse.js` 的 `extractNhGalleryId` 與 `QuickShareStore.java` 的 `extractId` 各一份，要同步
@@ -121,10 +121,12 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - 書籍展示頁（2026-12，取代已取消的 M4）：點封面與「最近加入」進展示頁（設定 `cover_tap`，可改成直接開網頁）；7 種標籤都顯示，`FILTER_TAG_TYPES` 五種可點（App 內暫時篩選）與長按（多選標籤：在 App 內找，或到官網搜尋，附帶語言 `tag_search_lang`），原作與語言只顯示、也不翻譯
 - 展示頁點標籤或合集名稱進來的是**暫時篩選**：不寫入 `folder_filter`／`folder_filter_mode`，返回時恢復原本的篩選與捲動位置；使用者一改條件就變成正式篩選（`nav.js` 的 `keepTagView`）
 - 合集（2026-12）：見規則 21；從建議頁加入現有合集時依集數插入（`insertByEpisode`），手動加入接在最後；第一集沒寫數字、續集寫法特別時由 `guessSeries` 列出可能，同作者有另一集對得上才採用；「不要」記的是書（`b:<ID>`），有新的一集才再建議
+- 最近看過（2027-01）：新增頁標題切換「最近加入｜最近看過」（`recent_tab` 記住選擇）；只有成功「開啟網頁」才記錄；**不做單筆刪除**，只有全部清除；細節見 `docs/DEVELOPMENT.md`
+- 新版本提醒：見 `docs/DEVELOPMENT.md`；測試版（`-dev.N`）不提醒
 - 未做：Cloudflare 備援 3（手動指定封面）、FLAG_SECURE、App 開啟鎖
 - 背景佇列預設只在前景執行；背景下載（選用，前景服務＋通知）見規則 17 與 `docs/DEVELOPMENT.md`「背景下載」一節
 - 已做（2026-11 更新）：未讀與典藏（系統資料夾）、管理資料夾與分隔線、⋮ 選單改版、快速分享、標籤翻譯（中文＋日文）、CSV v2（含資料夾順序、分隔線、未讀／典藏、分享設定；舊 CSV 仍可匯入）
-- CSV 已知限制：資料夾名稱含 `|` 時，完整備份匯出再匯入會被拆成兩個資料夾（整理用匯出與更新模式會先擋下，要求改名）；主題、媽媽模式、標籤翻譯開關不在備份範圍
+- CSV v3（完整備份）：名稱裡的 `|` 有跳脫；個人設定列在 `csv.js` 的 `BACKUP_PREFS`，**新增使用者看得到的設定時要一併決定是否加進去**。整理用 CSV 維持 v2、不跳脫，名稱含 `|` 時要求先改名；背景下載與站方端點不備份
 - README 截圖在 `docs/screenshots/*.jpg`
 - 任務 003 的 3.2–3.4（加強 Cloudflare 偵測）：v2 原生請求可用後暫不需要，原生再被擋時才做
 - `npm run dev` 沒有 SQLite，只能看靜態樣式，要操作畫面用 `npm run preview:ui`；封面下載流程以 `tests/download-flow.test.js`（假檔案系統）測試

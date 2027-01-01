@@ -54,9 +54,10 @@ button, input, select { font: inherit; color: inherit; }
   flex-shrink: 0;
 }
 .bottom-nav button {
-  flex: 1; border: 0; background: none; display: flex; flex-direction: column;
+  position: relative; flex: 1; border: 0; background: none; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--muted);
 }
+.nav-dot { position: absolute; top: 6px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--error); }
 .bottom-nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bottom-nav button.on { color: var(--primary); }
 .bottom-nav button.center svg { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--primary); color: #fff; stroke: #fff; stroke-width: 2.4; }
@@ -182,7 +183,7 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- 設定頁 ---------- */
 .settings-page { overflow-y: auto; }
 .settings-inner { padding: 8px 14px 24px; max-width: 640px; width: 100%; margin: 0 auto; }
-.settings-inner h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 4px 6px; text-transform: uppercase; }
+.settings-inner h2 { font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--text); margin: 24px 4px 8px; }
 .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--border); }
 .row:first-child { border-top: 0; }
@@ -308,6 +309,12 @@ details.row[open] { gap: 8px; }
 
 /* ---------- 新增頁：最近加入 ---------- */
 .recent-title { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+/* 最近加入｜最近看過：標題就是切換鈕 */
+.recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.recent-tabs { display: flex; gap: 18px; min-width: 0; }
+.recent-tab { min-height: 40px; padding: 4px 0; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 15px; font-weight: 600; color: var(--muted); }
+.recent-tab.on { color: var(--text); font-weight: 700; border-bottom-color: var(--primary); }
+.recent-clear { flex-shrink: 0; min-height: 40px; padding: 4px; border: 0; background: none; font-size: 13px; color: var(--muted); }
 .recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .recent-row { display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
 .recent-row img, .recent-ph { width: 40px; height: 57px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--placeholder); }
@@ -363,6 +370,8 @@ details.row[open] { gap: 8px; }
 .row.off > * { opacity: .45; }
 /* 設定頁最上方的「使用說明」入口 */
 .help-card { margin-top: 8px; }
+.update-card { margin-top: 10px; border-color: var(--primary); }
+.update-card .btn { flex-shrink: 0; }
 .help-entry {
   width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
   justify-content: flex-start; gap: 12px; padding: 14px;

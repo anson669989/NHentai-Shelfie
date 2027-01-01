@@ -143,6 +143,13 @@ const MIGRATIONS = [
     key TEXT PRIMARY KEY
   );
   `,
+  // v7（2027-01）：最近看過。每本只留最後一次按「開啟網頁」的時間（毫秒）；刪除書時跟著刪。
+  `
+  CREATE TABLE IF NOT EXISTS book_reads (
+    gallery_id INTEGER PRIMARY KEY REFERENCES books(gallery_id) ON DELETE CASCADE,
+    read_at    INTEGER NOT NULL
+  );
+  `,
 ]
 
 export async function initDb() {

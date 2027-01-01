@@ -9,8 +9,8 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，在背景抓書名與封
 | 頁面 | 功能 |
 | --- | --- |
 | 資料夾 | 上方兩列搜尋與篩選：第一列「標籤／作者／社團／角色／分類」（可打字、勾選；清單上方「篩選方式」可選排除／包含任一／全部符合，預設全部符合；清單右上角「全部清除」）＋排序；第二列「作品名稱／備註／ID」文字搜尋（停止輸入 300 ms 後查詢）＋資料夾篩選（多選；標題旁「篩選方式」可選排除／包含任一／全部符合，預設包含任一；「全部」「未分類」「未讀」「⭐ 典藏」固定在最上方；自建資料夾與分隔線按住 ≡ 拖曳排序、⋯ 改名／刪除；合集固定在它們下方；最下方「＋ 新增資料夾」「＋ 新增合集」與「⚙ 管理資料夾」；右上角「全部清除」回到「全部」）；標籤翻譯開啟時，標籤清單顯示目前介面語言的翻譯名稱（中文或日文），打原文或翻譯都搜得到，開啟「附註原文」時翻譯旁以灰色小字顯示原文；篩選列下方固定顯示本數、「清除全部篩選」（有篩選時）與「隨機」；封面牆（虛擬捲動，可調 2–5 欄），封面下方固定兩行書名（可再多一行備註）、左下角 ID；每個資料夾各自記住排序（多選資料夾時用「全部」的排序）；點封面進書籍展示頁（或依設定直接開網頁）；封面右上角「⋮」單本選單（完整英／日標題、單行備註、複製 ID、📁 分類（勾選即存）、從此資料夾移除、刪除；選單右上角灰色重新載入圖示＝重新查詢並更新標籤與封面）；長按封面進入多選模式（全選只選目前篩選結果、批次分類／移除／刪除，返回鍵退出）；佔位圖依狀態顯示「載入中／找不到這本／資料讀取失敗／封面失敗」 |
-| 新增 | 「先存、後查」：輸入 ID（純數字、`#228922`、全形＃、網址）→ 按「加入」只做本機動作（不發網路請求）→ 輸入框立刻清空；已在所選資料夾就提示、已收藏就只補資料夾（不會重新加進未讀）；資料夾記住上次的選擇（勾選即存；預設只勾「未讀」，右邊灰色圖示可恢復預設）；下方「最近加入」清單（10–50 筆可設定）顯示所在資料夾、隨背景補資料自動更新，點整條進書籍展示頁（或依設定直接開網頁）、長按開「⋮」單本選單；從瀏覽器「分享」進來（「開 App 選資料夾」模式）會自動填入 ID；直接收藏的書在打開 App 時寫入並提示「已加入剛才分享的 N 本」 |
-| 設定 | 最上方「使用說明」（每個主題點標題展開，內容是粗體小標＋底下的條列）。以下依畫面順序分區。**外觀與語言**：主題顏色、深淺色、每列欄數、封面下方顯示備註、最近加入筆數、語言（繁中／简中／English／日本語）。**開啟網頁**：開啟方式（外部瀏覽器／App 內瀏覽器）、點封面時（展示頁／直接開網頁）。**分享**：開 App 選資料夾／直接收藏、直接收藏時自動加入的資料夾與合集。**資料夾與合集**：管理資料夾（拖曳排序、改名、刪除、新增分隔線與合集）、清除空資料夾、尋找可能的合集。**標籤**：翻譯開關、附註原文、狀態、立即更新、來源與授權、官網搜尋附帶語言。**媽媽模式**：套用頁面、隱藏內容（封面換成淺灰方塊且不載入圖片、書名、備註），詳細設定預設收合。**備份與 CSV**：匯出／匯入（v2 格式含資料夾順序、分隔線、未讀／典藏、合集、分享設定；可選擇更新已收藏書籍的資料夾；匯入前的確認視窗附預估時間與同步方式說明）、匯出整理用 CSV、還原上次的資料夾更新。**下載與儲存空間**：背景下載（選用，前景服務＋通知，需要通知權限）、背景佇列、重抓缺少的封面、測試連線、封面占用空間、清除封面快取（只清暫存，收藏的封面不刪）。**進階**：只在開發者模式出現（連點「關於 → 版本」7 次），可修改站方端點、看最近 50 次抓取成功率、切換抓取方式、重設驗證 |
+| 新增 | 「先存、後查」：輸入 ID（純數字、`#228922`、全形＃、網址）→ 按「加入」只做本機動作（不發網路請求）→ 輸入框立刻清空；已在所選資料夾就提示、已收藏就只補資料夾（不會重新加進未讀）；資料夾記住上次的選擇（勾選即存；預設只勾「未讀」，右邊灰色圖示可恢復預設）；下方「最近加入」清單（10–50 筆可設定）顯示所在資料夾、隨背景補資料自動更新，點整條進書籍展示頁（或依設定直接開網頁）、長按開「⋮」單本選單；標題可切換「最近加入｜最近看過」（記住選擇），見「最近看過」一節；從瀏覽器「分享」進來（「開 App 選資料夾」模式）會自動填入 ID；直接收藏的書在打開 App 時寫入並提示「已加入剛才分享的 N 本」 |
+| 設定 | 最上方「使用說明」（每個主題點標題展開，內容是粗體小標＋底下的條列）。以下依畫面順序分區。**外觀與語言**：主題顏色、深淺色、每列欄數、封面下方顯示備註、最近加入筆數、語言（繁中／简中／English／日本語）。**開啟網頁**：開啟方式（外部瀏覽器／App 內瀏覽器）、點封面時（展示頁／直接開網頁）、記錄最近看過。**分享**：開 App 選資料夾／直接收藏、直接收藏時自動加入的資料夾與合集。**資料夾與合集**：管理資料夾（拖曳排序、改名、刪除、新增分隔線與合集）、清除空資料夾、尋找可能的合集。**標籤**：翻譯開關、附註原文、狀態、立即更新、來源與授權、官網搜尋附帶語言。**媽媽模式**：套用頁面、隱藏內容（封面換成淺灰方塊且不載入圖片、書名、備註），詳細設定預設收合。**備份與 CSV**：匯出／匯入（v3 格式含資料夾順序、分隔線、未讀／典藏、合集、分享與個人設定；可選擇更新已收藏書籍的資料夾；匯入前的確認視窗附預估時間與同步方式說明）、匯出整理用 CSV、還原上次的資料夾更新。**下載與儲存空間**：背景下載（選用，前景服務＋通知，需要通知權限）、背景佇列、重抓缺少的封面、測試連線、封面占用空間、清除封面快取（只清暫存，收藏的封面不刪）。**進階**：只在開發者模式出現（連點「關於 → 版本」7 次），可修改站方端點、看最近 50 次抓取成功率、切換抓取方式、重設驗證。**關於**：版本、檢查新版本（開關與立即檢查）；有新版本時，頁面最上方出現下載卡片、底部「設定」圖示有紅點 |
 | 驗證畫面 | 站方開啟 Cloudflare 安全驗證時，App 會先在背景 WebView 自動嘗試；過不了才在提示列出現「進行驗證」按鈕，開啟全螢幕驗證畫面讓你手動完成，通過後背景佇列自動續跑 |
 
 ## 資料來源：nhentai API v2
@@ -115,11 +115,29 @@ App 啟動／回到前景／收到事件 → library.drainQuickShares（JS）
 - **備份**：完整備份的 `#collection,<名稱>,<ID|ID|…>`；匯入時依名稱找到或建立，書接在最後，重複匯入結果相同。直接收藏自動加入的合集另存 `#setting,share_auto_collections`。
 - **長按不選字**：長按觸發時手指還按著，系統會接著選取剛跳出來的文字；`ui.js` 的 `blockSelection` 在放開手指前停用選字。
 
+## 完整備份（CSV v3）
+
+- **名稱跳脫**：`folders` 欄、`share_auto_folders`、`share_auto_collections` 以 `|` 相接；v3 起名稱裡的 `|` 寫成 `\|`、`\` 寫成 `\\`，讀檔時依 `#nh-shelfie` 列的版本決定要不要還原。整理用 CSV 維持 v2、不跳脫（給外部工具改比較單純），所以名稱含 `|` 時仍要求先改名。
+- **設定**：`csv.js` 的 `BACKUP_PREFS` 列出會備份的個人設定與合法值（外觀、語言、開啟網頁方式、標籤翻譯、媽媽模式…），寫成 `#setting,<鍵>,<值>`；匯入時不合法或沒列出的鍵略過，檔案沒寫的不動。更新資料夾模式不套用設定。不備份：背景下載（需要每台手機各自的通知權限）、站方端點、開發者選項、快取與檢查時間。
+
+## 最近看過
+
+- 資料表 `book_reads(gallery_id, read_at)`（schema v7）：每本只留最後一次的時間（毫秒），刪除書時跟著刪。只有 `library.openBookPage` 成功打開網頁後才記錄；進展示頁、到官網搜尋標籤都不算，也不會移出「未讀」。
+- 設定 `read_history`（預設 `'1'`）：關閉後不記錄也不顯示，原有記錄保留。`recent_tab`（`added`／`read`）記住新增頁上次選的那一邊，不備份。
+- 只能全部清除，沒有單筆刪除（使用者指定）。看過的記錄不在 CSV 備份範圍。
+- 變動以 `readVersion` 通知，不動 `dataVersion`，避免看一本書就讓收藏頁重新查詢。
+
+## 新版本提醒
+
+- 設定 `update_check`（預設 `'1'`）。啟動與回到前景時由 `library.maybeCheckUpdate` 判斷，每天最多查一次、失敗後 1 小時內不重試；結果存 `update_latest`／`update_checked_at`。版本比較是 `appUpdate.js` 的純函式。
+- 只讀 GitHub 的最新 Release 版本號（`tagDbSource.js` 的 `RELEASE_API_URL`），不下載也不安裝 APK；按「前往下載」用瀏覽器分頁開 Release 頁（外掛的 `openExternal` 只准 nhentai，所以用 `Browser.open`）。
+- 測試版（版本名稱是 `x.y.z-dev.N`）不自動檢查，也不提醒；按「立即檢查」只顯示最新正式版。
+
 ## 用 CSV 整理資料夾
 
 - **整理用匯出**（`library.exportOrganizeCsv`）：欄位 `gallery_id,folders,title,title_ja,artists,groups,tags`，附資料夾與分隔線的中繼列；不含備註、未讀／典藏與設定，所以不是備份、也不更新 `last_export_at`。
 - **匯入的兩種方式**：只加新書；或加入新書並更新資料夾。更新時，已收藏且資料夾不同的書，整本換成檔案寫的使用者資料夾（空白＝未分類），其他欄位、未讀、典藏、沒列到的書不動，也不套用分享設定。
-- **不更新的情況**：沒有 `folders` 欄、本機有資料夾名稱含 `|`（整份不更新）；某一列少了資料夾那格、名稱不合規、同一本第二次出現（該列不更新）。
+- **不更新的情況**：沒有 `folders` 欄、本機有資料夾名稱含 `|` 且檔案不是 v3 完整備份（整份不更新）；某一列少了資料夾那格、名稱不合規、同一本第二次出現（該列不更新）。
 - **新書的未讀**：檔案有 `system` 欄（完整備份）照欄位；沒有就放進未讀。
 - **還原**：更新前把原本的資料夾與順序存到 App 私有目錄的 `backup/folders-undo.json`，只留最近一次；設定頁「備份與 CSV」可還原。
 - **清除空資料夾**：只刪沒有書的自建資料夾，刪除當下會再確認一次沒有書。
@@ -151,9 +169,9 @@ App 啟動／回到前景／收到事件 → library.drainQuickShares（JS）
 - **轉接層**：所有對站方的請求與解析集中在 [`src/services/nhSource.js`](../src/services/nhSource.js)，對內只輸出固定的 BookMeta；端點範本存在 settings，可在設定頁修改。舊 API（`raw_format = api-v1`）的已存資料仍可解析。
 - **原生網路**：下載封面前一定先建立目標資料夾（`downloadFile` 不會自己建立）；詳情先走 `CapacitorHttp`（帶 `NH-Shelfie/<版本> (+https://github.com/anson669989/NH-Shelfie)` User-Agent）；被 Cloudflare 擋下時改用本地外掛 [`plugins/nh-webfetch`](../plugins/nh-webfetch) 的獨立 WebView（不接 Capacitor bridge，回傳通道只對 `https://nhentai.net` 開放）在站方頁面內抓 API。封面用 `Filesystem.downloadFile` 原生下載到快取目錄（不經 base64 橋接），成功後搬進 `covers/`。
 - **不留半套資料**：新書與資料夾關聯一個交易寫入；詳情與 `book_raw` 一個交易寫入；封面先存檔再更新資料庫，失敗或書已被刪就刪檔。啟動時清掉孤兒封面檔。
-- **資料模型**：SQLite（`books`、`book_raw`、`folders`、`folder_separators`、`book_folders`、`tags`、`book_tags`、`tag_translations`、`tag_translations_ja`、`settings`、`fetch_log`），`raw_json` 獨立存放並以 `raw_format` 標版本，可直接本地解析、不必重抓。schema 以 `PRAGMA user_version` 逐版遷移，遷移前自動備份。v2 新增 `books.queue_seq` 與新的 `fetch_status` 值（`meta_pending`、`cover_pending`、`not_found`、`meta_failed`），舊的 `pending` 自動轉換。v3 新增 `tags`、`book_tags`（`tag_id` 索引）與 `books.title_en`；刪除書時一併刪 `book_tags`。v4 新增 `folders.kind`（`user`／`unread`／`fav`，並插入兩列系統資料夾，`name` 是佔位字串 `::nhs-unread::`／`::nhs-fav::`，顯示一律經 `folderLabel`）、`folder_separators`（分隔線，和使用者資料夾共用 `sort_order`）與 `tag_translations`；v5 新增 `tag_translations_ja`。「未分類」＝沒有加入任何 `kind = 'user'` 的資料夾（未讀、典藏不算）。備註存在 `books.note`（⋮ 選單編輯，單行、不限長度），資料夾與分隔線的順序存在各自的 `sort_order`（`reorderFolderItems`：拖曳放開時一個交易全部更新，失敗回滾並還原畫面）。
+- **資料模型**：SQLite（`books`、`book_raw`、`folders`、`folder_separators`、`book_folders`、`tags`、`book_tags`、`tag_translations`、`tag_translations_ja`、`settings`、`fetch_log`），`raw_json` 獨立存放並以 `raw_format` 標版本，可直接本地解析、不必重抓。schema 以 `PRAGMA user_version` 逐版遷移，遷移前自動備份。v2 新增 `books.queue_seq` 與新的 `fetch_status` 值（`meta_pending`、`cover_pending`、`not_found`、`meta_failed`），舊的 `pending` 自動轉換。v3 新增 `tags`、`book_tags`（`tag_id` 索引）與 `books.title_en`；刪除書時一併刪 `book_tags`。v4 新增 `folders.kind`（`user`／`unread`／`fav`，並插入兩列系統資料夾，`name` 是佔位字串 `::nhs-unread::`／`::nhs-fav::`，顯示一律經 `folderLabel`）、`folder_separators`（分隔線，和使用者資料夾共用 `sort_order`）與 `tag_translations`；v5 新增 `tag_translations_ja`；v6 新增合集三張表；v7 新增 `book_reads`（最近看過）。「未分類」＝沒有加入任何 `kind = 'user'` 的資料夾（未讀、典藏不算）。備註存在 `books.note`（⋮ 選單編輯，單行、不限長度），資料夾與分隔線的順序存在各自的 `sort_order`（`reorderFolderItems`：拖曳放開時一個交易全部更新，失敗回滾並還原畫面）。
 - **開啟網頁**：設定 `open_mode`：`external`（預設，本地外掛 `nh-webfetch` 的 `openExternal`，Java 端再檢查 https＋nhentai 網域）或 `custom_tab`。預設外部瀏覽器，是因為 MainActivity 是 `singleTask`，從 Custom Tab 分享回 App 時會把 Custom Tab 清掉。開不起來就複製連結。
-- **安全**：所有外部文字一律純文字渲染（不使用 `v-html`）；CSP 只允許自身腳本與本機圖片；只允許 HTTPS、請求只送往白名單網域——對外連線只有 nhentai（`nhSource.js`）與 GitHub 的兩個標籤翻譯儲存庫（`tagDbSource.js`，只在開啟標籤翻譯時），CSP `connect-src 'self'`、網路一律走原生 HTTP；ID 先轉整數再套範本，封面網址只接受 `*.nhentai.net` 的 CDN 伺服器與符合格式的 `cover.path`；封面以檔頭驗證 JPG／PNG／WebP、上限 5 MB；全部參數化查詢；CSV 匯出防公式注入；快速分享與背景下載的原生端不碰 SQLite；權限只有 `INTERNET` 與背景下載用的四個（`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC`、`POST_NOTIFICATIONS`、`WAKE_LOCK`，宣告在外掛 manifest）；關閉 `allowBackup`；封面目錄放 `.nomedia`。
+- **安全**：所有外部文字一律純文字渲染（不使用 `v-html`）；CSP 只允許自身腳本與本機圖片；只允許 HTTPS、請求只送往白名單網域——對外連線只有 nhentai（`nhSource.js`）與 GitHub（`tagDbSource.js`：兩個標籤翻譯儲存庫，只在開啟標籤翻譯時；本 App 的最新版本號，可關閉），CSP `connect-src 'self'`、網路一律走原生 HTTP；ID 先轉整數再套範本，封面網址只接受 `*.nhentai.net` 的 CDN 伺服器與符合格式的 `cover.path`；封面以檔頭驗證 JPG／PNG／WebP、上限 5 MB；全部參數化查詢；CSV 匯出防公式注入；快速分享與背景下載的原生端不碰 SQLite；權限只有 `INTERNET` 與背景下載用的四個（`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC`、`POST_NOTIFICATIONS`、`WAKE_LOCK`，宣告在外掛 manifest）；關閉 `allowBackup`；封面目錄放 `.nomedia`。
 - **Android 細節**：safe-area insets 處理 Android 15 edge-to-edge；返回鍵順序：關彈窗 → 收合標籤清單／退出多選／展示頁或標籤結果退一層 → 回資料夾頁 → 再按一次才離開。
 - **語言**：字串在 [`src/locales.js`](../src/locales.js)（繁中／简中／English／日本語），`tests/locales.test.js` 檢查四語鍵一致；手機語言 zh-CN／zh-Hans／zh-SG 自動用简中，zh-TW／zh-HK／zh-Hant 用繁中。
 
@@ -166,7 +184,7 @@ App 啟動／回到前景／收到事件 → library.drainQuickShares（JS）
 - 還在「待補資料」的書沒有標籤，補完資料後才搜得到；升級到 v3 後，舊資料的標籤在啟動後數秒內回填完成前，選項可能不完整。
 - 直接收藏的書：App 完全關閉時要等下次打開才寫進資料庫；App 在背景時會先寫進資料庫，但沒開背景下載就要回到 App 才補書名與封面。
 - 標籤翻譯依賴兩個外部儲存庫；日文來源很新，可能改格式或下架。純漢字的日文作者名會被簡轉繁成繁體字（無法區分）。
-- CSV：資料夾名稱含 `|` 時，完整備份匯出再匯入會被拆成兩個資料夾（整理用匯出與更新模式會先擋下，要求改名）；更新資料夾只能還原最近一次；主題、媽媽模式、標籤翻譯開關不在備份範圍。
+- CSV：資料夾名稱含 `|` 時，整理用匯出會要求先改名；v0.5.10 以前匯出的備份沒有跳脫，匯入時仍會被拆成兩個資料夾。更新資料夾只能還原最近一次；背景下載開關與「最近看過」的記錄不在備份範圍。
 - 合集建議只看書名與作者，會有誤判與遺漏；手動加入合集的書一律接在最後。
 - 電腦上只有假資料預覽（`npm run preview:ui`）；真正的資料庫、檔案與網路功能只在 Android 上運作。
 
@@ -272,12 +290,13 @@ src/
     DialogHost.vue               對話框／選單／提示
   services/                      服務層（唯一碰資料庫、檔案與網路的地方）
     nhSource.js                  站方轉接層：請求、兩條節流隊伍、解析、封面下載、分享文字；唯一 import nh-webfetch
-    tagDbSource.js               標籤翻譯資料下載（唯一對 GitHub 發請求的地方）
+    tagDbSource.js               標籤翻譯資料下載、查最新版本（唯一對 GitHub 發請求的地方）
     library.js                   書籍／資料夾／分隔線／背景佇列／背景下載服務的啟停／快速分享收件匣／標籤翻譯更新／CSV／健康檢查
     db.js                        SQLite 連線與 schema 遷移
     settings.js                  設定鍵值與預設端點
     parse.js / csv.js / errors.js / addPlan.js / filter.js / settingsMigration.js /
     folderOrder.js / quickShare.js / tagTranslation.js / bgSync.js   純函式（可單元測試）
+    appUpdate.js                 版本比較（純函式）
     zhConvert.js                 簡 → 繁（opencc-js，動態載入）
   locales.js                     繁中／简中／英／日字串（純資料）
   i18n.js                        t()／errText()／語言偵測
