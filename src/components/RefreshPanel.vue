@@ -37,8 +37,8 @@ const picked = ref([])
 const busy = ref(false)
 const running = computed(() => infoPendingCount.value > 0)
 const counts = computed(() => countRefresh(data.value.books))
-/** 沒有缺的項目不列出；有上次結果的留著，才看得到補到幾本 */
-const options = computed(() => REFRESH_OPTIONS.filter((o) => counts.value[o] > 0 || data.value.last[o]))
+/** 選項固定全部列出，沒有缺的寫 0 並變灰；一本可更新的書都沒有時才不列 */
+const options = computed(() => (data.value.books.length ? REFRESH_OPTIONS : []))
 const hasLast = computed(() => options.value.some((o) => data.value.last[o]))
 const all = computed(() => picked.value.includes('all'))
 const disabled = (o) => running.value || !counts.value[o] || (all.value && o !== 'all')

@@ -48,6 +48,7 @@ export async function check() {
     if (Math.max(...rights) - Math.min(...rights) > 1) problems.push(`${lang} 上次的數字沒有靠右對齊`)
     if (q('.refresh-panel .btn').getBoundingClientRect().height > 48) problems.push(`${lang} 按鈕換行`)
     rows = [...document.querySelectorAll('.refresh-panel .check-row, .refresh-panel .btn')].map((e) => e.innerText.replace(/\n/g, ' | '))
+    if (rows.length !== 7) problems.push('選項沒有固定列出 6 個：' + rows.length)
     const boxes = () => [...document.querySelectorAll('.refresh-panel input')]
     boxes().at(-1).click() // 全部 → 其他變灰
     await wait(40)
@@ -63,6 +64,7 @@ export async function check() {
     if (boxes()[0].checked) boxes()[0].click() // 取消預設的「缺封面」
     await wait(40)
     if (!q('.refresh-panel .btn').disabled) problems.push('沒勾選時按鈕仍可按')
+    if (!boxes()[4].disabled) problems.push('0 本的項目仍可勾') // 假資料都有語言
     boxes()[1].click() // 缺作者
     await wait(40)
     q('.refresh-panel .btn').click()
