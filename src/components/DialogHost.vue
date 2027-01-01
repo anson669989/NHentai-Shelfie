@@ -100,14 +100,16 @@
             <button
               v-else-if="a.collections"
               type="button"
-              class="sheet-item sheet-fold"
+              class="sheet-sep sheet-fold"
               :class="{ open: collectionsOpen }"
               :aria-expanded="collectionsOpen"
               @click="toggleCollections"
             >
-              <span class="sheet-label">{{ a.label }} ({{ d.actions.filter(isCollection).length }})</span>
-              <span v-if="pickedCollections(d)" class="sheet-fold-picked">{{ t('collection.picked', { n: pickedCollections(d) }) }}</span>
-              <span class="help-caret" aria-hidden="true">›</span>
+              <span class="sheet-sep-label">
+                {{ a.label }} ({{ d.actions.filter(isCollection).length }})
+                <span v-if="pickedCollections(d)" class="sheet-fold-picked">{{ t('collection.picked', { n: pickedCollections(d) }) }}</span>
+                <span class="help-caret" aria-hidden="true">›</span>
+              </span>
             </button>
             <!-- 使用者建立的分隔線（不可點、不可勾選） -->
             <div v-else-if="a.separator && !a.more" class="sheet-sep">
@@ -182,14 +184,16 @@
             <button
               v-else-if="it.collections"
               type="button"
-              class="sheet-item sheet-fold"
+              class="sheet-sep sheet-fold"
               :class="{ open: collectionsOpen }"
               :aria-expanded="collectionsOpen"
               @click="toggleCollections"
             >
-              <span class="sheet-label">{{ it.label }} ({{ d.items.filter(isCollection).length }})</span>
-              <span v-if="pickedCollections(d)" class="sheet-fold-picked">{{ t('collection.picked', { n: pickedCollections(d) }) }}</span>
-              <span class="help-caret" aria-hidden="true">›</span>
+              <span class="sheet-sep-label">
+                {{ it.label }} ({{ d.items.filter(isCollection).length }})
+                <span v-if="pickedCollections(d)" class="sheet-fold-picked">{{ t('collection.picked', { n: pickedCollections(d) }) }}</span>
+                <span class="help-caret" aria-hidden="true">›</span>
+              </span>
             </button>
             <div v-else-if="it.separator" class="sheet-sep">
               <span v-if="it.label" class="sheet-sep-label">{{ it.label }}</span>
@@ -229,7 +233,7 @@ import { collectionHeader } from './folderRows.js'
 import { startDragSort, moveItem } from './dragSort.js'
 import ModePicker from './ModePicker.vue'
 
-// ---- 資料夾選單裡的「合集」：預設摺疊；摺疊時標題右邊顯示已選幾個，免得勾了卻看不到 ----
+// ---- 資料夾選單裡的「合集」：預設摺疊；標題旁顯示已選幾個，免得勾了卻看不到 ----
 const isCollection = (row) => !!collectionIdOf(row.value)
 const collectionsOpen = computed(() => settings.collections_open === '1')
 const pickedCollections = (d) => (d.multi?.selected || d.selected || []).filter(collectionIdOf).length

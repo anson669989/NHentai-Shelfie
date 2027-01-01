@@ -271,10 +271,12 @@ details.row[open] { gap: 8px; }
 }
 .sheet-sep::before, .sheet-sep::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
 .sheet-sep-label { max-width: 70%; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 「合集」標題：點了展開或摺疊；箭頭與使用說明相同 */
-.sheet-fold { gap: 8px; color: var(--muted); }
-.sheet-fold .sheet-label { font-weight: 600; }
-.sheet-fold-picked { flex-shrink: 0; font-size: 13px; color: var(--primary); }
+/* 「合集」標題：和使用者的分隔線同樣式（左右有線、置中灰字），整列可點來展開或摺疊 */
+.sheet-fold { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: none; font-family: inherit; }
+.sheet-fold:active { background: var(--surface-2); }
+.sheet-fold .sheet-sep-label { display: flex; align-items: center; gap: 6px; max-width: 85%; }
+.sheet-fold .help-caret { font-size: 16px; }
+.sheet-fold-picked { color: var(--primary); }
 .sheet-fold.open .help-caret { transform: rotate(90deg); }
 /* 可拖曳的分隔線列：高度和資料夾列相同（14px×2 ＋ 22px），拖曳時讓位距離才正確 */
 .sheet-row .sheet-sep { flex: 1; min-width: 0; min-height: 50px; padding: 0 4px; }

@@ -58,7 +58,8 @@ const zhTW = {
   'err.COLLECTION_NAME_INVALID': "合集名稱需為 1–30 字",
   'err.COLLECTION_NAME_DUP': "已有同名合集",
   'settings.folders': '資料夾',
-  'settings.tagTranslate': '標籤翻譯',
+  'settings.foldersCollections': "資料夾與合集",
+  'settings.tags': "標籤",
   'settings.tagTranslateSwitch': '標籤篩選顯示翻譯',
   'settings.tagTranslateHint': '影響標籤篩選與書籍展示頁；沒有翻譯的標籤顯示原文。翻譯有中文與日文，依介面語言顯示（英文介面顯示原文）。開啟後每天最多從 GitHub 下載一次目前語言的翻譯資料（中文約 1.3 MB、日文約 1.6 MB）。',
   'settings.tagTrStatus': '翻譯資料：{count} 筆，{date} 更新',
@@ -132,7 +133,7 @@ const zhTW = {
   'add.inFolders': '所在資料夾：{names}',
   'add.added': "已加入 #{id}",
   'add.hint': "輸入 ID（可貼上網址或 #123456）後按「加入」。書名與封面會在背景自動補上，不用等。",
-  'settings.appearance': '外觀',
+  'settings.appearance': "外觀與語言",
   'settings.themeColor': '主題顏色',
   'settings.darkMode': '深色模式',
   'settings.dark.system': '跟隨系統',
@@ -141,7 +142,8 @@ const zhTW = {
   'settings.gridColumns': '封面牆每列欄數',
   'settings.language': '語言',
   'settings.language.auto': '跟隨系統',
-  'settings.data': '資料',
+  'settings.backup': "備份與 CSV",
+  'settings.download': "下載與儲存空間",
   'settings.export': '匯出 CSV',
   'settings.import': '匯入 CSV',
   'settings.lastExport': '上次匯出：{date}',
@@ -196,7 +198,7 @@ const zhTW = {
   'import.preview': '將新增 {ok} 筆、跳過 {skip} 筆。',
   'import.layout': '同時還原資料夾順序、分隔線、合集與分享設定。',
   'import.syncEta': '書名與封面會在匯入後慢慢補上，大約需要 {min} 分鐘。',
-  'import.syncHintOff': '要讓 App 開在畫面上才會繼續；切到別的 App 或關閉螢幕就會暫停，下次開啟時接著抓。想邊用手機邊抓，請先到「設定 → 資料 → 背景下載」開啟。',
+  'import.syncHintOff': '要讓 App 開在畫面上才會繼續；切到別的 App 或關閉螢幕就會暫停，下次開啟時接著抓。想邊用手機邊抓，請先到「設定 → 下載與儲存空間 → 背景下載」開啟。',
   'import.syncHintOn': '已開啟背景下載：切到別的 App 或關閉螢幕也會繼續，通知列會顯示進度。',
   'import.reasons': '跳過原因：',
   'import.reason.invalid_id': '第 {line} 列 ID 無效',
@@ -259,7 +261,7 @@ const zhTW = {
   'challenge.title': '網站安全驗證',
   'challenge.notPassed': '驗證未完成',
   'err.RATE_LIMITED': '查詢太頻繁，網站要求暫停。{sec} 秒後可以再試',
-  'err.BAD_FORMAT': '網站的資料格式可能改了，App 暫時讀不懂。請到「設定 → 進階 → 測試連線」檢查，或等 App 更新',
+  'err.BAD_FORMAT': '網站的資料格式可能改了，App 暫時讀不懂。請到「設定 → 下載與儲存空間 → 測試連線」檢查，或等 App 更新',
   'err.COVER_FAILED': '封面下載失敗。可以點封面右上角「⋮」，再按選單右上角的重新載入',
   'err.STORAGE_FULL': '手機儲存空間不足。請清出空間（或到設定「清除封面快取」）後再試',
   'err.DB_FAILED': '資料存不進去。請重新開啟 App 再試',
@@ -372,7 +374,7 @@ const zhTW = {
 - 在資料夾選單裡：按住「≡」拖曳排序，按「⋯」改名或刪除，最下方可以新增資料夾。
 - 「管理資料夾」可以新增分隔線，把資料夾分組。
 ## 怎麼清掉沒有書的資料夾？
-- 在「設定」頁面的「資料夾」按「清除空資料夾」，會先列出名單再刪除。
+- 在「設定」頁面的「資料夾與合集」按「清除空資料夾」，會先列出名單再刪除。
 ## 合集怎麼用？
 - 把同一套的書放在一起，依集數排列；列在資料夾選單的最下方。
 - 合集預設摺疊，點「合集」標題可以展開或收起，所有資料夾選單會一起改變。
@@ -380,7 +382,7 @@ const zhTW = {
 - 在資料夾選單按合集右邊的「⋯」→「調整集數」，可以拖曳順序或移出。
 - 只放在合集裡、沒有資料夾的書，仍算「未分類」。
 ## 想自動找出同一套的書？
-- 在「設定」頁面的「資料夾」按「尋找可能的合集」，會依書名和作者列出建議，按「建立」才會真的建立。
+- 在「設定」頁面的「資料夾與合集」按「尋找可能的合集」，會依書名和作者列出建議，按「建立」才會真的建立。
 - 同一集有好幾本時會框起來，可以比對封面，按「⋮」刪掉多的。
 - 按「不要」後不再列出；之後有新的一集才會再問一次。
 
@@ -431,7 +433,7 @@ const zhTW = {
 
 # 🏷️ 標籤翻譯
 ## 讓標籤顯示中文或日文
-- 在「設定」頁面打開「標籤翻譯」，標籤篩選就會顯示翻譯名稱。
+- 在「設定」頁面的「標籤」打開「標籤篩選顯示翻譯」。
 - 繁中、简中顯示中文，日本語顯示日文，English 顯示原文；沒有翻譯的標籤顯示原文。
 - 打原文或翻譯都搜得到。
 ## 想同時看到原文？
@@ -450,7 +452,7 @@ const zhTW = {
 
 # 💾 備份與換機
 ## 怎麼備份？
-- 在「設定」頁面的「資料」按「匯出 CSV」，透過分享面板存到雲端硬碟或傳給自己。
+- 在「設定」頁面的「備份與 CSV」按「匯出 CSV」，透過分享面板存到雲端硬碟或傳給自己。
 - 建議每個月匯出一次。
 ## 怎麼搬到新手機？
 - 新手機安裝後按「匯入 CSV」，書名與封面會依 ID 重新抓取。
@@ -465,7 +467,7 @@ const zhTW = {
 ## 什麼時候會抓書名與封面？
 - 預設只在 App 開在畫面上時才會抓。
 ## 想邊用手機邊抓？
-- 在「設定」頁面的「資料」打開「背景下載」，切到別的 App 或關閉螢幕也會繼續，通知列會顯示進度。
+- 在「設定」頁面的「下載與儲存空間」打開「背景下載」，切到別的 App 或關閉螢幕也會繼續，通知列會顯示進度。
 - 需要允許通知；速度不會變快。
 
 # ❓ 抓不到資料？
@@ -474,7 +476,7 @@ const zhTW = {
 ## 要求安全驗證
 - 按提示列的「進行驗證」。
 ## 一直抓不到
-- 到「設定」頁面的「進階」按「測試連線」檢查。
+- 到「設定」頁面的「下載與儲存空間」按「測試連線」檢查。
 
 🔒 所有資料只存在這支手機上，不會上傳到任何伺服器。`,
 }
@@ -536,7 +538,8 @@ const zhCN = {
   'err.COLLECTION_NAME_INVALID': "合集名称需为 1–30 字",
   'err.COLLECTION_NAME_DUP': "已有同名合集",
   'settings.folders': '文件夹',
-  'settings.tagTranslate': '标签翻译',
+  'settings.foldersCollections': "文件夹与合集",
+  'settings.tags': "标签",
   'settings.tagTranslateSwitch': '标签筛选显示翻译',
   'settings.tagTranslateHint': '影响标签筛选与详情页；没有翻译的标签显示原文。翻译有中文和日文，按界面语言显示（英文界面显示原文）。开启后每天最多从 GitHub 下载一次当前语言的翻译数据（中文约 1.3 MB，日文约 1.6 MB）。',
   'settings.tagTrStatus': '翻译数据：{count} 条，{date} 更新',
@@ -610,7 +613,7 @@ const zhCN = {
   'add.inFolders': '所在文件夹：{names}',
   'add.added': '已添加 #{id}',
   'add.hint': '输入 ID（也可以粘贴网址或 #123456）后点“添加”。标题和封面会在后台自动补全，无需等待。',
-  'settings.appearance': '外观',
+  'settings.appearance': "外观与语言",
   'settings.themeColor': '主题颜色',
   'settings.darkMode': '深色模式',
   'settings.dark.system': '跟随系统',
@@ -619,7 +622,8 @@ const zhCN = {
   'settings.gridColumns': '封面墙每行列数',
   'settings.language': '语言',
   'settings.language.auto': '跟随系统',
-  'settings.data': '数据',
+  'settings.backup': "备份与 CSV",
+  'settings.download': "下载与存储空间",
   'settings.export': '导出 CSV',
   'settings.import': '导入 CSV',
   'settings.lastExport': '上次导出：{date}',
@@ -674,7 +678,7 @@ const zhCN = {
   'import.preview': '将新增 {ok} 条，跳过 {skip} 条。',
   'import.layout': '同时恢复文件夹顺序、分隔线、合集和分享设置。',
   'import.syncEta': '标题和封面会在导入后慢慢补全，大约需要 {min} 分钟。',
-  'import.syncHintOff': '需要让 App 保持在屏幕上才会继续；切到其他 App 或关闭屏幕就会暂停，下次打开时接着获取。想边用手机边获取，请先到“设置 → 数据 → 后台下载”开启。',
+  'import.syncHintOff': '需要让 App 保持在屏幕上才会继续；切到其他 App 或关闭屏幕就会暂停，下次打开时接着获取。想边用手机边获取，请先到“设置 → 下载与存储空间 → 后台下载”开启。',
   'import.syncHintOn': '已开启后台下载：切到其他 App 或关闭屏幕也会继续，通知栏会显示进度。',
   'import.reasons': '跳过原因：',
   'import.reason.invalid_id': '第 {line} 行 ID 无效',
@@ -737,7 +741,7 @@ const zhCN = {
   'challenge.title': '网站安全验证',
   'challenge.notPassed': '验证未完成',
   'err.RATE_LIMITED': '请求太频繁，网站要求暂停。{sec} 秒后可以再试',
-  'err.BAD_FORMAT': '网站的数据格式可能变了，App 暂时无法识别。请到“设置 → 高级 → 测试连接”检查，或等待 App 更新',
+  'err.BAD_FORMAT': '网站的数据格式可能变了，App 暂时无法识别。请到“设置 → 下载与存储空间 → 测试连接”检查，或等待 App 更新',
   'err.COVER_FAILED': '封面下载失败。可以点封面右上角的“⋮”，再点菜单右上角的重新加载',
   'err.STORAGE_FULL': '手机存储空间不足。请清理空间（或到设置“清除封面缓存”）后再试',
   'err.DB_FAILED': '数据保存失败。请重新打开 App 再试',
@@ -850,7 +854,7 @@ const zhCN = {
 - 在文件夹菜单里：按住“≡”拖动排序，点“⋯”重命名或删除，最下方可以新建文件夹。
 - “管理文件夹”可以新建分隔线，给文件夹分组。
 ## 怎么清掉没有本子的文件夹？
-- 在“设置”页面的“文件夹”点“清除空文件夹”，会先列出名单再删除。
+- 在“设置”页面的“文件夹与合集”点“清除空文件夹”，会先列出名单再删除。
 ## 合集怎么用？
 - 把同一套的本子放在一起，按集数排列；列在文件夹菜单的最下方。
 - 合集默认折叠，点“合集”标题可以展开或收起，所有文件夹菜单会一起改变。
@@ -858,7 +862,7 @@ const zhCN = {
 - 在文件夹菜单点合集右边的“⋯”→“调整集数”，可以拖动顺序或移出。
 - 只放在合集里、没有文件夹的本子，仍算“未分类”。
 ## 想自动找出同一套的本子？
-- 在“设置”页面的“文件夹”点“查找可能的合集”，会根据标题和作者列出建议，点“建立”才会真的建立。
+- 在“设置”页面的“文件夹与合集”点“查找可能的合集”，会根据标题和作者列出建议，点“建立”才会真的建立。
 - 同一集有多本时会框起来，可以比对封面，点“⋮”删掉多余的。
 - 点“不要”后不再列出；之后有新的一集才会再问一次。
 
@@ -909,7 +913,7 @@ const zhCN = {
 
 # 🏷️ 标签翻译
 ## 让标签显示中文或日文
-- 在“设置”页面打开“标签翻译”，标签筛选就会显示翻译名称。
+- 在“设置”页面的“标签”打开“标签筛选显示翻译”。
 - 繁中、简中显示中文，日本語显示日文，English 显示原文；没有翻译的标签显示原文。
 - 输入原文或翻译都能搜到。
 ## 想同时看到原文？
@@ -928,7 +932,7 @@ const zhCN = {
 
 # 💾 备份与换机
 ## 怎么备份？
-- 在“设置”页面的“数据”点“导出 CSV”，通过分享面板保存到网盘或发给自己。
+- 在“设置”页面的“备份与 CSV”点“导出 CSV”，通过分享面板保存到网盘或发给自己。
 - 建议每个月导出一次。
 ## 怎么搬到新手机？
 - 新手机安装后点“导入 CSV”，标题和封面会根据 ID 重新获取。
@@ -943,7 +947,7 @@ const zhCN = {
 ## 什么时候会获取标题和封面？
 - 默认只在 App 显示在屏幕上时才会获取。
 ## 想边用手机边获取？
-- 在“设置”页面的“数据”打开“后台下载”，切到别的 App 或关闭屏幕也会继续，通知栏会显示进度。
+- 在“设置”页面的“下载与存储空间”打开“后台下载”，切到别的 App 或关闭屏幕也会继续，通知栏会显示进度。
 - 需要允许通知；速度不会变快。
 
 # ❓ 获取不到数据？
@@ -952,7 +956,7 @@ const zhCN = {
 ## 要求安全验证
 - 点提示栏里的“进行验证”。
 ## 一直获取不到
-- 到“设置”页面的“高级”点“测试连接”检查。
+- 到“设置”页面的“下载与存储空间”点“测试连接”检查。
 
 🔒 所有数据只保存在这台手机上，不会上传到任何服务器。`,
 }
@@ -1014,7 +1018,8 @@ const en = {
   'err.COLLECTION_NAME_INVALID': "Collection names must be 1–30 characters",
   'err.COLLECTION_NAME_DUP': "A collection with this name already exists",
   'settings.folders': 'Folders',
-  'settings.tagTranslate': 'Tag translation',
+  'settings.foldersCollections': "Folders & collections",
+  'settings.tags': "Tags",
   'settings.tagTranslateSwitch': 'Show translated names in the tag filter',
   'settings.tagTranslateHint': 'Affects the tag filter and the details page; tags without a translation stay as they are. Chinese and Japanese translations are available and follow the app language (English shows the original tags). When on, translation data for the current language (about 1.3 MB for Chinese, 1.6 MB for Japanese) is downloaded from GitHub at most once a day.',
   'settings.tagTrStatus': 'Translation data: {count} entries, updated {date}',
@@ -1088,7 +1093,7 @@ const en = {
   'add.inFolders': 'In folders: {names}',
   'add.added': "Added #{id}",
   'add.hint': "Enter an ID (a URL or #123456 works too) and tap Add. Title and cover are filled in automatically in the background.",
-  'settings.appearance': 'Appearance',
+  'settings.appearance': "Appearance & language",
   'settings.themeColor': 'Theme color',
   'settings.darkMode': 'Dark mode',
   'settings.dark.system': 'System',
@@ -1097,7 +1102,8 @@ const en = {
   'settings.gridColumns': 'Covers per row',
   'settings.language': 'Language',
   'settings.language.auto': 'System',
-  'settings.data': 'Data',
+  'settings.backup': "Backup & CSV",
+  'settings.download': "Downloads & storage",
   'settings.export': 'Export CSV',
   'settings.import': 'Import CSV',
   'settings.lastExport': 'Last export: {date}',
@@ -1152,7 +1158,7 @@ const en = {
   'import.preview': '{ok} will be added, {skip} skipped.',
   'import.layout': 'Folder order, dividers, collections and sharing settings will be restored too.',
   'import.syncEta': 'Titles and covers are fetched after the import; this takes about {min} min.',
-  'import.syncHintOff': 'Fetching only continues while the app is on screen; it pauses when you switch apps or turn the screen off and resumes next time. To keep going in the background, turn on Settings → Data → Background download first.',
+  'import.syncHintOff': 'Fetching only continues while the app is on screen; it pauses when you switch apps or turn the screen off and resumes next time. To keep going in the background, turn on Settings → Downloads & storage → Background download first.',
   'import.syncHintOn': 'Background download is on: fetching continues while you use other apps or the screen is off, with progress in a notification.',
   'import.reasons': 'Skipped:',
   'import.reason.invalid_id': 'Line {line}: invalid ID',
@@ -1215,7 +1221,7 @@ const en = {
   'challenge.title': 'Site security check',
   'challenge.notPassed': 'Verification not completed',
   'err.RATE_LIMITED': 'Too many lookups; the site asked us to pause. Try again in {sec}s',
-  'err.BAD_FORMAT': 'The site’s data format may have changed. Run Settings → Advanced → Test connection, or wait for an app update',
+  'err.BAD_FORMAT': 'The site’s data format may have changed. Run Settings → Downloads & storage → Test connection, or wait for an app update',
   'err.COVER_FAILED': 'Cover download failed. Tap "⋮" on the cover, then the reload icon at the top right of the menu',
   'err.STORAGE_FULL': 'Your phone is out of storage. Free up space (or Clear cover cache in Settings) and try again',
   'err.DB_FAILED': 'Couldn’t save the data. Restart the app and try again',
@@ -1328,7 +1334,7 @@ const en = {
 - In the folder menu: drag "≡" to reorder, tap "⋯" to rename or delete, and create a new folder at the bottom.
 - Manage folders lets you add dividers to group your folders.
 ## How do I remove folders with no books?
-- Under Folders on the Settings page, tap Clear empty folders; the list is shown before anything is deleted.
+- Under Folders & collections on the Settings page, tap Clear empty folders; the list is shown before anything is deleted.
 ## How do collections work?
 - They keep a series together in volume order, and are listed at the bottom of the folder menu.
 - They are folded by default. Tap the Collections heading to show or hide them; every folder menu changes together.
@@ -1336,7 +1342,7 @@ const en = {
 - In the folder menu, tap "⋯" next to a collection → Reorder volumes to drag items or remove them.
 - Items that are only in a collection still count as Uncategorized.
 ## Can the app find series for me?
-- Under Folders on the Settings page, tap Find possible collections. Suggestions are based on title and artist; nothing is created until you tap Create.
+- Under Folders & collections on the Settings page, tap Find possible collections. Suggestions are based on title and artist; nothing is created until you tap Create.
 - Several versions of one volume are grouped so you can compare covers; tap "⋮" to delete the extra ones.
 - Dismissed suggestions stay hidden until a new volume appears.
 
@@ -1387,7 +1393,7 @@ const en = {
 
 # 🏷️ Tag translation
 ## Show tags in Chinese or Japanese
-- Turn on Tag translation on the Settings page and the tag filter shows translated names.
+- Under Tags on the Settings page, turn on Show translated names in the tag filter.
 - 繁中 / 简中 show Chinese, 日本語 shows Japanese, English shows the original tags; tags without a translation stay as they are.
 - You can search by either the original or the translated name.
 ## Want to see the original too?
@@ -1406,7 +1412,7 @@ const en = {
 
 # 💾 Backup / new phone
 ## How do I back up?
-- Under Data on the Settings page, tap Export CSV, then save it to cloud storage or send it to yourself via the share sheet.
+- Under Backup & CSV on the Settings page, tap Export CSV, then save it to cloud storage or send it to yourself via the share sheet.
 - Exporting about once a month is a good habit.
 ## How do I move to a new phone?
 - After installing on the new phone, tap Import CSV; titles and covers are fetched again by ID.
@@ -1421,7 +1427,7 @@ const en = {
 ## When are titles and covers fetched?
 - By default, only while the app is on screen.
 ## Want to keep using your phone meanwhile?
-- Under Data on the Settings page, turn on Background download: fetching continues when you switch apps or turn off the screen, and a notification shows the progress.
+- Under Downloads & storage on the Settings page, turn on Background download: fetching continues when you switch apps or turn off the screen, and a notification shows the progress.
 - It needs notification permission and does not make fetching faster.
 
 # ❓ Not loading?
@@ -1430,7 +1436,7 @@ const en = {
 ## The site asks for verification
 - Tap "Verify" on the notice bar.
 ## It keeps failing
-- Under Advanced on the Settings page, tap Test connection.
+- Under Downloads & storage on the Settings page, tap Test connection.
 
 🔒 All data stays on this device and is never uploaded anywhere.`,
 }
@@ -1492,7 +1498,8 @@ const ja = {
   'err.COLLECTION_NAME_INVALID': "シリーズ名は 1～30 文字で入力してください",
   'err.COLLECTION_NAME_DUP': "同じ名前のシリーズがあります",
   'settings.folders': 'フォルダ',
-  'settings.tagTranslate': 'タグ翻訳',
+  'settings.foldersCollections': "フォルダとシリーズ",
+  'settings.tags': "タグ",
   'settings.tagTranslateSwitch': 'タグの絞り込みに翻訳名を表示',
   'settings.tagTranslateHint': 'タグの絞り込みと詳細ページに影響します。翻訳のないタグは原文のまま表示されます。翻訳は中国語と日本語があり、アプリの言語に合わせて表示されます（英語では原文のまま）。オンにすると、現在の言語の翻訳データ（中国語は約 1.3 MB、日本語は約 1.6 MB）を GitHub から 1 日 1 回まで取得します。',
   'settings.tagTrStatus': '翻訳データ：{count} 件、{date} 更新',
@@ -1566,7 +1573,7 @@ const ja = {
   'add.inFolders': 'フォルダ：{names}',
   'add.added': "#{id} を追加しました",
   'add.hint': "ID（URL や #123456 も可）を入力して「追加」を押します。タイトルと表紙はバックグラウンドで自動取得されます。",
-  'settings.appearance': '外観',
+  'settings.appearance': "外観と言語",
   'settings.themeColor': 'テーマカラー',
   'settings.darkMode': 'ダークモード',
   'settings.dark.system': 'システムに従う',
@@ -1575,7 +1582,8 @@ const ja = {
   'settings.gridColumns': '1 行の表紙数',
   'settings.language': '言語',
   'settings.language.auto': 'システムに従う',
-  'settings.data': 'データ',
+  'settings.backup': "バックアップと CSV",
+  'settings.download': "ダウンロードと保存容量",
   'settings.export': 'CSV をエクスポート',
   'settings.import': 'CSV をインポート',
   'settings.lastExport': '前回のエクスポート：{date}',
@@ -1630,7 +1638,7 @@ const ja = {
   'import.preview': '{ok} 件を追加、{skip} 件をスキップします。',
   'import.layout': 'フォルダの順序・区切り線・シリーズ・共有設定も復元します。',
   'import.syncEta': 'タイトルと表紙はインポート後に少しずつ取得します。約 {min} 分かかります。',
-  'import.syncHintOff': 'アプリを画面に表示している間だけ取得します。他のアプリに切り替えたり画面をオフにすると一時停止し、次に開いたときに再開します。バックグラウンドでも続けたい場合は、先に「設定 → データ → バックグラウンドでダウンロード」をオンにしてください。',
+  'import.syncHintOff': 'アプリを画面に表示している間だけ取得します。他のアプリに切り替えたり画面をオフにすると一時停止し、次に開いたときに再開します。バックグラウンドでも続けたい場合は、先に「設定 → ダウンロードと保存容量 → バックグラウンドでダウンロード」をオンにしてください。',
   'import.syncHintOn': 'バックグラウンドでのダウンロードがオンです。他のアプリを使っているときや画面オフのときも取得を続け、通知に進み具合を表示します。',
   'import.reasons': 'スキップ理由：',
   'import.reason.invalid_id': '{line} 行目：ID が無効',
@@ -1693,7 +1701,7 @@ const ja = {
   'challenge.title': 'サイトのセキュリティ確認',
   'challenge.notPassed': '確認が完了しませんでした',
   'err.RATE_LIMITED': '検索が多すぎるため、サイトから一時停止を求められました。{sec} 秒後に再試行できます',
-  'err.BAD_FORMAT': 'サイトのデータ形式が変わった可能性があります。「設定 → 詳細 → 接続テスト」で確認するか、アプリの更新をお待ちください',
+  'err.BAD_FORMAT': 'サイトのデータ形式が変わった可能性があります。「設定 → ダウンロードと保存容量 → 接続テスト」で確認するか、アプリの更新をお待ちください',
   'err.COVER_FAILED': '表紙を取得できませんでした。表紙右上の「⋮」を開き、メニュー右上の再読み込みをタップしてください',
   'err.STORAGE_FULL': 'ストレージが不足しています。空き容量を作る（または設定の「表紙キャッシュを削除」）してから再試行してください',
   'err.DB_FAILED': 'データを保存できませんでした。アプリを再起動して再試行してください',
@@ -1806,7 +1814,7 @@ const ja = {
 - フォルダメニューでは、「≡」を押さえてドラッグで並べ替え、「⋯」で名前の変更・削除、一番下で新規作成ができます。
 - 「フォルダを管理」では区切り線を追加して、フォルダをグループ分けできます。
 ## 本が入っていないフォルダを消すには？
-- 「設定」ページの「フォルダ」で「空のフォルダを削除」を押すと、一覧を確認してから削除できます。
+- 「設定」ページの「フォルダとシリーズ」で「空のフォルダを削除」を押すと、一覧を確認してから削除できます。
 ## シリーズの使い方
 - 同じシリーズの作品をまとめ、巻の順番に並べます。フォルダメニューの一番下に表示されます。
 - 初期状態では折りたたまれています。見出しの「シリーズ」を押すと開閉でき、すべてのフォルダメニューに反映されます。
@@ -1814,7 +1822,7 @@ const ja = {
 - フォルダメニューでシリーズ右側の「⋯」→「巻の順番を変更」を選ぶと、ドラッグで並べ替えたり外したりできます。
 - シリーズだけに入っていてフォルダに入っていない作品は「未分類」のままです。
 ## 同じシリーズを自動で探すには？
-- 「設定」ページの「フォルダ」で「シリーズの候補を探す」を押すと、タイトルと作者から候補を表示します。「作成」を押すまで作成されません。
+- 「設定」ページの「フォルダとシリーズ」で「シリーズの候補を探す」を押すと、タイトルと作者から候補を表示します。「作成」を押すまで作成されません。
 - 同じ巻が複数あるときは枠で囲まれます。表紙を見比べ、「⋮」から不要なものを削除できます。
 - 「不要」にした候補は、新しい巻が増えるまで表示されません。
 
@@ -1865,7 +1873,7 @@ const ja = {
 
 # 🏷️ タグ翻訳
 ## タグを中国語・日本語で表示する
-- 「設定」ページで「タグ翻訳」をオンにすると、タグの絞り込みに翻訳名が表示されます。
+- 「設定」ページの「タグ」で「タグの絞り込みに翻訳名を表示」をオンにします。
 - 繁中・简中は中国語、日本語は日本語、English は原文で表示されます。翻訳のないタグは原文のままです。
 - 原文でも翻訳名でも検索できます。
 ## 原文も一緒に見たいときは？
@@ -1884,7 +1892,7 @@ const ja = {
 
 # 💾 バックアップと機種変更
 ## バックアップするには？
-- 「設定」ページの「データ」で「CSV をエクスポート」を押し、共有メニューからクラウドに保存するか自分に送ります。
+- 「設定」ページの「バックアップと CSV」で「CSV をエクスポート」を押し、共有メニューからクラウドに保存するか自分に送ります。
 - 月に 1 回ほどエクスポートしておくと安心です。
 ## 新しい端末に移すには？
 - 新しい端末にインストールして「CSV をインポート」を押すと、タイトルと表紙を ID から再取得します。
@@ -1899,7 +1907,7 @@ const ja = {
 ## タイトルと表紙はいつ取得される？
 - 既定では、アプリを画面に表示している間だけ取得します。
 ## スマホを使いながら取得したいときは？
-- 「設定」ページの「データ」で「バックグラウンドでダウンロード」をオンにすると、ほかのアプリに切り替えたり画面を消したりしても続行し、通知に進み具合が表示されます。
+- 「設定」ページの「ダウンロードと保存容量」で「バックグラウンドでダウンロード」をオンにすると、ほかのアプリに切り替えたり画面を消したりしても続行し、通知に進み具合が表示されます。
 - 通知の許可が必要です。取得が速くなるわけではありません。
 
 # ❓ 取得できない時
@@ -1908,7 +1916,7 @@ const ja = {
 ## サイトの認証を求められた
 - 通知バーの「確認する」を押してください。
 ## ずっと取得できない
-- 「設定」ページの「詳細」で「接続テスト」を押して確認してください。
+- 「設定」ページの「ダウンロードと保存容量」で「接続テスト」を押して確認してください。
 
 🔒 すべてのデータはこの端末内だけに保存され、どこにもアップロードされません。`,
 }

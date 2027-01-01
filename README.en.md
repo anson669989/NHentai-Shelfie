@@ -97,13 +97,13 @@ Your list, folders and covers are stored in the app's private storage on this ph
 <details>
 <summary><b>How do I move to a new phone?</b></summary>
 
-Old phone: Settings → Data → Export CSV, then save it to cloud storage or send it to yourself. New phone: install the app, then Settings → Data → Import CSV. Folders (including their order and dividers), Unread / Favorites, collections and sharing settings are restored, and titles and covers are downloaded again automatically.
+Old phone: Settings → Backup & CSV → Export CSV, then save it to cloud storage or send it to yourself. New phone: install the app, then Settings → Backup & CSV → Import CSV. Folders (including their order and dividers), Unread / Favorites, collections and sharing settings are restored, and titles and covers are downloaded again automatically.
 </details>
 
 <details>
 <summary><b>Can I have an AI or another tool re-sort my folders?</b></summary>
 
-1. First make a full backup: Settings → Data → Export CSV.
+1. First make a full backup: Settings → Backup & CSV → Export CSV.
 2. Tap "Export CSV for organizing" and give the file to your tool. It is effectively your collection list, so be careful who you share it with.
 3. Ask it to edit only the `folders` column: separate several folders with `|`, leave it blank for Uncategorized. Keep `gallery_id` and the rows starting with `#` as they are.
 4. Tap Import CSV and choose to update folders of saved books. Books not in the file stay as they are, and you can undo the update.
@@ -120,7 +120,7 @@ It only looks at titles and artists, so it makes mistakes and misses sequels wit
 
 The site allows at most 20 lookups a minute, so 1,000 books take about 50 minutes (the confirmation before importing shows an estimate). By default fetching only continues while the app is on screen; it pauses when you switch apps or turn the screen off, and resumes next time you open the app.
 
-To keep going while you use your phone, turn on **Background download** in Settings → Data (off by default):
+To keep going while you use your phone, turn on **Background download** in Settings → Downloads & storage (off by default):
 - It needs **notification** permission for NH Shelfie. The notification only says "Syncing / N left" — no titles, covers or IDs — and is hidden on the lock screen. It disappears when everything is done.
 - It is not faster, and Android lets it run for about 6 hours a day at most.
 - "Stop" on the notification only stops this run; fetching continues when you return to the app.

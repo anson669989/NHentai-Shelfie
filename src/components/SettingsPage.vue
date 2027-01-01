@@ -13,7 +13,7 @@
         </button>
       </div>
 
-      <!-- 外觀 -->
+      <!-- 外觀與語言 -->
       <h2>{{ t('settings.appearance') }}</h2>
       <div class="card">
         <div class="row col">
@@ -73,6 +73,13 @@
             </button>
           </div>
         </div>
+        <div class="row col">
+          <span>{{ t('settings.language') }}</span>
+          <select class="select" :value="settings.language" @change="setSetting('language', $event.target.value)">
+            <option value="">{{ t('settings.language.auto') }}</option>
+            <option v-for="l in LANGUAGES" :key="l.code" :value="l.code">{{ l.label }}</option>
+          </select>
+        </div>
       </div>
 
       <!-- 開啟網頁方式：預設外部瀏覽器（從網頁分享回 App 時原網頁不會消失） -->
@@ -107,16 +114,6 @@
           </div>
           <span class="muted small">{{ t('settings.coverTapHint') }}</span>
         </div>
-        <!-- 長按標籤到官網搜尋時附帶的語言 -->
-        <div class="row col">
-          <span>{{ t('settings.searchLang') }}</span>
-          <select class="select" :value="settings.tag_search_lang" @change="setSetting('tag_search_lang', $event.target.value)">
-            <option v-for="l in SEARCH_LANGS" :key="l" :value="l">
-              {{ l === 'app' ? t('searchLang.app', { lang: t('searchLang.' + searchLanguage('app', currentLang)) }) : t('searchLang.' + l) }}
-            </option>
-          </select>
-          <span class="muted small">{{ t('settings.searchLangHint') }}</span>
-        </div>
       </div>
 
       <!-- 分享：從瀏覽器分享時，開 App 選資料夾，或不離開瀏覽器直接收藏 -->
@@ -146,7 +143,7 @@
       </div>
 
       <!-- 資料夾：排序、改名、刪除與分隔線（收藏頁的資料夾篩選選單也能做，兩邊同步） -->
-      <h2>{{ t('settings.folders') }}</h2>
+      <h2>{{ t('settings.foldersCollections') }}</h2>
       <div class="card">
         <div class="row">
           <button class="btn block" @click="openFolderManager">{{ t('folder.manage') }}</button>
@@ -159,16 +156,11 @@
           <button class="btn block" @click="openSuggestions">{{ t('suggest.title') }}</button>
           <span class="muted small">{{ t('suggest.settingsHint') }}</span>
         </div>
-        <!-- 匯入 CSV 更新過資料夾才出現 -->
-        <div v-if="undoInfo" class="row col">
-          <button class="btn block" :disabled="busy" @click="undoFolders">{{ t('settings.undoFolders') }}</button>
-          <span class="muted small">{{ undoText }}</span>
-        </div>
       </div>
 
-      <!-- 標籤翻譯：只影響收藏頁標籤篩選的顯示；資料來自 GitHub（中文：EhTagTranslation；日文：EhPanda Tag Database），
+      <!-- 標籤：翻譯與官網搜尋。翻譯只影響收藏頁標籤篩選的顯示；資料來自 GitHub（中文：EhTagTranslation；日文：EhPanda Tag Database），
            只下載目前介面語言那一份，每天最多更新一次；英文介面沒有翻譯 -->
-      <h2>{{ t('settings.tagTranslate') }}</h2>
+      <h2>{{ t('settings.tags') }}</h2>
       <div class="card">
         <div class="row">
           <div class="row-text">
@@ -197,6 +189,16 @@
           </div>
           <span class="muted small">{{ t('settings.tagTrCredit') }}</span>
           <span class="muted small">{{ t('settings.tagTrCreditJa') }}</span>
+        </div>
+        <!-- 長按標籤到官網搜尋時附帶的語言 -->
+        <div class="row col">
+          <span>{{ t('settings.searchLang') }}</span>
+          <select class="select" :value="settings.tag_search_lang" @change="setSetting('tag_search_lang', $event.target.value)">
+            <option v-for="l in SEARCH_LANGS" :key="l" :value="l">
+              {{ l === 'app' ? t('searchLang.app', { lang: t('searchLang.' + searchLanguage('app', currentLang)) }) : t('searchLang.' + l) }}
+            </option>
+          </select>
+          <span class="muted small">{{ t('settings.searchLangHint') }}</span>
         </div>
       </div>
 
@@ -229,19 +231,8 @@
         </fieldset>
       </div>
 
-      <!-- 語言 -->
-      <h2>{{ t('settings.language') }}</h2>
-      <div class="card">
-        <div class="row">
-          <select class="select" :value="settings.language" @change="setSetting('language', $event.target.value)">
-            <option value="">{{ t('settings.language.auto') }}</option>
-            <option v-for="l in LANGUAGES" :key="l.code" :value="l.code">{{ l.label }}</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- 資料 -->
-      <h2>{{ t('settings.data') }}</h2>
+      <!-- 備份與 CSV -->
+      <h2>{{ t('settings.backup') }}</h2>
       <div class="card">
         <div class="row col">
           <div class="btn-row">
@@ -257,6 +248,16 @@
           <button class="btn block" :disabled="busy" @click="doExportOrganize">{{ t('settings.exportOrganize') }}</button>
           <span class="muted small">{{ t('settings.exportOrganizeHint') }}</span>
         </div>
+        <!-- 匯入 CSV 更新過資料夾才出現 -->
+        <div v-if="undoInfo" class="row col">
+          <button class="btn block" :disabled="busy" @click="undoFolders">{{ t('settings.undoFolders') }}</button>
+          <span class="muted small">{{ undoText }}</span>
+        </div>
+      </div>
+
+      <!-- 下載與儲存空間 -->
+      <h2>{{ t('settings.download') }}</h2>
+      <div class="card">
         <!-- 背景下載（預設關閉）：需要通知權限；權限被收回時開關保持原樣，只在下方顯示紅字 -->
         <div class="row">
           <div class="row-text">
@@ -278,6 +279,11 @@
           </button>
         </div>
         <div class="row">
+          <button class="btn text" :disabled="testing" @click="doTest">
+            {{ testing ? t('settings.testing') : t('settings.testConnection') }}
+          </button>
+        </div>
+        <div class="row">
           <button class="btn text" @click="calcSize">{{ sizeText || t('settings.calcSize') }}</button>
         </div>
         <!-- 封面快取：只清暫存資料夾（preview/、refetch/、test/、export/），收藏的封面不刪 -->
@@ -287,22 +293,13 @@
         </div>
       </div>
 
-      <!-- 進階 -->
-      <h2>{{ t('settings.advanced') }}</h2>
-      <div class="card">
+      <!-- 進階：僅開發者模式（關於 → 版本 連點 7 次）顯示 -->
+      <h2 v-if="devMode">{{ t('settings.advanced') }}</h2>
+      <div v-if="devMode" class="card">
         <div class="row col">
-          <span>{{ t('settings.testConnection') }}</span>
-          <div class="btn-row">
-            <button class="btn" :disabled="testing" @click="doTest">
-              {{ testing ? t('settings.testing') : t('settings.testConnection') }}
-            </button>
-          </div>
-        </div>
-        <!-- 以下僅開發者模式（關於 → 版本 連點 7 次）顯示 -->
-        <div v-if="devMode" class="row col">
           <span class="muted small">{{ logText }}</span>
         </div>
-        <div v-if="devMode" class="row col">
+        <div class="row col">
           <span>{{ t('settings.fetchMode') }}</span>
           <div class="segmented">
             <button
@@ -316,12 +313,12 @@
           </div>
           <span class="muted small">{{ t('settings.lastFetchVia', { via: settings.last_fetch_ok || '—' }) }}</span>
         </div>
-        <div v-if="devMode" class="row">
+        <div class="row">
           <button class="btn text" :disabled="testing" @click="doResetVerification">
             {{ t('settings.resetVerification') }}
           </button>
         </div>
-        <details v-if="devMode" class="row col">
+        <details class="row col">
           <summary>{{ t('settings.endpoints') }}</summary>
           <p class="notice warn small">{{ t('settings.endpointWarning') }}</p>
           <label class="small">{{ t('settings.endpointDetail') }}</label>

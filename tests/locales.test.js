@@ -27,10 +27,10 @@ describe('四語文字鍵一致', () => {
     })
   }
 
-  it('简体中文採大陸用詞（設置、文件夾、數據）', () => {
+  it('简体中文採大陸用詞（設置、文件夾）', () => {
     expect(DICTS['zh-CN']['nav.settings']).toBe('设置')
     expect(DICTS['zh-CN']['nav.folders']).toBe('文件夹')
-    expect(DICTS['zh-CN']['settings.data']).toBe('数据')
+    expect(DICTS['zh-CN']['settings.backup']).toBe('备份与 CSV')
   })
 })
 
