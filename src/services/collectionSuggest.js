@@ -1,6 +1,7 @@
 // 純函式：從書名與作者找出「可能是同一套」的書（無 I/O）。只提出建議，由使用者確認才建立合集。
 // 做法：書名去掉括號內容與集數後相同、而且作者（沒有作者才看社團）相同的歸成一組，至少有兩個不同的集數才算。
-// 一定會有誤判與遺漏，寧可少報。
+// 第一集常常不寫集數（當成第 1 集），也可能帶副標題；續集的寫法也很多。單看一本無法確定的寫法列為「其他可能」
+// （guessSeries），同作者裡真的有另一集對得上才採用。一定會有誤判與遺漏，寧可少報。
 
 const KANJI = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }
 const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9 }
@@ -43,13 +44,23 @@ function stripBrackets(s) {
   return s
 }
 
+/** 去掉括號與「 | 」後面的別名，空白整理成一個 */
+const cleanTitle = (title) => stripBrackets(String(title ?? '').normalize('NFKC')).split(' | ')[0].replace(/\s+/g, ' ').trim()
+
+/** 系列名稱 → { base, name }；少於 2 個字回傳 null */
+function seriesOf(s) {
+  const name = s.replace(/^[\s\-~〜:・,.]+|[\s\-~〜:・,.]+$/g, '')
+  const base = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  return [...base].length < 2 ? null : { base, name }
+}
+
 /**
  * @param {string} title
  * @returns {{base:string, name:string, episode:number|null}|null} base：比對用；name：顯示用的系列名稱；
  *   episode：null＝沒寫集數（通常是第一集）。去掉集數後少於 2 個字的回傳 null
  */
 export function parseSeriesTitle(title) {
-  let s = stripBrackets(String(title ?? '').normalize('NFKC')).split(' | ')[0].replace(/\s+/g, ' ').trim()
+  let s = cleanTitle(title)
   let episode = null
   for (const [re, value] of RULES) {
     const m = re.exec(s)
@@ -60,9 +71,63 @@ export function parseSeriesTitle(title) {
     s = /[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(before) ? before : s.slice(m.index + m[0].length)
     break
   }
-  const name = s.replace(/^[\s\-~〜:・,.]+|[\s\-~〜:・,.]+$/g, '')
-  const base = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-  return [...base].length < 2 ? null : { base, name, episode }
+  const series = seriesOf(s)
+  return series && { ...series, episode }
+}
+
+const WORDS = { 弐: 2, 二: 2, 参: 3, 三: 3, 四: 4, 五: 5, ni: 2, san: 3, yon: 4 }
+/**
+ * 單看一本無法確定的寫法，列出其他可能的系列與集數；要有同作者的另一集對得上才可採用。
+ * - 數字後面直接接副標題、緊接在英文後面、2nd：「Tale 2 After School」「Tale2」「Tale 2nd」「Tale Sono 2」
+ * - 最後是漢字或羅馬拼音的數字：「物語 弐」「Tale Ni」；續篇：「続・物語」「Tale Zoku」（當成第 2 集）
+ * - 沒寫集數但有副標題：「Tale ~Subtitle~」（subtitle: true，可能是第 1 集）
+ * @param {string} title
+ * @returns {{base:string, name:string, episode:number, subtitle?:true}[]}
+ */
+export function guessSeries(title) {
+  const s = cleanTitle(title)
+  const out = []
+  const add = (text, episode, extra) => {
+    const series = seriesOf(text)
+    if (series) out.push({ ...series, episode, ...extra })
+  }
+  for (const m of s.matchAll(/(?:\s*(?:\bsono|その)\s*)?(?<![\d.])(\d{1,2}(?:\.\d)?)(?:nd|rd|th)?(?![\p{L}\d.])/giu)) add(s.slice(0, m.index), Number(m[1]))
+  let m = /(?:[\s・](?:その)?([弐参二三四五])|\s(ni|san|yon))$/i.exec(s)
+  if (m) add(s.slice(0, m.index), WORDS[(m[1] || m[2]).toLowerCase()])
+  m = /^(?:続|續|zoku\b)[\s・-]*(.+)$/i.exec(s)
+  if (m) add(m[1], 2)
+  m = /(?:\s*[続續][編篇]?|\szoku(?:hen)?)$/i.exec(s)
+  if (m) add(s.slice(0, m.index), 2)
+  m = /\s[-–—―]|[~〜:]/.exec(s)
+  if (m && parseSeriesTitle(title)?.episode === null) add(s.slice(0, m.index), 1, { subtitle: true })
+  return out
+}
+
+/**
+ * 採用「其他可能」（直接改 parsed 的 keys、name、episode）：
+ * - 已經有同系列別集的書不動
+ * - 對得上的系列裡要有不同的集數；帶副標題的第 1 集還要那套沒有別的第 1 集
+ */
+function applyGuesses(parsed) {
+  const group = (rows) => {
+    const map = new Map()
+    for (const [key, episode] of rows) map.set(key, (map.get(key) || new Set()).add(episode))
+    return map
+  }
+  const exact = group(parsed.flatMap((p) => p.keys.map((k) => [k, p.episode])))
+  const todo = parsed.filter((p) => p.guesses.length && !p.keys.some((k) => exact.get(k).size > 1))
+  const guessed = group(todo.flatMap((p) => p.guesses.filter((g) => !g.subtitle).map((g) => [g.key, g.episode])))
+  const subtitled = new Set(todo.flatMap((p) => p.guesses.filter((g) => g.subtitle).map((g) => g.key)))
+  for (const p of todo) {
+    const g = p.guesses.find(({ key, episode, subtitle }) => {
+      if (p.keys.includes(key)) return false
+      const known = new Set([...(exact.get(key) || []), ...(guessed.get(key) || [])])
+      if (subtitle) return known.size > 0 && !known.has(1)
+      if (subtitled.has(key)) known.add(1)
+      return [...known].some((e) => e !== episode)
+    })
+    if (g) Object.assign(p, { keys: [...p.keys, g.key], name: g.name, episode: g.episode })
+  }
 }
 
 /**
@@ -93,13 +158,17 @@ export async function suggestCollections(books, { collections = [], dismissed = 
     const titles = [parseSeriesTitle(b.title), parseSeriesTitle(b.title_ja)].filter(Boolean)
     const keys = who.flatMap((w) => titles.map((p) => `${w}\n${p.base}`))
     if (!keys.length) continue
+    const guesses = [b.title, b.title_ja].flatMap(guessSeries).flatMap((g) => who.map((w) => ({ ...g, key: `${w}\n${g.base}` })))
+    parsed.push({ book: b, keys, guesses, name: titles[0].name, episode: titles.find((p) => p.episode != null)?.episode ?? 1 })
+  }
+  await pause()
+  applyGuesses(parsed)
+  for (const { keys } of parsed) {
     for (const k of keys) {
       if (!parent.has(k)) parent.set(k, k)
       parent.set(find(k), find(keys[0]))
     }
-    parsed.push({ book: b, keys, name: titles[0].name, episode: titles.find((p) => p.episode != null)?.episode ?? 1 })
   }
-  await pause()
 
   const groups = new Map()
   for (const p of parsed) {

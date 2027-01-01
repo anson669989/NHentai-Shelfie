@@ -53,6 +53,27 @@ describe('suggestCollections（合集建議）', () => {
     ])
     expect(r.map((s) => ids(s))).toEqual([[1, 2]])
   })
+  it('第一集沒寫數字：帶副標題、續集寫法特別時也找得到', async () => {
+    const found = [
+      ['Tale', 'Tale 2'], ['Tale ~Sub~', 'Tale 2'], ['Tale -Sub A-', 'Tale 2 -Sub B-'], ['Tale: Sub', 'Tale 2 After School'],
+      ['Tale', 'Tale 2 After School'], ['Tale', 'Tale2'], ['Tale', 'Tale 2nd'], ['Tale', 'Tale Sono 2'], ['Tale', 'Tale 2 + Omake'],
+      ['Tale', 'Tale Ni'], ['Tale', 'Tale Zoku'], ['物語', '物語 弐'], ['物語', '続・物語'], ['物語', '物語 続編'], ['物語', '物語 その2'],
+    ]
+    for (const titles of found) {
+      const r = await suggestCollections(titles.map((t, i) => book(i + 1, t)))
+      expect([titles, r[0]?.books.map((b) => b.episode), r[0]?.name]).toEqual([titles, [1, 2], titles[0].startsWith('物') ? '物語' : 'Tale'])
+    }
+  })
+  it('沒有別集可以對照，或已經有第一集時，不亂猜', async () => {
+    const none = [
+      ['Tale', 'Tale'], ['Tale ~A~', 'Tale ~B~'], ['Tale', 'Tale ~Side~'], ['Tale', 'Tale After'], ['Tale', 'Tale 3nin'], ['Tale', 'Tale 2019'],
+      ['Tale', 'Other 2 Girls'], ['物語', '物語2人'], ['Onii-chan', 'Onii 2'],
+    ]
+    for (const titles of none) expect([titles, await suggestCollections(titles.map((t, i) => book(i + 1, t)))]).toEqual([titles, []])
+    const [s] = await suggestCollections([book(1, 'Tale'), book(2, 'Tale 2'), book(3, 'Tale ~Side~')])
+    expect(ids(s)).toEqual([1, 2])
+    expect(await suggestCollections([book(1, 'Tale'), book(2, 'Tale 2 After School', 'b')])).toEqual([]) // 作者不同
+  })
   it('按過「不要」：不再出現，換成同一集的其他版本也一樣；有新的一集才再建議', async () => {
     const books = [book(1, 'Tale 1'), book(2, 'Tale 2')]
     const dismissed = [1, 2]
