@@ -24,6 +24,7 @@
             :placeholder="t('collection.namePlaceholder')"
             @input="names.set(s.keys[0], s.name)"
           />
+          <p v-if="s.noAuthor" class="suggest-note">{{ t('suggest.noAuthor') }}</p>
           <!-- 每一集一段；同一集有好幾本時框起來，方便比對封面、刪掉多的 -->
           <section v-for="e in episodes(s)" :key="e.episode" class="suggest-ep" :class="{ dup: e.books.length > 1 }">
             <h3>

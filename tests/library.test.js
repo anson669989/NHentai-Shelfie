@@ -639,6 +639,17 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
       expect((await lib.findCollectionSuggestions()).list.map((s) => s.name)).toEqual(['Saga'])
     })
 
+    it('建議：沒標作者的書依書名比對；標籤還沒讀到的不算', async () => {
+      for (const [id, title] of [[1, 'Animal Park 1'], [2, 'Animal Park 2'], [3, 'Animal Park 3']]) {
+        h.details.set(id, { ...detail(id), title: { pretty: title, english: title, japanese: '' }, tags: [{ type: 'language', name: 'chinese' }] })
+        await lib.refreshBook(id)
+      }
+      await idle()
+      h.db.prepare('DELETE FROM book_tags WHERE gallery_id = 3').run()
+      const { list: found } = await lib.findCollectionSuggestions()
+      expect(found.map((s) => [s.name, s.noAuthor, s.books.map((b) => b.gallery_id)])).toEqual([['Animal Park', true, [1, 2]]])
+    })
+
     it('續集加入現有合集時依集數插入；v0.5.3 的「不要」記錄自動換成新格式', async () => {
       for (const [id, title] of [[1, 'Tale 1'], [2, 'Tale 2'], [3, 'Tale 3'], [4, 'Other']]) {
         h.details.set(id, { ...detail(id), title: { pretty: title, english: title, japanese: '' }, tags: [{ type: 'artist', name: 'x' }] })

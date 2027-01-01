@@ -41,10 +41,27 @@ describe('suggestCollections（合集建議）', () => {
     expect(ids(s)).toEqual([1, 2, 3])
     expect(ids(s, (b) => b.picked)).toEqual([1, 3])
   })
-  it('沒有作者時看社團；兩者都沒有就不建議', async () => {
+  it('沒有作者時看社團；標籤還沒讀到就不建議', async () => {
     const g = { groups: ['g'] }
     expect(await suggestCollections([book(1, 'Tale 1', '', g), book(2, 'Tale 2', '', g)])).toHaveLength(1)
     expect(await suggestCollections([book(1, 'Tale 1', ''), book(2, 'Tale 2', '')])).toEqual([])
+  })
+  it('作者和社團都沒標：只互相比書名，並註明；不和有標的混在一起', async () => {
+    const none = (id, title, extra = {}) => book(id, title, '', { tagged: 1, ...extra })
+    const park = [1, 2, 3, 4].map((n) => none(n, `Animal Park Vol. ${n}`, { title_ja: `動物楽園 ${n}` }))
+    const r = await suggestCollections(park)
+    expect(r.map((s) => [s.name, s.noAuthor, ids(s)])).toEqual([['Animal Park', true, [1, 2, 3, 4]]])
+    expect(await suggestCollections([none(1, '動物樂園1'), none(2, '動物樂園2')])).toHaveLength(1)
+    // 有作者的照舊：不會因為書名相同就和沒作者的歸在一起
+    expect(await suggestCollections([park[0], book(2, 'Animal Park Vol. 2')])).toEqual([])
+    expect(await suggestCollections([park[0], none(2, 'Animal Park Vol. 2', { groups: ['g'] })])).toEqual([])
+    const mixed = await suggestCollections([...park.slice(0, 2), book(3, 'Animal Park 3'), book(4, 'Animal Park 4')])
+    expect(mixed.map((s) => [s.noAuthor, ids(s)])).toEqual([[true, [1, 2]], [false, [3, 4]]])
+  })
+  it('沒有作者時更嚴格：太短、同一集、要用猜的都不算', async () => {
+    for (const titles of [['催眠 1', '催眠 2'], ['Tale 1', 'Tale 2'], ['Animal Park 1', 'Animal Park 1 [English]'], ['Animal Park', 'Animal Park 2 After School'], ['Animal Park ~Sub~', 'Animal Park 2']]) {
+      expect([titles, await suggestCollections(titles.map((x, i) => book(i + 1, x, '', { tagged: 1 })))]).toEqual([titles, []])
+    }
   })
   it('英文名不同但日文名相同，也算同一套', async () => {
     const r = await suggestCollections([

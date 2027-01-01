@@ -114,7 +114,7 @@ Old phone: Settings → Backup & CSV → Export CSV, then save it to cloud stora
 <details>
 <summary><b>How accurate is "Find possible collections"?</b></summary>
 
-It only looks at titles and artists, so it makes mistakes and misses sequels with very different titles or ones that only add a word such as "After". Nothing is created until you confirm. Several versions of one volume are grouped so you can compare covers and delete the extras. Add anything it missed from "⋮" → Folders.
+It only looks at titles and artists (items with no artist or group are compared with each other by title only, and labeled), so it makes mistakes and misses sequels with very different titles or ones that only add a word such as "After". Nothing is created until you confirm. Several versions of one volume are grouped so you can compare covers and delete the extras. Add anything it missed from "⋮" → Folders.
 </details>
 
 <details>

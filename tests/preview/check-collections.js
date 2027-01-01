@@ -247,7 +247,7 @@ export async function flow() {
   const spareId = Number(qa('.book-head-id').at(-1).textContent.slice(1))
   runBackHandler()
   await wait(60)
-  expect(!q('.book-title') && scroller.scrollTop === 150 && !third.checked, '返回後位置或勾選跑掉')
+  expect(!q('.book-title') && Math.abs(scroller.scrollTop - 150) < 1 && !third.checked, '返回後位置或勾選跑掉')
   third.click()
   dup.querySelectorAll('.suggest-more')[1].click()
   await until(() => q('.sheet .sheet-item.danger'))

@@ -549,6 +549,8 @@ button.chip:active { background: var(--surface-2); }
 /* ---------- 尋找可能的合集（SuggestPage.vue） ---------- */
 .suggest-card { display: flex; flex-direction: column; gap: 12px; padding: 12px 10px; flex-shrink: 0; }
 .suggest-target { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+/* 沒有作者資料的提醒 */
+.suggest-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--warn-text); overflow-wrap: anywhere; }
 .suggest-ep { display: flex; flex-direction: column; gap: 6px; }
 .suggest-ep h3 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
 /* 同一集有好幾本：框起來並標示本數 */

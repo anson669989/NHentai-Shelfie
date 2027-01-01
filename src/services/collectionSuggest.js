@@ -2,6 +2,7 @@
 // 做法：書名去掉括號內容與集數後相同、而且作者（沒有作者才看社團）相同的歸成一組，至少有兩個不同的集數才算。
 // 第一集常常不寫集數（當成第 1 集），也可能帶副標題；續集的寫法也很多。單看一本無法確定的寫法列為「其他可能」
 // （guessSeries），同作者裡真的有另一集對得上才採用。一定會有誤判與遺漏，寧可少報。
+// 作者和社團都沒標的書：只和同樣沒標的互相比書名（longEnough 夠長才比、不採用「其他可能」），建議上會註明。
 
 const KANJI = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }
 const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9 }
@@ -130,16 +131,21 @@ function applyGuesses(parsed) {
   }
 }
 
+/** 沒有作者可核對時，太短的書名容易撞名：中日韓文字至少 4 個字，英數至少 8 個字母（混用時一個中日韓字算兩個字母） */
+const longEnough = (base) => [...base].reduce((n, c) => n + (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]/u.test(c) ? 2 : 1), 0) >= 8
+
 /**
- * @typedef {{gallery_id:number, title:string, title_ja?:string, artists?:string[], groups?:string[]}} SuggestBook
+ * tagged：已經讀到標籤。還沒讀到標籤的書不知道有沒有作者，不可當成「沒有作者」
+ * @typedef {{gallery_id:number, title:string, title_ja?:string, artists?:string[], groups?:string[], tagged?:any}} SuggestBook
  * @param {SuggestBook[]} books 依加入時間由舊到新
  * @param {{
  *   collections?: {id:string, name:string, books:number[]}[],
  *   dismissed?: Iterable<number>,
  *   pause?: () => Promise<any>,
  * }} [opts] collections：現有合集；dismissed：按「不要」時列出的書 ID——之後有新的一集才再建議；pause：每處理一批就等它一次，讓畫面有空更新
- * @returns {Promise<{keys:string[], name:string, target:{id:string, name:string}|null,
+ * @returns {Promise<{keys:string[], name:string, noAuthor:boolean, target:{id:string, name:string}|null,
  *   books:{gallery_id:number, title:string, episode:number, picked:boolean, member:boolean}[]}[]>}
+ *   noAuthor：沒有作者和社團資料，只依書名比對
  *   target：有書已經在某個合集裡 → 建議把其餘的加進去；member：已在 target 裡。
  *   同一集有好幾本（不同語言）時只先勾一本
  */
@@ -156,10 +162,13 @@ export async function suggestCollections(books, { collections = [], dismissed = 
     const b = books[i]
     const who = b.artists?.length ? b.artists.map((x) => `a:${x}`) : (b.groups || []).map((x) => `g:${x}`)
     const titles = [parseSeriesTitle(b.title), parseSeriesTitle(b.title_ja)].filter(Boolean)
-    const keys = who.flatMap((w) => titles.map((p) => `${w}\n${p.base}`))
+    const noAuthor = !who.length && Boolean(b.tagged)
+    const keys = noAuthor
+      ? titles.filter((p) => longEnough(p.base)).map((p) => `n:\n${p.base}`)
+      : who.flatMap((w) => titles.map((p) => `${w}\n${p.base}`))
     if (!keys.length) continue
     const guesses = [b.title, b.title_ja].flatMap(guessSeries).flatMap((g) => who.map((w) => ({ ...g, key: `${w}\n${g.base}` })))
-    parsed.push({ book: b, keys, guesses, name: titles[0].name, episode: titles.find((p) => p.episode != null)?.episode ?? 1 })
+    parsed.push({ book: b, keys, guesses, noAuthor, name: titles[0].name, episode: titles.find((p) => p.episode != null)?.episode ?? 1 })
   }
   await pause()
   applyGuesses(parsed)
@@ -203,6 +212,7 @@ export async function suggestCollections(books, { collections = [], dismissed = 
     out.push({
       keys,
       name: [...list.find((p) => p.book.gallery_id === rows[0].gallery_id).name].slice(0, 30).join('').trim(),
+      noAuthor: list[0].noAuthor, // 有作者和沒作者的 key 不同，不會在同一組
       target: target && { id: target.id, name: target.name },
       books: rows,
     })

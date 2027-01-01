@@ -48,6 +48,7 @@ const zhTW = {
   'suggest.searching': "尋找中…",
   'suggest.none': "沒有找到新的合集建議",
   'suggest.addTo': "加入現有合集「{name}」",
+  'suggest.noAuthor': "沒有作者資料，只依書名比對，請仔細確認",
   'suggest.member': "已在合集裡",
   'suggest.dismiss': "不要",
   'suggest.create': "建立",
@@ -404,6 +405,7 @@ const zhTW = {
 - 只放在合集裡、沒有資料夾的書，仍算「未分類」。
 ## 想自動找出同一套的書？
 - 在「設定」頁面的「資料夾與合集」按「尋找可能的合集」，會依書名和作者列出建議，按「建立」才會真的建立。
+- 沒有標作者和社團的書，只會互相比對書名，建議上會註明，請多看一眼再建立。
 - 同一集有好幾本時會框起來，可以比對封面，按「⋮」刪掉多的。
 - 按「不要」後不再列出；之後有新的一集才會再問一次。
 
@@ -557,6 +559,7 @@ const zhCN = {
   'suggest.searching': "查找中…",
   'suggest.none': "没有找到新的合集建议",
   'suggest.addTo': "加入现有合集“{name}”",
+  'suggest.noAuthor': "没有作者信息，仅根据标题比对，请仔细确认",
   'suggest.member': "已在合集里",
   'suggest.dismiss': "不要",
   'suggest.create': "建立",
@@ -913,6 +916,7 @@ const zhCN = {
 - 只放在合集里、没有文件夹的本子，仍算“未分类”。
 ## 想自动找出同一套的本子？
 - 在“设置”页面的“文件夹与合集”点“查找可能的合集”，会根据标题和作者列出建议，点“建立”才会真的建立。
+- 没有标作者和社团的本子，只会互相比对标题，建议上会注明，请多看一眼再建立。
 - 同一集有多本时会框起来，可以比对封面，点“⋮”删掉多余的。
 - 点“不要”后不再列出；之后有新的一集才会再问一次。
 
@@ -1066,6 +1070,7 @@ const en = {
   'suggest.searching': "Searching…",
   'suggest.none': "No new suggestions",
   'suggest.addTo': "Add to the collection \"{name}\"",
+  'suggest.noAuthor': "No artist listed. Matched by title only, so check carefully.",
   'suggest.member': "Already in it",
   'suggest.dismiss': "Dismiss",
   'suggest.create': "Create",
@@ -1422,6 +1427,7 @@ const en = {
 - Items that are only in a collection still count as Uncategorized.
 ## Can the app find series for me?
 - Under Folders & collections on the Settings page, tap Find possible collections. Suggestions are based on title and artist; nothing is created until you tap Create.
+- Items with no artist or group are only compared with each other, by title. These suggestions are labeled, so check them carefully.
 - Several versions of one volume are grouped so you can compare covers; tap "⋮" to delete the extra ones.
 - Dismissed suggestions stay hidden until a new volume appears.
 
@@ -1575,6 +1581,7 @@ const ja = {
   'suggest.searching': "検索中…",
   'suggest.none': "新しい候補はありません",
   'suggest.addTo': "既存のシリーズ「{name}」に追加",
+  'suggest.noAuthor': "作者情報がないため、タイトルだけで照合しています。よく確認してください",
   'suggest.member': "追加済み",
   'suggest.dismiss': "不要",
   'suggest.create': "作成",
@@ -1931,6 +1938,7 @@ const ja = {
 - シリーズだけに入っていてフォルダに入っていない作品は「未分類」のままです。
 ## 同じシリーズを自動で探すには？
 - 「設定」ページの「フォルダとシリーズ」で「シリーズの候補を探す」を押すと、タイトルと作者から候補を表示します。「作成」を押すまで作成されません。
+- 作者もサークルも登録されていない作品は、同じく登録のない作品どうしをタイトルだけで照合します。候補に注意書きが出るので、よく確認してください。
 - 同じ巻が複数あるときは枠で囲まれます。表紙を見比べ、「⋮」から不要なものを削除できます。
 - 「不要」にした候補は、新しい巻が増えるまで表示されません。
 

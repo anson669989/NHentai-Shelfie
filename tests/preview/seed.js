@@ -35,6 +35,12 @@ export function seed(db) {
       run('INSERT INTO book_tags VALUES (?, ?)', id, 2001 + s)
     })
   }
+  // 沒有標作者和社團的一套（只依書名比對，建議上有註明）
+  for (let n = 1; n <= 3; n++) {
+    const title = `Untagged Series Vol. ${n}`
+    run("INSERT INTO books(gallery_id, title, title_ja, title_en, cover_path, fetch_status, added_at) VALUES (?,?,'',?,?,'ok',?)", 3300 + n, title, title, `covers/${3300 + n}.svg`, 1_600_003_300 + n)
+    run('INSERT INTO book_tags VALUES (?, 7)', 3300 + n)
+  }
   // 最後一組的第一集已經在合集裡 → 建議加入現有合集
   run("INSERT INTO collections(id, name, sort_order, created_at) VALUES (4, 'Series Tx', 4, 0)")
   run('INSERT INTO collection_books VALUES (4, 3191, 1)')

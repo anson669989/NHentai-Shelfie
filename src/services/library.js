@@ -1186,7 +1186,10 @@ export async function reorderCollection(key, bookIds) {
  */
 export async function findCollectionSuggestions() {
   const [books, tags, collections, members, dismissedRows] = await Promise.all([
-    query("SELECT gallery_id, title, title_ja FROM books WHERE title <> '' OR title_ja <> '' ORDER BY added_at, gallery_id"),
+    query(
+      `SELECT gallery_id, title, title_ja, EXISTS (SELECT 1 FROM book_tags bt WHERE bt.gallery_id = books.gallery_id) AS tagged
+       FROM books WHERE title <> '' OR title_ja <> '' ORDER BY added_at, gallery_id`,
+    ),
     query(
       `SELECT bt.gallery_id, t.type, group_concat(t.name, char(31)) AS names FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
        WHERE t.type IN ('artist', 'group') GROUP BY bt.gallery_id, t.type`,
