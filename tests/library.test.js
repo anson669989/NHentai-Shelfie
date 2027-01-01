@@ -190,60 +190,101 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
     expect(await lib.getBookTitles(5)).toEqual({ pretty: 'Book 5', english: '[EN] Book 5', japanese: '本 5' })
   })
 
-  it('更新書籍資訊：全部或只更新缺少某類標籤的書；不重抓封面，查不到時舊資料保留', async () => {
-    const f = await lib.createFolder('F')
-    for (const id of [1, 2, 3]) {
-      h.details.set(id, detail(id, ['a']))
-      await lib.quickAdd(id, [f])
-    }
-    await lib.quickAdd(4, [f]) // 網站上找不到 → 不列入
-    await idle()
-    await lib.setNote(1, 'n')
-    expect(await lib.refreshInfoCounts()).toMatchObject({ all: 3, missing: { artist: 3, tag: 0 } })
-    const withArtist = (id) => ({ ...detail(id, ['a']), title: { pretty: `New ${id}`, english: '', japanese: '' }, tags: [{ type: 'artist', name: 'x' }, { type: 'tag', name: 'a' }] })
-    h.details.set(1, withArtist(1)).set(2, withArtist(2)).delete(3) // 3 已從網站下架
-    expect(await lib.startRefreshInfo({ type: 'artist' })).toBe(3)
-    await idle()
-    expect(await lib.getBook(1)).toMatchObject({ title: 'New 1', note: 'n', fetch_status: 'ok', cover_rev: 1 })
-    expect((await lib.getBookFolders(1)).map((x) => x.id)).toEqual([f])
-    expect(await lib.getBook(3)).toMatchObject({ title: 'Book 3', fetch_status: 'ok', cover_rev: 1 })
-    expect(await names()).toEqual(['a:3', 'x:2'])
-    expect((await lib.refreshInfoCounts()).missing.artist).toBe(1)
-    expect((await lib.getBook(4)).fetch_status).toBe('not_found')
-    expect(await lib.startRefreshInfo()).toBe(3)
-    await idle()
-  })
-
-  it('更新書籍資訊：多選只更新選取的書；找不到的也重查，不重抓已有的封面', async () => {
-    for (const id of [1, 2, 3, 4]) {
-      if (id !== 3) h.details.set(id, detail(id))
+  const overview = async () => {
+    const { books, last } = await lib.refreshOverview()
+    return { missing: Object.fromEntries(books.map((b) => [b.id, b.missing.join()])), last }
+  }
+  const save = async (...ids) => {
+    for (const id of ids) {
+      if (!h.details.has(id)) h.details.set(id, detail(id, ['a']))
       await lib.quickAdd(id)
     }
     await idle()
+  }
+
+  it('更新書籍資料：只更新缺少的項目，記下更新與補到的本數；查不到時舊資料保留', async () => {
+    await save(1, 2, 3)
+    await lib.quickAdd(4) // 網站上找不到 → 不列入
+    await idle()
+    await lib.setNote(1, 'n')
+    expect((await overview()).missing).toEqual({ 1: 'artist,group,language', 2: 'artist,group,language', 3: 'artist,group,language' })
+    const withArtist = (id) => ({ ...detail(id, ['a']), title: { pretty: `New ${id}`, english: '', japanese: '' }, tags: [{ type: 'artist', name: 'x' }, { type: 'tag', name: 'a' }] })
+    h.details.set(1, withArtist(1)).set(2, withArtist(2)).delete(3) // 3 已從網站下架
+    expect(await lib.startRefresh({ options: ['artist', 'group'] })).toBe(3)
+    await idle()
+    expect(await lib.getBook(1)).toMatchObject({ title: 'New 1', note: 'n', fetch_status: 'ok', cover_rev: 1 })
+    expect(await lib.getBook(3)).toMatchObject({ title: 'Book 3', fetch_status: 'ok', cover_rev: 1 })
+    expect(await names()).toEqual(['a:3', 'x:2'])
+    expect(await overview()).toMatchObject({
+      missing: { 1: 'group,language', 2: 'group,language', 3: 'artist,group,language' },
+      last: { artist: { n: 3, changed: 2 }, group: { n: 3, changed: 0 } },
+    })
+    expect((await lib.getBook(4)).fetch_status).toBe('not_found')
+    // 全部：沒有變動就不算；再更新一次會換成新的結果
+    h.details.set(2, { ...withArtist(2), title: { pretty: 'Newer', english: '', japanese: '' } })
+    expect(await lib.startRefresh({ options: ['all'] })).toBe(3)
+    await idle()
+    expect((await overview()).last).toEqual({ artist: { n: 3, changed: 2 }, group: { n: 3, changed: 0 }, all: { n: 3, changed: 1 } })
+    expect(one('SELECT COUNT(*) AS n FROM refresh_items').n).toBe(0)
+  })
+
+  it('更新書籍資料：只補封面時不重查書名；檔案不見的也補；讀不到資料夾時不當成全部不見', async () => {
+    await save(1, 2, 3)
+    h.db.exec("UPDATE books SET cover_path = NULL, fetch_status = 'no_cover' WHERE gallery_id = 1")
+    h.files.delete(`DATA:${(await lib.getBook(2)).cover_path}`)
+    h.details.set(1, { ...detail(1), title: { pretty: 'X', english: '', japanese: '' } })
+    expect((await overview()).missing).toMatchObject({ 1: 'cover,artist,group,language', 2: 'cover,artist,group,language' })
+    expect(await lib.startRefresh({ options: ['cover'] })).toBe(2)
+    await idle()
+    expect(await lib.getBook(1)).toMatchObject({ title: 'Book 1', fetch_status: 'ok', cover_rev: 2 })
+    expect(await overview()).toMatchObject({ missing: { 1: 'artist,group,language' }, last: { cover: { n: 2, changed: 2 } } })
+    for (const k of [...h.files.keys()]) h.files.delete(k)
+    expect((await overview()).missing[1]).toBe('artist,group,language')
+  })
+
+  it('更新書籍資料：全部也補缺少的封面；封面與標籤一起勾時各自計算', async () => {
+    await save(1, 2)
+    h.files.delete(`DATA:${(await lib.getBook(1)).cover_path}`)
+    await lib.startRefresh({ options: ['all'] })
+    await idle()
+    expect(await lib.getBook(1)).toMatchObject({ cover_rev: 2, fetch_status: 'ok' })
+    expect((await lib.getBook(2)).cover_rev).toBe(1)
+    h.files.delete(`DATA:${(await lib.getBook(1)).cover_path}`)
+    h.details.set(1, { ...detail(1), tags: [{ type: 'language', name: 'x' }] })
+    await lib.startRefresh({ options: ['cover', 'language'] })
+    await idle()
+    expect((await overview()).last).toEqual({ all: { n: 2, changed: 0 }, cover: { n: 1, changed: 1 }, language: { n: 2, changed: 1 } })
+  })
+
+  it('更新書籍資料：多選只更新選取的書（含找不到的），不計入各選項的結果', async () => {
+    await save(1, 2, 4)
+    await lib.quickAdd(3)
+    await idle()
     for (const id of [1, 2, 3]) h.details.set(id, { ...detail(id, ['new']), title: { pretty: `New ${id}`, english: '', japanese: '' } })
-    expect(await lib.startRefreshInfo({ ids: [1, 3, 4, 99] })).toBe(3)
-    expect(await lib.startRefreshInfo({ ids: [] })).toBe(0)
+    expect(await lib.startRefresh({ ids: [1, 3, 4, 99] })).toBe(3)
+    expect(await lib.startRefresh({ ids: [] })).toBe(0)
     await idle()
     expect(await lib.getBook(1)).toMatchObject({ title: 'New 1', cover_rev: 1, fetch_status: 'ok' })
     expect(await lib.getBook(2)).toMatchObject({ title: 'Book 2' })
     expect(await lib.getBook(3)).toMatchObject({ title: 'New 3', cover_rev: 1, fetch_status: 'ok' })
-    expect(await lib.getBook(4)).toMatchObject({ title: 'Book 4', cover_rev: 1 })
+    expect((await overview()).last).toEqual({})
   })
 
-  it('更新書籍資訊：沒有封面的順便補；可以停止，未查的恢復原狀', async () => {
-    for (const id of [1, 2, 3]) {
-      h.details.set(id, detail(id))
-      await lib.quickAdd(id)
-    }
-    await idle()
-    h.db.exec("UPDATE books SET cover_path = NULL, fetch_status = 'no_cover' WHERE gallery_id = 1")
-    await lib.startRefreshInfo()
-    await idle()
-    expect(await lib.getBook(1)).toMatchObject({ fetch_status: 'ok', cover_rev: 2 })
-    h.db.exec("UPDATE books SET fetch_status = 'info_pending'; UPDATE books SET cover_path = NULL WHERE gallery_id = 2; UPDATE books SET cover_path = NULL, title = '' WHERE gallery_id = 3")
-    await lib.stopRefreshInfo()
-    expect(h.db.prepare('SELECT fetch_status AS s FROM books ORDER BY gallery_id').all().map((r) => r.s)).toEqual(['ok', 'no_cover', 'meta_failed'])
-    expect([lib.pendingCount.value, lib.infoPendingCount.value]).toEqual([0, 0])
+  it('更新書籍資料：停止時還沒做的恢復原狀；等著補書名的新書不受影響', async () => {
+    await save(1, 2, 3)
+    h.db.exec("UPDATE books SET cover_path = NULL, fetch_status = 'not_found' WHERE gallery_id = 2; UPDATE books SET fetch_status = 'info_pending' WHERE gallery_id = 3")
+    lib.stopQueue()
+    await lib.quickAdd(5)
+    lib.stopQueue()
+    h.db.exec(`UPDATE books SET fetch_status = 'meta_pending' WHERE gallery_id = 5;
+      INSERT INTO refresh_items(gallery_id, prev_status) VALUES (1, 'ok'), (2, 'not_found');
+      UPDATE books SET fetch_status = 'info_pending' WHERE gallery_id IN (1, 2)`)
+    await lib.refreshPendingCount()
+    expect([lib.pendingCount.value, lib.infoPendingCount.value]).toEqual([4, 3])
+    await lib.stopRefresh()
+    expect(h.db.prepare('SELECT fetch_status AS s FROM books ORDER BY gallery_id').all().map((r) => r.s)).toEqual(['ok', 'not_found', 'ok', 'meta_pending'])
+    expect([lib.pendingCount.value, lib.infoPendingCount.value]).toEqual([1, 0])
+    await lib.runQueue()
   })
 
   it('標籤選項跟著資料變動更新（新增、刪除、重新載入、翻譯開關）', async () => {
@@ -728,9 +769,9 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
       const f = await lib.createFolder('F')
       await lib.addBooksToFolders([1], [f])
       await lib.setNote(1, 'n')
-      h.db.exec('DROP TABLE collection_dismissed; DROP TABLE collection_books; DROP TABLE collections; DROP TABLE book_reads; PRAGMA user_version = 5')
+      h.db.exec('DROP TABLE collection_dismissed; DROP TABLE collection_books; DROP TABLE collections; DROP TABLE book_reads; DROP TABLE refresh_items; DROP TABLE refresh_stats; PRAGMA user_version = 5')
       await boot()
-      expect(one('PRAGMA user_version').user_version).toBe(7)
+      expect(one('PRAGMA user_version').user_version).toBe(8)
       expect(await lib.getBook(1)).toMatchObject({ note: 'n' })
       expect((await lib.getBookFolders(1)).some((x) => x.id === f)).toBe(true)
       expect(await lib.listCollections()).toEqual([])

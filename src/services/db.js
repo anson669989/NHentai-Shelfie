@@ -150,6 +150,21 @@ const MIGRATIONS = [
     read_at    INTEGER NOT NULL
   );
   `,
+  // v8（2027-01）：更新書籍資料。refresh_items：這次更新還沒做完的書（prev_status：停止時還原用；options：算在哪些選項，
+  // 逗號分隔，多選更新為空字串；need_cover：有書名資料後還要抓封面）。refresh_stats：每個選項最近一次更新的結果。
+  `
+  CREATE TABLE IF NOT EXISTS refresh_items (
+    gallery_id  INTEGER PRIMARY KEY REFERENCES books(gallery_id) ON DELETE CASCADE,
+    prev_status TEXT NOT NULL,
+    options     TEXT NOT NULL DEFAULT '',
+    need_cover  INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS refresh_stats (
+    option  TEXT PRIMARY KEY,
+    n       INTEGER NOT NULL DEFAULT 0,
+    changed INTEGER NOT NULL DEFAULT 0
+  );
+  `,
 ]
 
 export async function initDb() {

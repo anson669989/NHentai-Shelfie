@@ -15,12 +15,12 @@ import {
   parseGallery,
   parseSearchFieldsRaw,
   FILTER_TAG_TYPES,
-  TAG_TYPES,
 } from './parse.js'
 import { buildFilterWhere, UNCAT_SQL, collectionIdOf, collectionKey, folderKey } from './filter.js'
 import { insertByEpisode, suggestCollections } from './collectionSuggest.js'
 import { mergeFolderItems, isSystemKind, planReorder, parseItemKey } from './folderOrder.js'
 import { planAdd } from './addPlan.js'
+import { REFRESH_TAG_TYPES, infoChanges, planRefresh } from './refreshPlan.js'
 import { planQuickShareDrain, resolveAutoFolders, shareHosts } from './quickShare.js'
 import { buildCsv, buildOrganizeCsv, validateCsv, planLayoutImport, hasEscapedNames, BACKUP_PREFS, CSV_MAX_BYTES, CSV_SORT_MODES, SYSTEM_CODES } from './csv.js'
 import {
@@ -82,7 +82,7 @@ const RESERVED_NAMES = new Set([
 /** 資料有變動時遞增，介面以 watch 重新查詢 */
 export const dataVersion = ref(0)
 export const pendingCount = ref(0)
-/** 其中屬於「更新書籍資訊」（info_pending）的本數 */
+/** 其中屬於「更新書籍資料」（refresh_items）的本數 */
 export const infoPendingCount = ref(0)
 export const queueRunning = ref(false)
 /**
@@ -820,9 +820,9 @@ export async function getBookDetail(id, lang) {
  * 只把狀態改回 meta_pending 排進背景佇列（不等網路）；舊封面保留到新封面下載成功為止（replaceCover）。
  */
 export async function refreshBook(id) {
-  await run("UPDATE books SET fetch_status = 'meta_pending', queue_seq = ? WHERE gallery_id = ?", [
-    nextSeq(),
-    Number(id),
+  await transaction([
+    { statement: "UPDATE books SET fetch_status = 'meta_pending', queue_seq = ? WHERE gallery_id = ?", values: [nextSeq(), Number(id)] },
+    doneStatement(Number(id)), // 改成單獨重新載入，不再跟著「更新書籍資料」一起停止
   ])
   bump()
   await refreshPendingCount()
@@ -1269,17 +1269,20 @@ export async function restoreDismissedSuggestions() {
 // ================= 背景佇列 =================
 // 預設只在前景執行；設定 bg_sync 開啟且前景服務正在跑時，切到背景也繼續（見下方「背景下載」）。
 // 兩個工作者各自從資料庫取下一本（依 queue_seq＝加入順序）：
-// - meta：API 隊伍補詳細資料（meta_pending → cover_pending）；都補完後才做「更新書籍資訊」（info_pending → ok，不重抓封面）
+// - meta：API 隊伍補詳細資料（meta_pending → cover_pending）；都補完後才做「更新書籍資料」（info_pending → ok，不重抓已有的封面）
 // - cover：圖片隊伍抓封面（cover_pending → ok）
 // 佇列就是 books.fetch_status，存在資料庫，App 重開後自動繼續。
 const NET_RETRY_MS = 30_000
 
+const PENDING = "('meta_pending', 'cover_pending', 'info_pending')"
+
 export async function refreshPendingCount() {
-  const rows = await query(
-    "SELECT fetch_status AS s, COUNT(*) AS n FROM books WHERE fetch_status IN ('meta_pending', 'cover_pending', 'info_pending') GROUP BY fetch_status",
+  const [r] = await query(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(fetch_status = 'info_pending' OR gallery_id IN (SELECT gallery_id FROM refresh_items)), 0) AS refresh
+     FROM books WHERE fetch_status IN ${PENDING}`,
   )
-  infoPendingCount.value = rows.find((r) => r.s === 'info_pending')?.n || 0
-  pendingCount.value = rows.reduce((sum, r) => sum + r.n, 0)
+  infoPendingCount.value = r.refresh
+  pendingCount.value = r.n
 }
 
 const workers = {
@@ -1532,23 +1535,51 @@ watch([pendingCount, queueRunning, () => queueState.challenge, () => queueState.
 async function nextPending(status) {
   return (
     await query(
-      'SELECT gallery_id FROM books WHERE fetch_status = ? ORDER BY queue_seq IS NULL, queue_seq, gallery_id LIMIT 1',
+      // 新加入的書優先，「更新書籍資料」的排在後面
+      `SELECT gallery_id FROM books WHERE fetch_status = ?
+       ORDER BY gallery_id IN (SELECT gallery_id FROM refresh_items), queue_seq IS NULL, queue_seq, gallery_id LIMIT 1`,
       [status],
     )
   )[0]
 }
 
-async function setStatus(id, status) {
-  await run('UPDATE books SET fetch_status = ? WHERE gallery_id = ?', [status, id])
+/** 封面工作者改狀態；處理途中被停止更新或重新載入（已不是 cover_pending）就不動 */
+async function setCoverStatus(id, status) {
+  await run("UPDATE books SET fetch_status = ? WHERE gallery_id = ? AND fetch_status = 'cover_pending'", [status, id])
 }
 
-/** 查不到或讀不懂。更新書籍資訊時，原本有封面的書維持正常、舊資料全部保留（例如網站已下架） */
+/** 這本正在「更新書籍資料」時的紀錄；不是就回傳 null */
+async function refreshItem(id) {
+  const r = (await query('SELECT options, need_cover FROM refresh_items WHERE gallery_id = ?', [id]))[0]
+  return r ? { options: r.options ? r.options.split(',') : [], needCover: !!r.need_cover } : null
+}
+/** 累計結果的語句；results：[{ option, changed }] */
+const statStatements = (results) =>
+  results.map(({ option, changed }) => ({
+    statement: 'UPDATE refresh_stats SET n = n + 1, changed = changed + ? WHERE option = ?',
+    values: [changed ? 1 : 0, option],
+  }))
+const doneStatement = (id) => ({ statement: 'DELETE FROM refresh_items WHERE gallery_id = ?', values: [id] })
+
+/** 查不到或讀不懂。更新書籍資料時，原本有封面的書恢復原狀、舊資料全部保留（例如網站已下架） */
 async function metaFailed(id, status) {
-  await run(
-    `UPDATE books SET fetch_status = CASE WHEN fetch_status = 'info_pending' AND cover_path IS NOT NULL THEN 'ok' ELSE ? END
-     WHERE gallery_id = ? AND fetch_status IN ('meta_pending', 'info_pending')`,
-    [status, id],
-  )
+  const item = await refreshItem(id)
+  await transaction([
+    {
+      statement: `UPDATE books SET fetch_status = CASE WHEN fetch_status = 'info_pending' AND cover_path IS NOT NULL
+         THEN COALESCE((SELECT prev_status FROM refresh_items r WHERE r.gallery_id = books.gallery_id), 'ok') ELSE ? END
+       WHERE gallery_id = ? AND fetch_status IN ('meta_pending', 'info_pending')`,
+      values: [status, id],
+    },
+    ...(item ? [...statStatements(item.options.map((option) => ({ option, changed: false }))), doneStatement(id)] : []),
+  ])
+}
+
+/** 封面抓完（或失敗）：更新書籍資料的這一本做完了 */
+async function finishCover(id, changed) {
+  const item = await refreshItem(id)
+  if (!item) return
+  await transaction([...(item.options.includes('cover') ? statStatements([{ option: 'cover', changed }]) : []), doneStatement(id)])
 }
 
 /** 需要使用者處理的錯誤：停下工作者並顯示 */
@@ -1592,8 +1623,11 @@ async function metaLoop() {
     queueState.apiWaitUntil = 0
     queueState.netWaitUntil = 0
     queueState.challenge = false
-    if (!(await getBook(id))) continue // 查詢途中被刪除
+    const book = await getBook(id)
+    if (!book) continue // 查詢途中被刪除
     const sf = parseSearchFieldsRaw(d.rawJson, d.rawFormat)
+    const item = await refreshItem(id)
+    const toCover = book.fetch_status === 'meta_pending' || !book.cover_path || !!item?.needCover
     try {
       // 書名、原始資料與標籤同一個交易（不留半套）
       await transaction([
@@ -1601,17 +1635,18 @@ async function metaLoop() {
           statement:
             `UPDATE books SET media_id = ?, title = ?, title_ja = ?, title_en = ?, cover_ext = COALESCE(cover_ext, ?),
                fetch_status = CASE
-                 WHEN fetch_status = 'info_pending' AND cover_path IS NOT NULL THEN 'ok'
+                 WHEN fetch_status = 'info_pending' AND ? = 0 THEN 'ok'
                  WHEN fetch_status IN ('meta_pending', 'info_pending') THEN 'cover_pending'
                  ELSE fetch_status END
              WHERE gallery_id = ?`,
-          values: [d.meta.mediaId, d.meta.title, d.meta.titleJa, sf.titleEn, d.meta.coverExt, id],
+          values: [d.meta.mediaId, d.meta.title, d.meta.titleJa, sf.titleEn, d.meta.coverExt, toCover ? 1 : 0, id],
         },
         {
           statement: 'INSERT OR REPLACE INTO book_raw(gallery_id, raw_json, raw_format) VALUES (?,?,?)',
           values: [id, d.rawJson, d.rawFormat],
         },
         ...tagStatements(id, sf.tags),
+        ...(item ? await infoDoneStatements(id, item, toCover, [d.meta.title, d.meta.titleJa, sf.titleEn], sf.tags) : []),
       ])
     } catch (err) {
       queueState.error = dbError(err).code
@@ -1619,9 +1654,24 @@ async function metaLoop() {
     }
     tagsChanged()
     bump()
-    await refreshPendingCount() // 更新書籍資訊不經過封面工作者，這裡就要減
+    await refreshPendingCount() // 更新書籍資料多半不經過封面工作者，這裡就要減
     kick('cover') // 書名有了，封面交給圖片隊伍
   }
+}
+
+/** 書名與標籤更新好之後的統計；還要抓封面的留著紀錄，抓完封面才算做完 */
+async function infoDoneStatements(id, item, toCover, titles, tags) {
+  const [[old], oldTags] = await Promise.all([
+    query('SELECT title, title_ja, title_en FROM books WHERE gallery_id = ?', [id]),
+    query('SELECT t.type, t.name FROM book_tags bt JOIN tags t ON t.id = bt.tag_id WHERE bt.gallery_id = ?', [id]),
+  ])
+  const before = { titles: [old.title, old.title_ja, old.title_en], tags: oldTags }
+  return [
+    ...statStatements(infoChanges(item.options, before, { titles, tags })),
+    toCover
+      ? { statement: 'UPDATE refresh_items SET options = ? WHERE gallery_id = ?', values: [item.options.includes('cover') ? 'cover' : '', id] }
+      : doneStatement(id),
+  ]
 }
 
 async function coverLoop() {
@@ -1633,13 +1683,14 @@ async function coverLoop() {
     const meta = await localMeta(id, RAW_FORMAT)
     if (!meta?.coverPath) {
       // 沒有可用的原始資料（舊格式或損壞）→ 先補資料
-      await setStatus(id, 'meta_pending')
+      await setCoverStatus(id, 'meta_pending')
       kick('meta')
       continue
     }
     try {
       const res = await downloadCover(id, meta, `refetch/${id}-${Date.now()}.tmp`)
       await replaceCover(id, res)
+      await finishCover(id, true)
       queueState.imgWaitUntil = 0
       queueState.netWaitUntil = 0
     } catch (err) {
@@ -1659,92 +1710,98 @@ async function coverLoop() {
         retryLater('cover', NET_RETRY_MS)
         return
       }
-      await setStatus(id, 'no_cover') // 封面失敗；⋮ 選單右上角「重新載入」可重試
+      await setCoverStatus(id, 'no_cover') // 封面失敗；⋮ 選單右上角「重新載入」可重試
+      await finishCover(id, false)
     }
     bump()
     await refreshPendingCount()
   }
 }
 
-/** 設定頁「重抓所有缺少的封面」：把沒有封面或封面檔不見的書排回佇列 */
-export async function markMissingCoversPending() {
-  const present = new Set((await listFiles(COVERS_DIR, Directory.Data)).map((f) => f.name))
-  const rows = await query('SELECT gallery_id, cover_path, fetch_status FROM books ORDER BY added_at, gallery_id')
-  const ids = rows
-    .filter((r) => !['meta_pending', 'cover_pending', 'info_pending', 'not_found'].includes(r.fetch_status))
-    .filter((r) => !r.cover_path || !present.has(fileNameOf(r.cover_path)))
-    .map((r) => r.gallery_id)
-  if (ids.length) {
-    await transaction(
-      ids.map((id) => ({
-        statement: `UPDATE books SET queue_seq = ?, fetch_status = CASE
-            WHEN EXISTS (SELECT 1 FROM book_raw r WHERE r.gallery_id = books.gallery_id AND r.raw_format = ?) THEN 'cover_pending'
-            ELSE 'meta_pending' END
-          WHERE gallery_id = ?`,
-        values: [nextSeq(), RAW_FORMAT, id],
-      })),
-    )
-  }
-  await refreshPendingCount()
-  bump()
-  return ids.length
-}
+// ---- 「更新書籍資料」（設定頁、收藏頁多選）：重新查詢書名與標籤、補缺少的封面；已有的封面不重抓 ----
+// 從設定頁更新時，找不到的書（not_found）與已在佇列裡的不列入。進度存在資料庫（refresh_items），App 重開後繼續；新加入的書優先。
 
-// ---- 「更新書籍資訊」（設定頁、收藏頁多選）：重新查詢書名與標籤，不重抓已有的封面 ----
-// 從設定頁更新時，找不到的書（not_found）與已在佇列裡的不列入。狀態 info_pending 存在資料庫，App 重開後繼續；新加入的書優先。
-const REFRESHABLE = "b.fetch_status IN ('ok', 'no_cover', 'meta_failed')"
-
-/** 可更新的本數：all＝全部；missing＝每種標籤各有幾本完全沒有 */
-export async function refreshInfoCounts() {
-  const [[{ n: all }], rows] = await Promise.all([
-    query(`SELECT COUNT(*) AS n FROM books b WHERE ${REFRESHABLE}`),
-    query(
-      `SELECT t.type, COUNT(DISTINCT bt.gallery_id) AS n FROM book_tags bt JOIN tags t ON t.id = bt.tag_id
-       JOIN books b ON b.gallery_id = bt.gallery_id WHERE ${REFRESHABLE} GROUP BY t.type`,
-    ),
+/** 設定頁顯示用：可更新的書與各自缺少的項目、每個選項最近一次的結果 */
+export async function refreshOverview() {
+  const marks = REFRESH_TAG_TYPES.map(() => '?').join(',')
+  const [rows, have, files, stats] = await Promise.all([
+    query("SELECT gallery_id, cover_path FROM books WHERE fetch_status IN ('ok', 'no_cover', 'meta_failed') ORDER BY gallery_id"),
+    query(`SELECT DISTINCT bt.gallery_id, t.type FROM book_tags bt JOIN tags t ON t.id = bt.tag_id WHERE t.type IN (${marks})`, [...REFRESH_TAG_TYPES]),
+    listFiles(COVERS_DIR, Directory.Data),
+    query('SELECT option, n, changed FROM refresh_stats WHERE n > 0'),
   ])
-  const have = new Map(rows.map((r) => [r.type, r.n]))
-  return { all, missing: Object.fromEntries(TAG_TYPES.map((type) => [type, all - (have.get(type) || 0)])) }
+  const present = new Set(files.map((f) => f.name))
+  const fileMissing = (path) => files.length > 0 && !present.has(fileNameOf(path)) // 一個檔都沒列到＝讀不到資料夾，不當成全部不見
+  const has = new Set(have.map((r) => `${r.gallery_id}:${r.type}`))
+  const books = rows.map((r) => ({
+    id: r.gallery_id,
+    missing: [
+      ...(!r.cover_path || fileMissing(r.cover_path) ? ['cover'] : []),
+      ...REFRESH_TAG_TYPES.filter((type) => !has.has(`${r.gallery_id}:${type}`)),
+    ],
+  }))
+  return { books, last: Object.fromEntries(stats.map((s) => [s.option, { n: s.n, changed: s.changed }])) }
 }
 
 /**
  * 排進佇列並開始，回傳排入的本數（已在佇列裡的不算）。
- * @param {{type?:string, ids?:number[]}} [target] type：只更新沒有這種標籤的書；ids：只更新選取的書；都不給＝全部。
- *   選取的書裡「找不到」的也會重查，和單本重新載入一樣改回 meta_pending
+ * @param {{options?:string[], ids?:number[]}} target options：設定頁勾選的項目（REFRESH_OPTIONS）；
+ *   ids：只重查選取的書（含「找不到」的），不計入各選項的結果
  */
-export async function startRefreshInfo({ type, ids } = {}) {
-  let n = 0
-  const mark = async (where, values) => {
-    const r = await run(
-      `UPDATE books SET fetch_status = CASE WHEN fetch_status = 'not_found' THEN 'meta_pending' ELSE 'info_pending' END
-       WHERE gallery_id IN (SELECT b.gallery_id FROM books b WHERE ${where})`,
-      values,
-    )
-    n += r.changes || 0
-  }
-  if (ids) {
-    for (let i = 0; i < ids.length; i += 500) {
-      const part = ids.slice(i, i + 500).map(Number) // 每句參數不可超過 999 個
-      await mark(`b.fetch_status NOT IN ('meta_pending', 'cover_pending', 'info_pending') AND b.gallery_id IN (${part.map(() => '?').join(',')})`, part)
+export async function startRefresh({ options = [], ids }) {
+  const plan = ids
+    ? ids.map((id) => ({ id: Number(id), options: [], info: true, cover: false }))
+    : planRefresh((await refreshOverview()).books, options)
+  const before = infoPendingCount.value
+  const stmts = [{ statement: `DELETE FROM refresh_items WHERE gallery_id NOT IN (SELECT gallery_id FROM books WHERE fetch_status IN ${PENDING})`, values: [] }]
+  for (const option of options) stmts.push({ statement: 'INSERT OR REPLACE INTO refresh_stats(option, n, changed) VALUES (?, 0, 0)', values: [option] })
+  for (const info of [false, true]) {
+    const list = plan.filter((p) => p.info === info)
+    for (const cover of [0, 1]) {
+      const byOptions = new Map()
+      for (const p of list) if (Number(p.cover) === cover) byOptions.set(p.options.join(), [...(byOptions.get(p.options.join()) || []), p.id])
+      for (const [key, all] of byOptions) {
+        for (let i = 0; i < all.length; i += 500) {
+          const part = all.slice(i, i + 500) // 每句參數不可超過 999 個
+          const where = `fetch_status NOT IN ${PENDING} AND gallery_id IN (${part.map(() => '?').join(',')})`
+          stmts.push(
+            {
+              statement: `INSERT OR REPLACE INTO refresh_items(gallery_id, prev_status, options, need_cover)
+                SELECT gallery_id, fetch_status, ?, ? FROM books WHERE ${where}`,
+              values: [key, cover, ...part],
+            },
+            { statement: `UPDATE books SET fetch_status = ? WHERE ${where}`, values: [info ? 'info_pending' : 'cover_pending', ...part] },
+          )
+        }
+      }
     }
-  } else if (type) {
-    await mark(
-      `${REFRESHABLE} AND NOT EXISTS (SELECT 1 FROM book_tags bt JOIN tags t ON t.id = bt.tag_id WHERE bt.gallery_id = b.gallery_id AND t.type = ?)`,
-      [type],
-    )
-  } else await mark(REFRESHABLE, [])
+  }
+  await transaction(stmts)
   await refreshPendingCount()
   bump()
-  if (n) runQueue()
+  const n = infoPendingCount.value - before
+  if (n > 0) runQueue()
   return n
 }
 
-/** 停止更新：還沒查的書恢復原狀，已更新的保留 */
-export async function stopRefreshInfo() {
-  await run(
-    `UPDATE books SET fetch_status = CASE WHEN cover_path IS NOT NULL THEN 'ok' WHEN title <> '' THEN 'no_cover' ELSE 'meta_failed' END
-     WHERE fetch_status = 'info_pending'`,
-  )
+/** 停止更新：還沒做完的書恢復原狀，已更新的保留；新加入、還在等書名的書不受影響 */
+export async function stopRefresh() {
+  await transaction([
+    {
+      // 書名已經補到、只差封面的，不再算「資料讀取失敗」或「找不到」
+      statement: `UPDATE books SET fetch_status = (SELECT CASE WHEN books.fetch_status = 'cover_pending' AND r.prev_status IN ('meta_failed', 'not_found')
+           THEN 'no_cover' ELSE r.prev_status END FROM refresh_items r WHERE r.gallery_id = books.gallery_id)
+         WHERE fetch_status IN ${PENDING} AND gallery_id IN (SELECT gallery_id FROM refresh_items)`,
+      values: [],
+    },
+    {
+      // v0.5.14 排入的沒有紀錄
+      statement: `UPDATE books SET fetch_status = CASE WHEN cover_path IS NOT NULL THEN 'ok' WHEN title <> '' THEN 'no_cover' ELSE 'meta_failed' END
+         WHERE fetch_status = 'info_pending'`,
+      values: [],
+    },
+    { statement: 'DELETE FROM refresh_items', values: [] },
+  ])
   await refreshPendingCount()
   bump()
 }

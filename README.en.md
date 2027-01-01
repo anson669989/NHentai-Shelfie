@@ -54,7 +54,7 @@
 - **Four languages**: 繁體中文, 简体中文, English, 日本語
 - **Choose how links open**: external browser or in-app browser
 - **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections, and settings such as appearance and privacy mode come along too)
-- **Update item info**: look up titles and tags again, for everything or only for items missing a type of tag such as artist
+- **Update item info**: fill in missing covers, artists and other tags in one go, or look everything up again, and see how many were filled in last time
 - **Update reminder**: a download button appears in Settings when a new version is out; can be turned off
 - **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
 

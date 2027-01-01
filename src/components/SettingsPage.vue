@@ -285,26 +285,17 @@
           </div>
           <ToggleSwitch :checked="on('bg_sync')" :disabled="bgSyncBusy" @change="flipBgSync($event)" />
         </div>
+        <!-- 佇列進度：新加入的書與「更新書籍資料」合在一起；停止只取消更新 -->
         <div v-if="pendingCount > 0 || queueRunning" class="row">
           <span>{{ t('settings.pending', { n: pendingCount }) }}</span>
-          <button class="btn" :disabled="queueRunning" @click="resumeQueue">
-            {{ queueRunning ? t('settings.queueRunning') : t('settings.resumeQueue') }}
-          </button>
+          <div class="btn-row">
+            <button class="btn" :disabled="queueRunning" @click="resumeQueue">
+              {{ queueRunning ? t('settings.queueRunning') : t('settings.resumeQueue') }}
+            </button>
+            <button v-if="infoPendingCount > 0" class="btn" @click="stopInfo">{{ t('settings.refreshInfoStop') }}</button>
+          </div>
         </div>
-        <div class="row">
-          <button class="btn text" :disabled="busy || queueRunning" @click="refetchMissing">
-            {{ t('settings.refetchMissing') }}
-          </button>
-        </div>
-        <!-- 更新書籍資訊：全部，或只更新缺少某類標籤的書；進行中可以停止 -->
-        <div class="row col">
-          <button class="btn text start" :disabled="busy" @click="refreshInfo">{{ t('settings.refreshInfo') }}</button>
-          <span class="muted small">{{ t('settings.refreshInfoHint') }}</span>
-        </div>
-        <div v-if="infoPendingCount > 0" class="row">
-          <span>{{ t('settings.refreshInfoLeft', { n: infoPendingCount }) }}</span>
-          <button class="btn" :disabled="busy" @click="stopInfo">{{ t('settings.refreshInfoStop') }}</button>
-        </div>
+        <RefreshPanel :active="active" />
         <div class="row">
           <button class="btn text" :disabled="testing" @click="doTest">
             {{ testing ? t('settings.testing') : t('settings.testConnection') }}
@@ -403,10 +394,8 @@ import {
   pendingCount,
   queueRunning,
   runQueue,
-  markMissingCoversPending,
   infoPendingCount,
-  refreshInfoCounts,
-  stopRefreshInfo,
+  stopRefresh,
   coversSize,
   tempCacheSize,
   clearTempCache,
@@ -443,7 +432,7 @@ import ToggleSwitch from './ToggleSwitch.vue'
 import { validateEndpointTemplate, RECENT_LIMITS, normalizeRecentLimit } from '../services/parse.js'
 import { AppError, E, toAppError } from '../services/errors.js'
 import { t, errText, LANGUAGES, currentLang } from '../i18n.js'
-import { confirmRefreshInfo } from './refreshInfo.js'
+import RefreshPanel from './RefreshPanel.vue'
 import { actionSheet, alertDialog, confirmDialog, helpDialog, toast, formatBytes } from '../ui.js'
 import { openFolderManager } from './folderManager.js'
 import { parseHelp } from './helpText.js'
@@ -779,40 +768,9 @@ function resumeQueue() {
   runQueue().catch((e) => toast(errText(toAppError(e))))
 }
 
-async function refetchMissing() {
-  const n = await markMissingCoversPending()
-  toast(t('settings.refetchMarked', { n }))
-  if (n) resumeQueue()
-}
-
-/** 可以挑「缺少」的標籤；角色與原作很多書本來就沒有，不列。全部都有的類型也不列出 */
-const INFO_TYPES = ['artist', 'group', 'tag', 'language']
-async function refreshInfo() {
-  busy.value = true
-  try {
-    const { all, missing } = await refreshInfoCounts()
-    if (!all) return toast(t('settings.refreshInfoNone'))
-    const types = INFO_TYPES.filter((x) => missing[x] > 0)
-    const pick = await actionSheet(
-      t('settings.refreshInfo'),
-      [
-        { label: t('settings.refreshInfoAll', { n: all }), value: 'all' },
-        ...types.map((x) => ({ label: t('settings.refreshInfoMissing', { type: t('tagType.' + x), n: missing[x] }), value: x })),
-      ],
-      { tall: true },
-    )
-    if (!pick) return
-    const n = pick === 'all' ? all : missing[pick]
-    await confirmRefreshInfo(n, pick === 'all' ? {} : { type: pick })
-  } catch (err) {
-    toast(errText(toAppError(err)))
-  } finally {
-    busy.value = false
-  }
-}
 async function stopInfo() {
   try {
-    await stopRefreshInfo()
+    await stopRefresh()
     toast(t('settings.refreshInfoStopped'))
   } catch (err) {
     toast(errText(toAppError(err)))

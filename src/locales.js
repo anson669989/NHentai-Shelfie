@@ -151,7 +151,7 @@ const zhTW = {
   'settings.lastExport': '上次匯出：{date}',
   'settings.neverExported': '尚未匯出過',
   'settings.exportReminder': '已超過 30 天未匯出，建議備份一次以免資料遺失。',
-  'settings.pending': "剩 {n} 本待補資料或封面",
+  'settings.pending': "剩 {n} 本",
   'settings.resumeQueue': '繼續抓取',
   'settings.bgSync': '背景下載',
   'settings.bgSyncHint': '開啟後，切到別的 App 或關閉螢幕也會繼續補書名與封面，通知列會顯示進度（不顯示書名與封面）。速度不會變快；每天最多連續約 6 小時。',
@@ -163,16 +163,17 @@ const zhTW = {
   'bgSync.stop': '停止',
   'bgSync.channel': '背景下載',
   'settings.queueRunning': '抓取中…',
-  'settings.refetchMissing': '重抓所有缺少的封面',
-  'settings.refreshInfo': "更新書籍資訊",
-  'settings.refreshInfoHint': "重新查詢書名和標籤，可以選全部，或只更新缺少作者等標籤的書。",
-  'settings.refreshInfoAll': "全部（{n} 本）",
-  'settings.refreshInfoMissing': "缺少{type}（{n} 本）",
-  'settings.refreshInfoConfirm': "會重新查詢 {n} 本的書名和標籤，大約需要 {min} 分鐘。\n\n已有的封面不會重抓，資料夾、合集和備註都不變；中途可以停止。",
+  'settings.refreshInfo': "更新書籍資料",
+  'settings.refreshInfoAll': "全部 {n}",
+  'settings.refreshInfoMissing': "缺{type} {n}",
+  'settings.refreshInfoConfirm': "重新查詢 {n} 本，約 {min} 分鐘。\n\n已有的封面、資料夾、合集和備註都不變，可以中途停止。",
   'settings.refreshInfoStart': "開始更新",
-  'settings.refreshInfoLeft': "還有 {n} 本待更新資訊",
-  'settings.refreshInfoStop': "停止更新",
-  'settings.refreshInfoStopped': "已停止，已經更新的會保留",
+  'settings.refreshInfoCover': "封面",
+  'settings.refreshInfoLast': "上次：總數/刷新",
+  'settings.refreshInfoRun': "更新 {n} 本（約 {min} 分）",
+  'settings.refreshInfoPick': "請先勾選",
+  'settings.refreshInfoStop': "停止",
+  'settings.refreshInfoStopped': "已停止",
   'settings.refreshInfoNone': "沒有可以更新的書",
   'settings.refetchMarked': '已排入 {n} 本，開始抓取',
   'settings.coversSize': '封面：{count} 張，{size}',
@@ -443,7 +444,7 @@ const zhTW = {
 - 從目前的資料夾移除，或把這本書刪除。
 ## 封面或資料有問題？
 - 選單右上角的灰色重新載入圖示會重新查詢這本書，更新標籤與封面。
-- 想一次更新很多本，在「設定」頁面的「下載與儲存空間」按「更新書籍資訊」，可以選全部，或只選缺少作者等標籤的書。
+- 想一次更新很多本，在「設定」頁面的「下載與儲存空間」展開「更新書籍資料」，勾選缺少的封面、作者等項目或全部書籍，再按更新；右邊的「83/5」表示上次更新 83 本，其中 5 本有補到；「全部」則是書名或標籤有變動的本數。
 - 有些作品本來就沒有作者或社團，更新後仍可能是空的。
 
 # ☑️ 多選
@@ -675,7 +676,7 @@ const zhCN = {
   'settings.lastExport': '上次导出：{date}',
   'settings.neverExported': '尚未导出过',
   'settings.exportReminder': '已超过 30 天未导出，建议备份一次，以免数据丢失。',
-  'settings.pending': '还有 {n} 本等待补全数据或封面',
+  'settings.pending': "剩 {n} 本",
   'settings.resumeQueue': '继续获取',
   'settings.bgSync': '后台下载',
   'settings.bgSyncHint': '开启后，切到其他 App 或关闭屏幕也会继续补全标题和封面，通知栏会显示进度（不显示标题和封面）。速度不会变快；每天最多连续约 6 小时。',
@@ -687,16 +688,17 @@ const zhCN = {
   'bgSync.stop': '停止',
   'bgSync.channel': '后台下载',
   'settings.queueRunning': '获取中…',
-  'settings.refetchMissing': '重新获取所有缺失的封面',
   'settings.refreshInfo': "更新本子信息",
-  'settings.refreshInfoHint': "重新查询标题和标签，可以选全部，或只更新缺少作者等标签的本子。",
-  'settings.refreshInfoAll': "全部（{n} 本）",
-  'settings.refreshInfoMissing': "缺少{type}（{n} 本）",
-  'settings.refreshInfoConfirm': "会重新查询 {n} 本的标题和标签，大约需要 {min} 分钟。\n\n已有的封面不会重新获取，文件夹、合集和备注都不变；中途可以停止。",
+  'settings.refreshInfoAll': "全部 {n}",
+  'settings.refreshInfoMissing': "缺{type} {n}",
+  'settings.refreshInfoConfirm': "重新查询 {n} 本，约 {min} 分钟。\n\n已有的封面、文件夹、合集和备注都不变，可以中途停止。",
   'settings.refreshInfoStart': "开始更新",
-  'settings.refreshInfoLeft': "还有 {n} 本待更新信息",
-  'settings.refreshInfoStop': "停止更新",
-  'settings.refreshInfoStopped': "已停止，已经更新的会保留",
+  'settings.refreshInfoCover': "封面",
+  'settings.refreshInfoLast': "上次：总数/刷新",
+  'settings.refreshInfoRun': "更新 {n} 本（约 {min} 分）",
+  'settings.refreshInfoPick': "请先勾选",
+  'settings.refreshInfoStop': "停止",
+  'settings.refreshInfoStopped': "已停止",
   'settings.refreshInfoNone': "没有可以更新的本子",
   'settings.refetchMarked': '已加入 {n} 本，开始获取',
   'settings.coversSize': '封面：{count} 张，{size}',
@@ -967,7 +969,7 @@ const zhCN = {
 - 从当前文件夹移除，或把这本删除。
 ## 封面或数据有问题？
 - 菜单右上角的灰色重新加载图标会重新查询这本，更新标签和封面。
-- 想一次更新很多本，在“设置”页面的“下载与存储空间”点“更新本子信息”，可以选全部，或只选缺少作者等标签的本子。
+- 想一次更新很多本，在“设置”页面的“下载与存储空间”展开“更新本子信息”，勾选缺少的封面、作者等项目或全部本子，再点更新；右边的“83/5”表示上次更新 83 本，其中 5 本有补到；“全部”则是标题或标签有变动的本数。
 - 有些作品本来就没有作者或社团，更新后仍可能是空的。
 
 # ☑️ 多选
@@ -1199,7 +1201,7 @@ const en = {
   'settings.lastExport': 'Last export: {date}',
   'settings.neverExported': 'Never exported',
   'settings.exportReminder': 'No export in over 30 days. Back up to avoid data loss.',
-  'settings.pending': "{n} waiting for details or cover",
+  'settings.pending': "{n} left",
   'settings.resumeQueue': 'Resume fetching',
   'settings.bgSync': 'Background download',
   'settings.bgSyncHint': 'Keeps fetching titles and covers while you use other apps or the screen is off. A notification shows progress (no titles or covers). It is not faster; limited to about 6 hours a day.',
@@ -1211,16 +1213,17 @@ const en = {
   'bgSync.stop': 'Stop',
   'bgSync.channel': 'Background download',
   'settings.queueRunning': 'Fetching…',
-  'settings.refetchMissing': 'Re-fetch all missing covers',
   'settings.refreshInfo': "Update item info",
-  'settings.refreshInfoHint': "Looks up titles and tags again, for everything or only for items missing a type of tag, such as artist.",
-  'settings.refreshInfoAll': "Everything ({n})",
-  'settings.refreshInfoMissing': "Missing: {type} ({n})",
-  'settings.refreshInfoConfirm': "This looks up titles and tags again for {n} items and takes about {min} min.\n\nExisting covers are not downloaded again. Folders, collections and notes stay as they are, and you can stop at any time.",
+  'settings.refreshInfoAll': "All {n}",
+  'settings.refreshInfoMissing': "No {type} {n}",
+  'settings.refreshInfoConfirm': "Look up {n} again, about {min} min.\n\nExisting covers, folders, collections and notes stay as they are. You can stop at any time.",
   'settings.refreshInfoStart': "Start",
-  'settings.refreshInfoLeft': "{n} left to update",
+  'settings.refreshInfoCover': "cover",
+  'settings.refreshInfoLast': "Last: total/updated",
+  'settings.refreshInfoRun': "Update {n} (~{min} min)",
+  'settings.refreshInfoPick': "Tick an item",
   'settings.refreshInfoStop': "Stop",
-  'settings.refreshInfoStopped': "Stopped. Items already updated are kept.",
+  'settings.refreshInfoStopped': "Stopped",
   'settings.refreshInfoNone': "Nothing to update",
   'settings.refetchMarked': '{n} queued, fetching',
   'settings.coversSize': 'Covers: {count} files, {size}',
@@ -1491,7 +1494,7 @@ const en = {
 - Remove the item from the current folder, or delete it.
 ## Something wrong with the cover or info?
 - The grey reload icon at the top right of the menu looks the item up again and updates its tags and cover.
-- To update many items at once, tap Update item info under Downloads & storage on the Settings page; choose everything or only items missing a type of tag, such as artist.
+- To update many items at once, open Update item info under Downloads & storage on the Settings page and tick what is missing (cover, artist and so on) or Everything; "83/5" means 83 were looked up last time and 5 were filled in; for All, the second number counts items whose title or tags changed.
 - Some works simply have no artist or group, so those may still be empty afterwards.
 
 # ☑️ Multi-select
@@ -1723,7 +1726,7 @@ const ja = {
   'settings.lastExport': '前回のエクスポート：{date}',
   'settings.neverExported': 'まだエクスポートしていません',
   'settings.exportReminder': '30 日以上エクスポートしていません。バックアップをおすすめします。',
-  'settings.pending': "詳細・表紙の取得待ち {n} 件",
+  'settings.pending': "残り {n} 冊",
   'settings.resumeQueue': '取得を再開',
   'settings.bgSync': 'バックグラウンドでダウンロード',
   'settings.bgSyncHint': 'オンにすると、他のアプリを使っているときや画面オフのときもタイトルと表紙の取得を続けます。通知に進み具合を表示します（タイトルや表紙は表示しません）。速度は変わりません。1 日に最長約 6 時間までです。',
@@ -1735,16 +1738,17 @@ const ja = {
   'bgSync.stop': '停止',
   'bgSync.channel': 'バックグラウンドでのダウンロード',
   'settings.queueRunning': '取得中…',
-  'settings.refetchMissing': '不足している表紙をすべて再取得',
   'settings.refreshInfo': "作品情報を更新",
-  'settings.refreshInfoHint': "タイトルとタグを取得し直します。すべて、または作者などのタグがない作品だけを選べます。",
-  'settings.refreshInfoAll': "すべて（{n} 冊）",
-  'settings.refreshInfoMissing': "{type}なし（{n} 冊）",
-  'settings.refreshInfoConfirm': "{n} 冊のタイトルとタグを取得し直します。約 {min} 分かかります。\n\n取得済みの表紙は再取得しません。フォルダ、シリーズ、メモはそのままです。途中で停止できます。",
+  'settings.refreshInfoAll': "すべて {n}",
+  'settings.refreshInfoMissing': "{type}なし {n}",
+  'settings.refreshInfoConfirm': "{n} 冊を取得し直します（約 {min} 分）。\n\n取得済みの表紙、フォルダ、シリーズ、メモはそのままです。途中で停止できます。",
   'settings.refreshInfoStart': "更新を開始",
-  'settings.refreshInfoLeft': "情報の更新待ち {n} 冊",
-  'settings.refreshInfoStop': "更新を停止",
-  'settings.refreshInfoStopped': "停止しました。更新済みの情報は残ります",
+  'settings.refreshInfoCover': "表紙",
+  'settings.refreshInfoLast': "前回：総数/更新",
+  'settings.refreshInfoRun': "{n} 冊を更新（約 {min} 分）",
+  'settings.refreshInfoPick': "項目を選択",
+  'settings.refreshInfoStop': "停止",
+  'settings.refreshInfoStopped': "停止しました",
   'settings.refreshInfoNone': "更新できる作品がありません",
   'settings.refetchMarked': '{n} 冊を取得します',
   'settings.coversSize': '表紙：{count} 枚、{size}',
@@ -2015,7 +2019,7 @@ const ja = {
 - 今のフォルダから外す、または作品を削除する。
 ## 表紙や情報がおかしいときは？
 - メニュー右上の灰色の再読み込みアイコンで作品を再取得し、タグと表紙を更新します。
-- まとめて更新するには、「設定」ページの「ダウンロードと保存容量」で「作品情報を更新」を押します。すべて、または作者などのタグがない作品だけを選べます。
+- まとめて更新するには、「設定」ページの「ダウンロードと保存容量」で「作品情報を更新」を開き、不足している表紙や作者などの項目、またはすべての作品を選んで更新します。「83/5」は、前回 83 冊を更新して 5 冊で補えたという意味です。「すべて」ではタイトルかタグが変わった冊数です。
 - もともと作者やサークルがない作品もあるため、更新後も空のままのことがあります。
 
 # ☑️ 複数選択

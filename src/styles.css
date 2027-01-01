@@ -189,7 +189,6 @@ button, input, select { font: inherit; color: inherit; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--border); }
 .row:first-child { border-top: 0; }
 .row.col { flex-direction: column; align-items: stretch; }
-.row.col > .btn.start { align-self: flex-start; }
 details.row summary { cursor: pointer; }
 details.row[open] { gap: 8px; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -388,6 +387,13 @@ details.row[open] { gap: 8px; }
 .mama-detail:disabled { opacity: .45; }
 .detail-toggle { width: 100%; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .detail-toggle:active { background: var(--surface-2); }
+/* 更新書籍資料的勾選清單 */
+.refresh-panel { border-top: 1px solid var(--border); background: var(--surface-2); }
+.refresh-panel .check-row { gap: 8px; padding: 10px 14px; font-size: 15px; }
+.refresh-panel .check-row.off { opacity: .5; }
+.refresh-head { margin: 0; padding: 8px 14px 0; font-size: 12px; text-align: right; }
+.refresh-last { margin-left: auto; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.refresh-none { margin: 0; padding: 12px 14px; }
 .group-title {
   padding: 10px 14px 4px; font-size: 12px; font-weight: 600; color: var(--muted);
   border-top: 1px solid var(--border); background: var(--surface-2);
