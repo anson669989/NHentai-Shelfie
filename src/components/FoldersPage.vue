@@ -86,6 +86,10 @@
       <button class="select-action" :disabled="!selected.size" @click="batchClassify">
         <span class="sa-icon" aria-hidden="true">📁</span>{{ t('select.classify') }}
       </button>
+      <!-- 正在看「未讀」時，右邊的「從此資料夾移除」就是同一件事，不重複顯示 -->
+      <button v-if="currentFolder?.kind !== 'unread'" class="select-action" :disabled="!selected.size" @click="batchRemoveUnread">
+        <span class="sa-icon" aria-hidden="true">📖</span>{{ t('select.removeUnread') }}
+      </button>
       <button v-if="currentFolder" class="select-action" :disabled="!selected.size" @click="batchRemove">
         <span class="sa-icon" aria-hidden="true">➖</span>{{ t(currentFolder.kind === 'collection' ? 'collection.removeHere' : 'select.removeFromFolder') }}
       </button>
@@ -107,6 +111,7 @@ import {
   listTagOptions,
   listFolders,
   listFolderItems,
+  listPlaces,
   listCollections,
   folderCounts,
   sortModeOf,
@@ -116,6 +121,7 @@ import {
   addBooksToFolders,
   removeBooksFromFolder,
   deleteBooks,
+  removeFromUnread,
 } from '../services/library.js'
 import { settings, setSetting } from '../services/settings.js'
 import {
@@ -262,7 +268,7 @@ async function applyFilter() {
     toast(errText(e))
   }
 }
-// ---- 使用者改篩選條件。從展示頁點標籤進來的是暫時篩選，一改就變成正式的（nav.js 的 keepTagView） ----
+// ---- 使用者改篩選條件。從展示頁點標籤或合集進來的是暫時篩選，一改就變成正式的（nav.js 的 keepTagView） ----
 const inTagView = () => nav.stack.some((l) => l.type === 'tag')
 async function userChanged() {
   if (keepTagView()) await saveFolderFilter() // 暫時篩選期間設定裡仍是舊的，這裡才寫入目前的
@@ -346,6 +352,14 @@ registerLibrary({
     scroll: grid.value?.getScroll?.() || 0,
   }),
   showTag: (id) => applyState({ ...NO_FILTER, tagIds: [id] }),
+  showFolder: async (key) => {
+    try {
+      folders.value = await listPlaces() // 在別頁剛建立的合集，這裡的清單可能還沒有
+    } catch (e) {
+      toast(errText(e))
+    }
+    await applyState({ ...NO_FILTER, folders: [key] })
+  },
   restore: applyState,
   pickRandom: () => (lastRandom = pickRandomId(books.value, lastRandom)),
 })
@@ -433,6 +447,16 @@ async function batchRemove() {
     await removeBooksFromFolder(ids, f.id)
     toast(t('select.removed', { n: ids.length }))
     exitSelect()
+  } catch (err) {
+    toast(errText(err))
+  }
+}
+
+async function batchRemoveUnread() {
+  try {
+    const n = await removeFromUnread([...selected.value])
+    toast(n ? t('select.unreadRemoved', { n }) : t('select.noUnread'))
+    if (n) exitSelect()
   } catch (err) {
     toast(errText(err))
   }

@@ -291,6 +291,9 @@ const zhTW = {
   'select.classified': "已將 {n} 本加入 {f} 個資料夾",
   'select.removeFromFolder': "從此資料夾移除",
   'select.removed': "已移除 {n} 本",
+  'select.removeUnread': "移除未讀",
+  'select.unreadRemoved': "已將 {n} 本移出「未讀」",
+  'select.noUnread': "選取的書都不在「未讀」裡",
   'select.delete': "從資料庫刪除",
   'select.deleteConfirm': "從資料庫刪除 {n} 本？\n封面檔也會一併刪除，無法復原。",
   'select.deleted': "已刪除 {n} 本",
@@ -380,6 +383,7 @@ const zhTW = {
 - 合集預設摺疊，點「合集」標題可以展開或收起，所有資料夾選單會一起改變。
 - 能選資料夾的地方都能選合集，也能按「＋ 新增合集」。
 - 在資料夾選單按合集右邊的「⋯」→「調整集數」，可以拖曳順序或移出。
+- 在展示頁點合集的名稱，會列出整個合集；長按封面再按「全選」，可以一次分類。
 - 只放在合集裡、沒有資料夾的書，仍算「未分類」。
 ## 想自動找出同一套的書？
 - 在「設定」頁面的「資料夾與合集」按「尋找可能的合集」，會依書名和作者列出建議，按「建立」才會真的建立。
@@ -414,7 +418,7 @@ const zhTW = {
 # ☑️ 多選
 ## 一次處理很多本
 - 長按封面進入多選模式，點封面選取或取消。
-- 下方可以一次分類、從此資料夾移除或刪除。
+- 下方可以一次分類、移除未讀、從此資料夾移除或刪除。
 - 按返回鍵退出多選。
 
 # 🌐 展示頁與開啟網頁
@@ -771,6 +775,9 @@ const zhCN = {
   'select.classified': '已将 {n} 本加入 {f} 个文件夹',
   'select.removeFromFolder': '从此文件夹移除',
   'select.removed': '已移除 {n} 本',
+  'select.removeUnread': "移除未读",
+  'select.unreadRemoved': "已将 {n} 本移出“未读”",
+  'select.noUnread': "选中的本子都不在“未读”里",
   'select.delete': '从数据库删除',
   'select.deleteConfirm': '从数据库删除 {n} 本？\n封面文件也会一并删除，无法恢复。',
   'select.deleted': '已删除 {n} 本',
@@ -860,6 +867,7 @@ const zhCN = {
 - 合集默认折叠，点“合集”标题可以展开或收起，所有文件夹菜单会一起改变。
 - 能选文件夹的地方都能选合集，也能点“＋ 新建合集”。
 - 在文件夹菜单点合集右边的“⋯”→“调整集数”，可以拖动顺序或移出。
+- 在详情页点合集的名称，会列出整个合集；长按封面再点“全选”，可以一次分类。
 - 只放在合集里、没有文件夹的本子，仍算“未分类”。
 ## 想自动找出同一套的本子？
 - 在“设置”页面的“文件夹与合集”点“查找可能的合集”，会根据标题和作者列出建议，点“建立”才会真的建立。
@@ -894,7 +902,7 @@ const zhCN = {
 # ☑️ 多选
 ## 一次处理很多本
 - 长按封面进入多选模式，点封面选中或取消。
-- 底部可以批量分类、从此文件夹移除或删除。
+- 底部可以批量分类、移除未读、从此文件夹移除或删除。
 - 按返回键退出多选。
 
 # 🌐 详情页与打开网页
@@ -1251,6 +1259,9 @@ const en = {
   'select.classified': "Added {n} to {f} folder(s)",
   'select.removeFromFolder': "Remove from folder",
   'select.removed': "Removed {n}",
+  'select.removeUnread': "Remove from Unread",
+  'select.unreadRemoved': "Removed {n} from Unread",
+  'select.noUnread': "None of the selected items are in Unread",
   'select.delete': "Delete",
   'select.deleteConfirm': "Delete {n} item(s) from the library?\nTheir cover files will be deleted too. This cannot be undone.",
   'select.deleted': "Deleted {n}",
@@ -1340,6 +1351,7 @@ const en = {
 - They are folded by default. Tap the Collections heading to show or hide them; every folder menu changes together.
 - Wherever you can pick a folder you can also pick a collection, or tap "＋ New collection".
 - In the folder menu, tap "⋯" next to a collection → Reorder volumes to drag items or remove them.
+- On the details page, tap a collection's name to list all of it; long-press a cover and select all to sort them in one go.
 - Items that are only in a collection still count as Uncategorized.
 ## Can the app find series for me?
 - Under Folders & collections on the Settings page, tap Find possible collections. Suggestions are based on title and artist; nothing is created until you tap Create.
@@ -1374,7 +1386,7 @@ const en = {
 # ☑️ Multi-select
 ## Handle many items at once
 - Long-press a cover to start selecting; tap covers to select or deselect.
-- Use the bottom bar to add to folders, remove from this folder or delete.
+- Use the bottom bar to add to folders, remove from Unread, remove from this folder or delete.
 - Press Back to leave multi-select.
 
 # 🌐 Details page and web pages
@@ -1731,6 +1743,9 @@ const ja = {
   'select.classified': "{n} 件を {f} 個のフォルダに追加しました",
   'select.removeFromFolder': "このフォルダから外す",
   'select.removed': "{n} 件を外しました",
+  'select.removeUnread': "未読から外す",
+  'select.unreadRemoved': "{n} 件を「未読」から外しました",
+  'select.noUnread': "選択した作品は「未読」に入っていません",
   'select.delete': "削除",
   'select.deleteConfirm': "{n} 件をライブラリから削除しますか？\n表紙ファイルも削除され、元に戻せません。",
   'select.deleted': "{n} 件を削除しました",
@@ -1820,6 +1835,7 @@ const ja = {
 - 初期状態では折りたたまれています。見出しの「シリーズ」を押すと開閉でき、すべてのフォルダメニューに反映されます。
 - フォルダを選べる場所ではシリーズも選べ、「＋ シリーズを追加」で新規作成もできます。
 - フォルダメニューでシリーズ右側の「⋯」→「巻の順番を変更」を選ぶと、ドラッグで並べ替えたり外したりできます。
+- 詳細ページでシリーズ名をタップすると、そのシリーズの作品が一覧表示されます。表紙を長押しして全選択すると、まとめて分類できます。
 - シリーズだけに入っていてフォルダに入っていない作品は「未分類」のままです。
 ## 同じシリーズを自動で探すには？
 - 「設定」ページの「フォルダとシリーズ」で「シリーズの候補を探す」を押すと、タイトルと作者から候補を表示します。「作成」を押すまで作成されません。
@@ -1854,7 +1870,7 @@ const ja = {
 # ☑️ 複数選択
 ## まとめて操作する
 - 表紙を長押しすると複数選択モードになり、表紙をタップして選択・解除します。
-- 下のバーでまとめてフォルダ追加・このフォルダから外す・削除ができます。
+- 下のバーでまとめてフォルダ追加・未読から外す・このフォルダから外す・削除ができます。
 - 戻るボタンで終了します。
 
 # 🌐 詳細ページとウェブページ

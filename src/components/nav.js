@@ -2,7 +2,7 @@
 // 堆疊由下到上，每一層是：
 // - book：書籍展示頁 { id, from: 'library'|'add', random, scrollTop, detail }
 // - suggest：「尋找可能的合集」（從設定頁開）
-// - tag：在收藏頁只看某個標籤的暫時篩選 { before: 進來之前的篩選與捲動位置 }
+// - tag：在收藏頁只看某個標籤或合集的暫時篩選 { before: 進來之前的篩選與捲動位置 }
 // 返回鍵一次退一層；退掉 tag 層時恢復它之前的篩選。暫時篩選不寫進設定。
 import { computed, reactive } from 'vue'
 import { pushBackHandler } from '../ui.js'
@@ -18,7 +18,7 @@ export const suggesting = computed(() => nav.stack.some((l) => l.type === 'sugge
 export const suggestVisible = computed(() => nav.stack.filter((l) => l.type !== 'book').pop()?.type === 'suggest')
 
 let seq = 0
-// 收藏頁提供的操作：{ snapshot(), showTag(id), restore(snapshot), pickRandom() }
+// 收藏頁提供的操作：{ snapshot(), showTag(id), showFolder(key), restore(snapshot), pickRandom() }
 let library = null
 export function registerLibrary(api) {
   library = api
@@ -41,12 +41,15 @@ export function openSuggestions() {
   push({ type: 'suggest' })
 }
 
-/** 收藏頁只列出這個標籤的書（清掉其他篩選） */
-export function openTagView(tagId) {
+function openFiltered(show) {
   push({ type: 'tag', before: library.snapshot() })
   nav.tab = 'folders'
-  library.showTag(tagId)
+  show()
 }
+/** 收藏頁只列出這個標籤的書（清掉其他篩選） */
+export const openTagView = (tagId) => openFiltered(() => library.showTag(tagId))
+/** 收藏頁只列出這個合集（'c:ID'）的書（清掉其他篩選） */
+export const openCollectionView = (key) => openFiltered(() => library.showFolder(key))
 
 /** 退一層 */
 export function back() {

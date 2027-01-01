@@ -683,6 +683,15 @@ export async function removeBooksFromFolder(ids, folderId) {
   bump()
 }
 
+/** 從「未讀」移除；回傳原本真的在未讀裡的本數（沒有就不寫入） */
+export async function removeFromUnread(ids) {
+  const { unread } = await getSystemFolderIds()
+  const inUnread = new Set((await query('SELECT gallery_id FROM book_folders WHERE folder_id = ?', [unread])).map((r) => r.gallery_id))
+  const hit = ids.filter((id) => inUnread.has(Number(id)))
+  await removeBooksFromFolder(hit, unread)
+  return hit.length
+}
+
 /** 批次刪除：單一交易刪資料（book_raw、book_folders 隨 books 串聯刪除），成功後刪封面檔 */
 export async function deleteBooks(ids) {
   if (!ids.length) return

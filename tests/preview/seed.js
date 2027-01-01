@@ -11,7 +11,7 @@ export function seed(db) {
   const types = ['tag', 'tag', 'tag', 'artist', 'group', 'character', 'parody', 'language', 'category']
   for (let i = 1; i <= 900; i++) run('INSERT INTO tags(id, type, name) VALUES (?, ?, ?)', i, types[i % 9], `sample name ${i}`)
   for (let i = 1; i <= 1200; i++) {
-    const title = i === 1200 ? 'LongTitleWithoutSpaces'.repeat(12) : i === 1199 ? '' : i === 1198 ? '很長的書名'.repeat(30) : `Sample title ${i} end`
+    const title = i === 1200 ? 'LongTitleWithoutSpaces'.repeat(12) : i === 1199 ? '' : i === 1198 ? '很長的書名'.repeat(30) : `Sample title ${i}x end`
     const status = i === 1199 ? 'not_found' : 'no_cover'
     run('INSERT INTO books(gallery_id, title, title_ja, title_en, note, fetch_status, added_at) VALUES (?,?,?,?,?,?,?)',
       i, title, title, title, i === 1200 ? '很長的備註'.repeat(20) : null, status, 1_700_000_000 + i)

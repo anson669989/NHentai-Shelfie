@@ -98,7 +98,7 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 
 ### 任務文件
 
-- 目前沒有進行中的任務。`docs/tasks/archive/` 是已完成的（最近一批：`2026-12-update.md`，CSV 整理、書籍展示頁與隨機、合集，v0.5.1–v0.5.4），**只供參考，不要執行**
+- 目前沒有進行中的任務。`docs/tasks/archive/` 是已完成的（最近一批：`2026-12-update.md`，CSV 整理、書籍展示頁與隨機、合集，v0.5.1–v0.5.8，之後的追加見該文件第 7 節），**只供參考，不要執行**
 - 新任務的排版檢查沿用 `docs/tasks/archive/2026-12-update.md` 第 3 節；檢查腳本在 `tests/preview/`（`audit.js`、`check-book-page.js`、`check-collections.js`）
 
 ### 待實機驗收
@@ -119,8 +119,8 @@ Capacitor + Vue 3 的 Android App：輸入 gallery ID，背景抓書名與封面
 - 已做（007）：開啟網頁方式（`open_mode`）、⋮ 選單備註、顯示備註、媽媽模式、最近加入改版、資料夾拖曳排序、收藏頁搜尋與篩選；schema v3＝`tags`／`book_tags`／`books.title_en`
 - 搜尋與篩選：`標籤` 且 `資料夾` 且 `文字`（英／日標題、備註、ID）；標籤與資料夾各有「篩選方式」（`exclude` 排除／`any` 包含任一／`all` 全部符合；標籤預設 `all`、資料夾預設 `any`）。只保留資料夾篩選與它的篩選方式（設定 `folder_filter`、`folder_filter_mode`），文字、標籤與標籤的篩選方式每次開 App 回到預設；「清除全部篩選」會把兩個篩選方式都還原成預設。資料夾篩選方式為「排除」時沒有「目前資料夾」（不顯示「從此資料夾移除」）。新書的標籤在 meta 工作者寫書名的同一個交易寫入；舊資料由 `library.backfillTags` 從 book_raw 本地分批回填（`tags_backfilled`）
 - 書籍展示頁（2026-12，取代已取消的 M4）：點封面與「最近加入」進展示頁（設定 `cover_tap`，可改成直接開網頁）；7 種標籤都顯示，`FILTER_TAG_TYPES` 五種可點（App 內暫時篩選）與長按（官網搜尋，附帶語言 `tag_search_lang`），原作與語言只顯示、也不翻譯
-- 點標籤進來的是**暫時篩選**：不寫入 `folder_filter`／`folder_filter_mode`，返回時恢復原本的篩選與捲動位置；使用者一改條件就變成正式篩選（`nav.js` 的 `keepTagView`）
-- 合集（2026-12）：見規則 21；從建議頁加入現有合集時依集數插入（`insertByEpisode`），手動加入接在最後；「不要」記的是書（`b:<ID>`），有新的一集才再建議
+- 展示頁點標籤或合集名稱進來的是**暫時篩選**：不寫入 `folder_filter`／`folder_filter_mode`，返回時恢復原本的篩選與捲動位置；使用者一改條件就變成正式篩選（`nav.js` 的 `keepTagView`）
+- 合集（2026-12）：見規則 21；從建議頁加入現有合集時依集數插入（`insertByEpisode`），手動加入接在最後；第一集沒寫數字、續集寫法特別時由 `guessSeries` 列出可能，同作者有另一集對得上才採用；「不要」記的是書（`b:<ID>`），有新的一集才再建議
 - 未做：Cloudflare 備援 3（手動指定封面）、FLAG_SECURE、App 開啟鎖
 - 背景佇列預設只在前景執行；背景下載（選用，前景服務＋通知）見規則 17 與 `docs/DEVELOPMENT.md`「背景下載」一節
 - 已做（2026-11 更新）：未讀與典藏（系統資料夾）、管理資料夾與分隔線、⋮ 選單改版、快速分享、標籤翻譯（中文＋日文）、CSV v2（含資料夾順序、分隔線、未讀／典藏、分享設定；舊 CSV 仍可匯入）

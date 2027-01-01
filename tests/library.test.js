@@ -475,6 +475,15 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
       expect(lib.settings.share_auto_folders).toBe(JSON.stringify([(await lib.listCollections())[0].id]))
     })
 
+    it('多選「移除未讀」：只移出未讀，回傳實際移出的本數', async () => {
+      const { unread, fav } = await lib.getSystemFolderIds()
+      await lib.addBooksToFolders([1, 2], [unread, fav])
+      expect(await lib.removeFromUnread([1, 2, 3])).toBe(2)
+      expect(await list([unread])).toEqual([])
+      expect((await list([fav])).sort()).toEqual([1, 2])
+      expect(await lib.removeFromUnread([1, 3])).toBe(0)
+    })
+
     it('三種篩選方式，可和資料夾混用', async () => {
       const f = await lib.createFolder('F')
       const a = await lib.createCollection('A', [1, 2])

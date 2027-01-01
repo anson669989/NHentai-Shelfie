@@ -29,8 +29,8 @@
 ### 📖 Browse & discover
 - **Details page**: tap a cover to see the full title, page count, note and all tags, and add or remove folders
 - **Explore by tag**: tap a tag to list your saved books with it; long-press to search the website, optionally limited to one language
-- **Collections**: keep a series together in volume order and jump to the previous or next volume; they fold away in menus so folders stay easy to reach
-- **Find series automatically**: suggestions based on title and artist — compare covers, delete duplicates, and confirm before anything is created
+- **Collections**: keep a series together in volume order and jump to the previous or next volume, or tap the collection's name to list it all and sort it in one go; they fold away in menus so folders stay easy to reach
+- **Find series automatically**: suggestions based on title and artist, even when the first volume has no number — compare covers, delete duplicates, and confirm before anything is created
 - **Random pick**: can't decide? Draw one from the books currently listed
 
 ### 📁 Organize & search
@@ -40,7 +40,7 @@
 - **Search**: find books by title, note, or ID
 - **Tag filters**: filter by nhentai tag, artist, group, character, or category
 - **Tag translation**: the tag filter can show Chinese or Japanese names (following the app language); search by either the original or the translation
-- **Multi-select**: long-press a cover to sort, remove, or delete several books at once
+- **Multi-select**: long-press a cover to sort several books at once, mark them as read (remove from Unread), take them out of a folder, or delete them
 - **Re-sort with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind
 - **Clear empty folders**: see the list first, then delete them in one go
 - **Notes**: add a note to any book and optionally show it under the cover
@@ -112,7 +112,7 @@ Old phone: Settings → Backup & CSV → Export CSV, then save it to cloud stora
 <details>
 <summary><b>How accurate is "Find possible collections"?</b></summary>
 
-It only looks at titles and artists, so it makes mistakes and misses sequels with very different titles. Nothing is created until you confirm. Several versions of one volume are grouped so you can compare covers and delete the extras. Add anything it missed from "⋮" → Folders.
+It only looks at titles and artists, so it makes mistakes and misses sequels with very different titles or ones that only add a word such as "After". Nothing is created until you confirm. Several versions of one volume are grouped so you can compare covers and delete the extras. Add anything it missed from "⋮" → Folders.
 </details>
 
 <details>
