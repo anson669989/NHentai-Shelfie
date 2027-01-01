@@ -8,7 +8,7 @@
     <div class="muted small">#{{ book.gallery_id }}</div>
     <div v-if="book.title" class="recent-name">{{ view.hideTitle ? '' : book.title }}</div>
     <div v-else class="recent-name muted">{{ t(statusKey(book)) }}</div>
-    <div v-if="book.title && book.fetch_status !== 'ok'" class="muted small">{{ t(statusKey(book)) }}</div>
+    <div v-if="book.title && showsStatus(book)" class="muted small">{{ t(statusKey(book)) }}</div>
     <slot />
   </div>
 </template>
@@ -17,7 +17,7 @@
 import { computed, ref, watch } from 'vue'
 import { coverSrc } from '../services/library.js'
 import { t } from '../i18n.js'
-import { statusKey, isLoadingStatus } from './bookStatus.js'
+import { statusKey, isLoadingStatus, showsStatus } from './bookStatus.js'
 
 const props = defineProps({ book: { type: Object, required: true }, view: { type: Object, required: true } })
 const src = computed(() => coverSrc(props.book))

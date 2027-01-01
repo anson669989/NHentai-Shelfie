@@ -164,6 +164,16 @@ const zhTW = {
   'bgSync.channel': '背景下載',
   'settings.queueRunning': '抓取中…',
   'settings.refetchMissing': '重抓所有缺少的封面',
+  'settings.refreshInfo': "更新書籍資訊",
+  'settings.refreshInfoHint': "重新查詢書名和標籤，可以選全部，或只更新缺少作者等標籤的書。",
+  'settings.refreshInfoAll': "全部（{n} 本）",
+  'settings.refreshInfoMissing': "缺少{type}（{n} 本）",
+  'settings.refreshInfoConfirm': "會重新查詢 {n} 本的書名和標籤，大約需要 {min} 分鐘。\n\n已有的封面不會重抓，資料夾、合集和備註都不變；中途可以停止。",
+  'settings.refreshInfoStart': "開始更新",
+  'settings.refreshInfoLeft': "還有 {n} 本待更新資訊",
+  'settings.refreshInfoStop': "停止更新",
+  'settings.refreshInfoStopped': "已停止，已經更新的會保留",
+  'settings.refreshInfoNone': "沒有可以更新的書",
   'settings.refetchMarked': '已排入 {n} 本，開始抓取',
   'settings.coversSize': '封面：{count} 張，{size}',
   'settings.calcSize': '計算封面占用空間',
@@ -433,11 +443,14 @@ const zhTW = {
 - 從目前的資料夾移除，或把這本書刪除。
 ## 封面或資料有問題？
 - 選單右上角的灰色重新載入圖示會重新查詢這本書，更新標籤與封面。
+- 想一次更新很多本，在「設定」頁面的「下載與儲存空間」按「更新書籍資訊」，可以選全部，或只選缺少作者等標籤的書。
+- 有些作品本來就沒有作者或社團，更新後仍可能是空的。
 
 # ☑️ 多選
 ## 一次處理很多本
 - 長按封面進入多選模式，點封面選取或取消。
 - 下方可以一次分類、移除未讀、從此資料夾移除或刪除。
+- 按「已選 N 本」旁的重新載入圖示，可以更新選取書籍的書名和標籤；已有的封面不會重抓。
 - 按返回鍵退出多選。
 
 # 🌐 展示頁與開啟網頁
@@ -675,6 +688,16 @@ const zhCN = {
   'bgSync.channel': '后台下载',
   'settings.queueRunning': '获取中…',
   'settings.refetchMissing': '重新获取所有缺失的封面',
+  'settings.refreshInfo': "更新本子信息",
+  'settings.refreshInfoHint': "重新查询标题和标签，可以选全部，或只更新缺少作者等标签的本子。",
+  'settings.refreshInfoAll': "全部（{n} 本）",
+  'settings.refreshInfoMissing': "缺少{type}（{n} 本）",
+  'settings.refreshInfoConfirm': "会重新查询 {n} 本的标题和标签，大约需要 {min} 分钟。\n\n已有的封面不会重新获取，文件夹、合集和备注都不变；中途可以停止。",
+  'settings.refreshInfoStart': "开始更新",
+  'settings.refreshInfoLeft': "还有 {n} 本待更新信息",
+  'settings.refreshInfoStop': "停止更新",
+  'settings.refreshInfoStopped': "已停止，已经更新的会保留",
+  'settings.refreshInfoNone': "没有可以更新的本子",
   'settings.refetchMarked': '已加入 {n} 本，开始获取',
   'settings.coversSize': '封面：{count} 张，{size}',
   'settings.calcSize': '计算封面占用空间',
@@ -944,11 +967,14 @@ const zhCN = {
 - 从当前文件夹移除，或把这本删除。
 ## 封面或数据有问题？
 - 菜单右上角的灰色重新加载图标会重新查询这本，更新标签和封面。
+- 想一次更新很多本，在“设置”页面的“下载与存储空间”点“更新本子信息”，可以选全部，或只选缺少作者等标签的本子。
+- 有些作品本来就没有作者或社团，更新后仍可能是空的。
 
 # ☑️ 多选
 ## 一次处理很多本
 - 长按封面进入多选模式，点封面选中或取消。
 - 底部可以批量分类、移除未读、从此文件夹移除或删除。
+- 点“已选 N 本”旁的重新加载图标，可以更新所选本子的标题和标签；已有的封面不会重新获取。
 - 按返回键退出多选。
 
 # 🌐 详情页与打开网页
@@ -1186,6 +1212,16 @@ const en = {
   'bgSync.channel': 'Background download',
   'settings.queueRunning': 'Fetching…',
   'settings.refetchMissing': 'Re-fetch all missing covers',
+  'settings.refreshInfo': "Update item info",
+  'settings.refreshInfoHint': "Looks up titles and tags again, for everything or only for items missing a type of tag, such as artist.",
+  'settings.refreshInfoAll': "Everything ({n})",
+  'settings.refreshInfoMissing': "Missing: {type} ({n})",
+  'settings.refreshInfoConfirm': "This looks up titles and tags again for {n} items and takes about {min} min.\n\nExisting covers are not downloaded again. Folders, collections and notes stay as they are, and you can stop at any time.",
+  'settings.refreshInfoStart': "Start",
+  'settings.refreshInfoLeft': "{n} left to update",
+  'settings.refreshInfoStop': "Stop",
+  'settings.refreshInfoStopped': "Stopped. Items already updated are kept.",
+  'settings.refreshInfoNone': "Nothing to update",
   'settings.refetchMarked': '{n} queued, fetching',
   'settings.coversSize': 'Covers: {count} files, {size}',
   'settings.calcSize': 'Calculate cover storage',
@@ -1455,11 +1491,14 @@ const en = {
 - Remove the item from the current folder, or delete it.
 ## Something wrong with the cover or info?
 - The grey reload icon at the top right of the menu looks the item up again and updates its tags and cover.
+- To update many items at once, tap Update item info under Downloads & storage on the Settings page; choose everything or only items missing a type of tag, such as artist.
+- Some works simply have no artist or group, so those may still be empty afterwards.
 
 # ☑️ Multi-select
 ## Handle many items at once
 - Long-press a cover to start selecting; tap covers to select or deselect.
 - Use the bottom bar to add to folders, remove from Unread, remove from this folder or delete.
+- Tap the reload icon next to the selected count to update the titles and tags of those items; existing covers are not downloaded again.
 - Press Back to leave multi-select.
 
 # 🌐 Details page and web pages
@@ -1697,6 +1736,16 @@ const ja = {
   'bgSync.channel': 'バックグラウンドでのダウンロード',
   'settings.queueRunning': '取得中…',
   'settings.refetchMissing': '不足している表紙をすべて再取得',
+  'settings.refreshInfo': "作品情報を更新",
+  'settings.refreshInfoHint': "タイトルとタグを取得し直します。すべて、または作者などのタグがない作品だけを選べます。",
+  'settings.refreshInfoAll': "すべて（{n} 冊）",
+  'settings.refreshInfoMissing': "{type}なし（{n} 冊）",
+  'settings.refreshInfoConfirm': "{n} 冊のタイトルとタグを取得し直します。約 {min} 分かかります。\n\n取得済みの表紙は再取得しません。フォルダ、シリーズ、メモはそのままです。途中で停止できます。",
+  'settings.refreshInfoStart': "更新を開始",
+  'settings.refreshInfoLeft': "情報の更新待ち {n} 冊",
+  'settings.refreshInfoStop': "更新を停止",
+  'settings.refreshInfoStopped': "停止しました。更新済みの情報は残ります",
+  'settings.refreshInfoNone': "更新できる作品がありません",
   'settings.refetchMarked': '{n} 冊を取得します',
   'settings.coversSize': '表紙：{count} 枚、{size}',
   'settings.calcSize': '表紙の使用容量を計算',
@@ -1966,11 +2015,14 @@ const ja = {
 - 今のフォルダから外す、または作品を削除する。
 ## 表紙や情報がおかしいときは？
 - メニュー右上の灰色の再読み込みアイコンで作品を再取得し、タグと表紙を更新します。
+- まとめて更新するには、「設定」ページの「ダウンロードと保存容量」で「作品情報を更新」を押します。すべて、または作者などのタグがない作品だけを選べます。
+- もともと作者やサークルがない作品もあるため、更新後も空のままのことがあります。
 
 # ☑️ 複数選択
 ## まとめて操作する
 - 表紙を長押しすると複数選択モードになり、表紙をタップして選択・解除します。
 - 下のバーでまとめてフォルダ追加・未読から外す・このフォルダから外す・削除ができます。
+- 「N 件選択中」の横の再読み込みアイコンで、選んだ作品のタイトルとタグを更新できます。取得済みの表紙は再取得しません。
 - 戻るボタンで終了します。
 
 # 🌐 詳細ページとウェブページ

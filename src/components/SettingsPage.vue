@@ -296,6 +296,15 @@
             {{ t('settings.refetchMissing') }}
           </button>
         </div>
+        <!-- 更新書籍資訊：全部，或只更新缺少某類標籤的書；進行中可以停止 -->
+        <div class="row col">
+          <button class="btn text start" :disabled="busy" @click="refreshInfo">{{ t('settings.refreshInfo') }}</button>
+          <span class="muted small">{{ t('settings.refreshInfoHint') }}</span>
+        </div>
+        <div v-if="infoPendingCount > 0" class="row">
+          <span>{{ t('settings.refreshInfoLeft', { n: infoPendingCount }) }}</span>
+          <button class="btn" :disabled="busy" @click="stopInfo">{{ t('settings.refreshInfoStop') }}</button>
+        </div>
         <div class="row">
           <button class="btn text" :disabled="testing" @click="doTest">
             {{ testing ? t('settings.testing') : t('settings.testConnection') }}
@@ -395,6 +404,9 @@ import {
   queueRunning,
   runQueue,
   markMissingCoversPending,
+  infoPendingCount,
+  refreshInfoCounts,
+  stopRefreshInfo,
   coversSize,
   tempCacheSize,
   clearTempCache,
@@ -431,6 +443,7 @@ import ToggleSwitch from './ToggleSwitch.vue'
 import { validateEndpointTemplate, RECENT_LIMITS, normalizeRecentLimit } from '../services/parse.js'
 import { AppError, E, toAppError } from '../services/errors.js'
 import { t, errText, LANGUAGES, currentLang } from '../i18n.js'
+import { confirmRefreshInfo } from './refreshInfo.js'
 import { actionSheet, alertDialog, confirmDialog, helpDialog, toast, formatBytes } from '../ui.js'
 import { openFolderManager } from './folderManager.js'
 import { parseHelp } from './helpText.js'
@@ -770,6 +783,40 @@ async function refetchMissing() {
   const n = await markMissingCoversPending()
   toast(t('settings.refetchMarked', { n }))
   if (n) resumeQueue()
+}
+
+/** 可以挑「缺少」的標籤；角色與原作很多書本來就沒有，不列。全部都有的類型也不列出 */
+const INFO_TYPES = ['artist', 'group', 'tag', 'language']
+async function refreshInfo() {
+  busy.value = true
+  try {
+    const { all, missing } = await refreshInfoCounts()
+    if (!all) return toast(t('settings.refreshInfoNone'))
+    const types = INFO_TYPES.filter((x) => missing[x] > 0)
+    const pick = await actionSheet(
+      t('settings.refreshInfo'),
+      [
+        { label: t('settings.refreshInfoAll', { n: all }), value: 'all' },
+        ...types.map((x) => ({ label: t('settings.refreshInfoMissing', { type: t('tagType.' + x), n: missing[x] }), value: x })),
+      ],
+      { tall: true },
+    )
+    if (!pick) return
+    const n = pick === 'all' ? all : missing[pick]
+    await confirmRefreshInfo(n, pick === 'all' ? {} : { type: pick })
+  } catch (err) {
+    toast(errText(toAppError(err)))
+  } finally {
+    busy.value = false
+  }
+}
+async function stopInfo() {
+  try {
+    await stopRefreshInfo()
+    toast(t('settings.refreshInfoStopped'))
+  } catch (err) {
+    toast(errText(toAppError(err)))
+  }
 }
 
 async function calcSize() {

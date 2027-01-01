@@ -146,7 +146,8 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .select-bar { justify-content: space-between; }
-.select-count { font-weight: 600; }
+.select-count { display: flex; align-items: center; min-width: 0; font-weight: 600; }
+.select-count button:disabled { opacity: .4; }
 .select-actions {
   flex-shrink: 0; display: flex; background: var(--surface); border-top: 1px solid var(--border);
 }
@@ -188,6 +189,7 @@ button, input, select { font: inherit; color: inherit; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--border); }
 .row:first-child { border-top: 0; }
 .row.col { flex-direction: column; align-items: stretch; }
+.row.col > .btn.start { align-self: flex-start; }
 details.row summary { cursor: pointer; }
 details.row[open] { gap: 8px; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }

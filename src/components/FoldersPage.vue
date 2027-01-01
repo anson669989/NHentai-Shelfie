@@ -3,7 +3,22 @@
     <!-- 多選模式的上方列 -->
     <header v-if="selecting" class="folder-bar select-bar">
       <button class="btn text" @click="exitSelect">{{ t('common.cancel') }}</button>
-      <span class="select-count">{{ t('select.count', { n: selected.size }) }}</span>
+      <!-- 重新載入圖示：更新選取書籍的書名與標籤，不重抓已有的封面 -->
+      <span class="select-count">
+        {{ t('select.count', { n: selected.size }) }}
+        <button
+          class="sheet-head-btn"
+          :disabled="!selected.size"
+          :aria-label="t('settings.refreshInfo')"
+          :title="t('settings.refreshInfo')"
+          @click="batchRefresh"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+            <path d="M20 4v5h-5" />
+          </svg>
+        </button>
+      </span>
       <button class="btn text" @click="selectAll">
         {{ allSelected ? t('select.none') : t('select.all') }}
       </button>
@@ -143,6 +158,7 @@ import { folderLabel, buildFolderRows } from './folderRows.js'
 import { nav, registerLibrary, keepTagView, drawRandom } from './nav.js'
 import { pickRandomId } from './randomBook.js'
 import { promptNewCollection } from './collectionManager.js'
+import { confirmRefreshInfo } from './refreshInfo.js'
 import { openFolderManager, openItemMenu } from './folderManager.js'
 
 const props = defineProps({ active: Boolean })
@@ -447,6 +463,15 @@ async function batchRemove() {
     await removeBooksFromFolder(ids, f.id)
     toast(t('select.removed', { n: ids.length }))
     exitSelect()
+  } catch (err) {
+    toast(errText(err))
+  }
+}
+
+async function batchRefresh() {
+  const ids = [...selected.value]
+  try {
+    if (await confirmRefreshInfo(ids.length, { ids })) exitSelect()
   } catch (err) {
     toast(errText(err))
   }

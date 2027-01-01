@@ -190,6 +190,62 @@ describe.skipIf(!sqlite)('library（真的 SQLite）', () => {
     expect(await lib.getBookTitles(5)).toEqual({ pretty: 'Book 5', english: '[EN] Book 5', japanese: '本 5' })
   })
 
+  it('更新書籍資訊：全部或只更新缺少某類標籤的書；不重抓封面，查不到時舊資料保留', async () => {
+    const f = await lib.createFolder('F')
+    for (const id of [1, 2, 3]) {
+      h.details.set(id, detail(id, ['a']))
+      await lib.quickAdd(id, [f])
+    }
+    await lib.quickAdd(4, [f]) // 網站上找不到 → 不列入
+    await idle()
+    await lib.setNote(1, 'n')
+    expect(await lib.refreshInfoCounts()).toMatchObject({ all: 3, missing: { artist: 3, tag: 0 } })
+    const withArtist = (id) => ({ ...detail(id, ['a']), title: { pretty: `New ${id}`, english: '', japanese: '' }, tags: [{ type: 'artist', name: 'x' }, { type: 'tag', name: 'a' }] })
+    h.details.set(1, withArtist(1)).set(2, withArtist(2)).delete(3) // 3 已從網站下架
+    expect(await lib.startRefreshInfo({ type: 'artist' })).toBe(3)
+    await idle()
+    expect(await lib.getBook(1)).toMatchObject({ title: 'New 1', note: 'n', fetch_status: 'ok', cover_rev: 1 })
+    expect((await lib.getBookFolders(1)).map((x) => x.id)).toEqual([f])
+    expect(await lib.getBook(3)).toMatchObject({ title: 'Book 3', fetch_status: 'ok', cover_rev: 1 })
+    expect(await names()).toEqual(['a:3', 'x:2'])
+    expect((await lib.refreshInfoCounts()).missing.artist).toBe(1)
+    expect((await lib.getBook(4)).fetch_status).toBe('not_found')
+    expect(await lib.startRefreshInfo()).toBe(3)
+    await idle()
+  })
+
+  it('更新書籍資訊：多選只更新選取的書；找不到的也重查，不重抓已有的封面', async () => {
+    for (const id of [1, 2, 3, 4]) {
+      if (id !== 3) h.details.set(id, detail(id))
+      await lib.quickAdd(id)
+    }
+    await idle()
+    for (const id of [1, 2, 3]) h.details.set(id, { ...detail(id, ['new']), title: { pretty: `New ${id}`, english: '', japanese: '' } })
+    expect(await lib.startRefreshInfo({ ids: [1, 3, 4, 99] })).toBe(3)
+    expect(await lib.startRefreshInfo({ ids: [] })).toBe(0)
+    await idle()
+    expect(await lib.getBook(1)).toMatchObject({ title: 'New 1', cover_rev: 1, fetch_status: 'ok' })
+    expect(await lib.getBook(2)).toMatchObject({ title: 'Book 2' })
+    expect(await lib.getBook(3)).toMatchObject({ title: 'New 3', cover_rev: 1, fetch_status: 'ok' })
+    expect(await lib.getBook(4)).toMatchObject({ title: 'Book 4', cover_rev: 1 })
+  })
+
+  it('更新書籍資訊：沒有封面的順便補；可以停止，未查的恢復原狀', async () => {
+    for (const id of [1, 2, 3]) {
+      h.details.set(id, detail(id))
+      await lib.quickAdd(id)
+    }
+    await idle()
+    h.db.exec("UPDATE books SET cover_path = NULL, fetch_status = 'no_cover' WHERE gallery_id = 1")
+    await lib.startRefreshInfo()
+    await idle()
+    expect(await lib.getBook(1)).toMatchObject({ fetch_status: 'ok', cover_rev: 2 })
+    h.db.exec("UPDATE books SET fetch_status = 'info_pending'; UPDATE books SET cover_path = NULL WHERE gallery_id = 2; UPDATE books SET cover_path = NULL, title = '' WHERE gallery_id = 3")
+    await lib.stopRefreshInfo()
+    expect(h.db.prepare('SELECT fetch_status AS s FROM books ORDER BY gallery_id').all().map((r) => r.s)).toEqual(['ok', 'no_cover', 'meta_failed'])
+    expect([lib.pendingCount.value, lib.infoPendingCount.value]).toEqual([0, 0])
+  })
+
   it('標籤選項跟著資料變動更新（新增、刪除、重新載入、翻譯開關）', async () => {
     h.details.set(1, detail(1, ['a', 'b'])).set(2, detail(2, ['b']))
     await lib.quickAdd(1)

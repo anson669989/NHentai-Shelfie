@@ -26,7 +26,7 @@
               <h2 class="book-title">{{ titles[0] || t(statusKey(book)) }}</h2>
               <p v-if="titles[1]" class="book-subtitle">{{ titles[1] }}</p>
             </template>
-            <p v-if="book.title && book.fetch_status !== 'ok'" class="book-status">{{ t(statusKey(book)) }}</p>
+            <p v-if="book.title && showsStatus(book)" class="book-status">{{ t(statusKey(book)) }}</p>
             <p v-if="detail.numPages" class="book-pages">{{ t('detail.pages', { n: detail.numPages }) }}</p>
           </div>
         </div>
@@ -124,7 +124,7 @@ import { settings } from '../services/settings.js'
 import { t, errText, currentLang } from '../i18n.js'
 import { pushBackHandler, toast } from '../ui.js'
 import { openBook, openBookMenu, openClassifySheet, openOrCopy } from './bookActions.js'
-import { statusKey, isLoadingStatus } from './bookStatus.js'
+import { statusKey, isLoadingStatus, showsStatus } from './bookStatus.js'
 import { folderLabel } from './folderRows.js'
 import { viewOptions } from './viewOptions.js'
 import { back, currentBook, drawRandom, openCollectionView, openTagView, switchBook } from './nav.js'

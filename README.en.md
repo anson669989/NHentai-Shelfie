@@ -41,7 +41,7 @@
 - **Search**: find books by title, note, or ID
 - **Tag filters**: filter by nhentai tag, artist, group, character, or category
 - **Tag translation**: the tag filter can show Chinese or Japanese names (following the app language); search by either the original or the translation
-- **Multi-select**: long-press a cover to sort several books at once, mark them as read (remove from Unread), take them out of a folder, or delete them
+- **Multi-select**: long-press a cover to sort several books at once, refresh their titles and tags, mark them as read (remove from Unread), take them out of a folder, or delete them
 - **Re-sort with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind
 - **Clear empty folders**: see the list first, then delete them in one go
 - **Notes**: add a note to any book and optionally show it under the cover
@@ -54,6 +54,7 @@
 - **Four languages**: 繁體中文, 简体中文, English, 日本語
 - **Choose how links open**: external browser or in-app browser
 - **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections, and settings such as appearance and privacy mode come along too)
+- **Update item info**: look up titles and tags again, for everything or only for items missing a type of tag such as artist
 - **Update reminder**: a download button appears in Settings when a new version is out; can be turned off
 - **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
 
