@@ -6,7 +6,7 @@
 
 <h1 align="center">NH Shelfie</h1>
 
-<p align="center">Your own nhentai bookshelf on your phone: save galleries by ID, sort them into folders — no account, nothing uploaded.</p>
+<p align="center">Your private nhentai bookshelf on your phone: save in one tap, get covers automatically, sort with ease. No account needed.</p>
 
 <p align="center">
   <a href="https://github.com/anson669989/NH-Shelfie/releases/latest"><img src="https://img.shields.io/github/v/release/anson669989/NH-Shelfie?label=version" alt="Version"></a>
@@ -19,47 +19,16 @@
 </h3>
 
 
-## ✨ Features
+## ✨ Highlights
 
-### ⚡ Quick saving
-- **Any ID format works**: plain numbers, `#228922`, or a full URL
-- **Add from your browser**: tap "Share" on a gallery page and pick NH Shelfie. The ID is filled in for you
-- **Save instantly**: switch sharing to "Save instantly" and you never leave the browser — you just see "Saved"
+IDs scattered across notes, bookmarks piling up, and no idea which is which? NH Shelfie turns them into a bookshelf with covers that you can sort and search.
 
-### 📖 Browse & discover
-- **Details page**: tap a cover to see the full title, page count, note and all tags, and add or remove folders
-- **Explore by tag**: tap a tag to list your saved books with it; long-press to pick several tags and find them in your collection or on the website, optionally limited to one language
-- **Collections**: keep a series together in volume order and jump to the previous or next volume, or tap the collection's name to list it all and sort it in one go; they fold away in menus so folders stay easy to reach
-- **Find series automatically**: suggestions based on title and artist, even when the first volume has no number — compare covers, delete duplicates, and confirm before anything is created
-- **Recently read**: switch between Recently added and Recently read on the Add page to get back to what you just read; clear it all or turn it off anytime
-- **Random pick**: can't decide? Draw one from the books currently listed
+- ⚡ **Quick saving, uninterrupted browsing**: turn on "Save instantly", then just share a page from your browser to save it without leaving. Title, cover and tags are filled in for you
+- 🔍 **Fast tag search**: tick tags, artists or groups and see matching books right away. Tag names can be shown in Chinese or Japanese, and you can search by either the original or the translation
+- 📁 **Sort it your way**: name and order your own folders, put one book in several, and long-press covers to organize many at once
+- 📚 **Series gathered automatically**: the app finds books that may belong to one series; confirm, and they're lined up in volume order so you can flip between volumes
 
-### 📁 Organize & search
-- **Folders**: put one book in several folders
-- **Unread & Favorites**: new books land in Unread automatically — remove them when you're done; keep the ones you love in ⭐ Favorites
-- **Manage folders & dividers**: drag to reorder, rename, and group folders with dividers
-- **Search**: find books by title, note, or ID
-- **Tag filters**: filter by nhentai tag, artist, group, character, or category
-- **Tag translation**: the tag filter can show Chinese or Japanese names (following the app language); search by either the original or the translation
-- **Multi-select**: long-press a cover to sort several books at once, refresh their titles and tags, mark them as read (remove from Unread), take them out of a folder, or delete them
-- **Re-sort with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind
-- **Clear empty folders**: see the list first, then delete them in one go
-- **Notes**: add a note to any book and optionally show it under the cover
-
-### 🔒 Privacy
-- **Stored on your phone, no account needed**: all data stays on your phone
-- **Mom mode**: replaces covers with plain light gray, and can also hide titles and notes
-
-### 🛠️ More
-- **Four languages**: 繁體中文, 简体中文, English, 日本語
-- **Choose how links open**: external browser or in-app browser
-- **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections, and settings such as appearance and privacy mode come along too)
-- **Update item info**: fill in missing covers, artists and other tags in one go, or look everything up again, and see how many were filled in last time
-- **Update reminder**: a download button appears in Settings when a new version is out; can be turned off
-- **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
-
-
-## 📱 Screenshots
+> The app keeps titles, covers and tags, not the pages themselves. Reading opens the nhentai web page.
 
 <p align="center">
   <img src="docs/screenshots/library.jpg" width="30%" alt="Library">
@@ -68,6 +37,78 @@
 </p>
 <p align="center">Library · Add · Settings</p>
 
+## 📋 Main features
+
+| | What you can do |
+|---|---|
+| **Save** | Enter an ID, paste a URL, or share from your browser |
+| **Browse** | Details page, collections, recently read, random pick |
+| **Organize** | Folders, Unread & Favorites, notes, multi-select |
+| **Find** | Text search, tag and folder filters, tag translation |
+| **Privacy** | Stored on your phone, Privacy mode |
+| **Maintain** | Backup, item info updates, update reminder, background download |
+
+### Tap a section for the details
+
+<details>
+<summary><b>⚡ Save</b></summary>
+
+- **Any ID format works**: plain numbers, `#228922`, or a full URL
+- **Add from your browser**: tap "Share" on a gallery page and pick NH Shelfie. The ID is filled in for you
+- **Save instantly**: switch sharing to "Save instantly" and you never leave the browser — you just see "Saved"
+</details>
+
+<details>
+<summary><b>📖 Browse</b></summary>
+
+- **Details page**: tap a cover to see the full title, page count, note and all tags, and add or remove folders
+- **Explore by tag**: tap a tag to list your saved books with it; long-press to pick several tags and find them in your collection or on the website, optionally limited to one language
+- **Collections**: keep a series together in volume order and jump to the previous or next volume, or tap the collection's name to list it all and sort it in one go; they fold away in menus so folders stay easy to reach
+- **Find series automatically**: suggestions based on title and artist, even when the first volume has no number — compare covers, delete duplicates, and confirm before anything is created
+- **Recently read**: switch between Recently added and Recently read on the Add page to get back to what you just read; clear it all or turn it off anytime
+- **Random pick**: can't decide? Draw one from the books currently listed
+- **Choose how links open**: external browser or in-app browser
+</details>
+
+<details>
+<summary><b>📁 Organize</b></summary>
+
+- **Folders**: put one book in several folders
+- **Unread & Favorites**: new books land in Unread automatically — remove them when you're done; keep the ones you love in ⭐ Favorites
+- **Manage folders & dividers**: drag to reorder, rename, and group folders with dividers
+- **Multi-select**: long-press a cover to sort several books at once, refresh their titles and tags, mark them as read (remove from Unread), take them out of a folder, or delete them
+- **Notes**: add a note to any book and optionally show it under the cover
+- **Clear empty folders**: see the list first, then delete them in one go
+- **Re-sort with an external tool**: export a CSV with titles and tags, edit it, import it to update your folders, and undo if you change your mind
+</details>
+
+<details>
+<summary><b>🔍 Find</b></summary>
+
+- **Search**: find books by title, note, or ID
+- **Tag filters**: filter by nhentai tag, artist, group, character, or category
+- **Folder filter**: tick several folders or collections at once
+- **Filter modes**: Exclude, Any or All, for both tags and folders
+- **Tag translation**: the tag filter can show Chinese or Japanese names (following the app language); search by either the original or the translation
+</details>
+
+<details>
+<summary><b>🔒 Privacy</b></summary>
+
+- **Stored on your phone, no account needed**: all data stays on your phone
+- **Privacy mode**: replaces covers with plain light gray, and can also hide titles and notes
+- See [Privacy](#privacy) below for what the app connects to
+</details>
+
+<details>
+<summary><b>🛠️ Backup & maintenance</b></summary>
+
+- **Export backup**: export to CSV and import it on a new phone in one step (folder order, dividers, Unread / Favorites, collections, and settings such as appearance and Privacy mode come along too)
+- **Update item info**: fill in missing covers, artists and other tags in one go, or look everything up again, and see how many were filled in last time
+- **Background download (optional)**: keeps fetching titles and covers while you use other apps or the screen is off, with progress in a notification
+- **Update reminder**: a download button appears in Settings when a new version is out; can be turned off
+- **Four languages**: 繁體中文, 简体中文, English, 日本語
+</details>
 
 ## 🚀 Quick start
 
@@ -129,6 +170,8 @@ To keep going while you use your phone, turn on **Background download** in Setti
 - "Stop" on the notification only stops this run; fetching continues when you return to the app.
 - Battery savers on some phone brands may still stop it; the app picks up where it left off next time you open it.
 </details>
+
+<a id="privacy"></a>
 
 ## 🔐 Privacy
 
